@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import '../../../app/providers.dart';
 import '../../../core/money/amount_input_formatter.dart';
 import '../../../core/money/decimal_input.dart';
+import '../../../core/money/money_format.dart';
 import '../../profiles/domain/profile.dart';
 import '../domain/entities/financial_transaction.dart';
 
@@ -26,10 +27,17 @@ class TransactionDialog extends ConsumerStatefulWidget {
 
 class _TransactionDialogState extends ConsumerState<TransactionDialog> {
   late final _notes = TextEditingController(text: widget.existing?.notes);
+  late final _decimalSeparator = inputDecimalSeparator(
+    View.of(context).platformDispatcher.locale.toString(),
+  );
   late final _amount = TextEditingController(
     text: widget.existing == null
         ? ''
-        : _amountText(widget.existing!.amountMinor),
+        : formatScaledDecimal(
+            widget.existing!.amountMinor,
+            widget.profile.currencyScale,
+            decimalSeparator: _decimalSeparator,
+          ),
   );
   late TransactionType _type =
       widget.existing?.type ??
@@ -57,17 +65,6 @@ class _TransactionDialogState extends ConsumerState<TransactionDialog> {
   late DateTime _date = widget.existing?.occurredAt.toLocal() ?? DateTime.now();
   bool _saving = false;
   String? _error;
-
-  String _amountText(int minor) {
-    final digits = minor.toString().padLeft(
-      widget.profile.currencyScale + 1,
-      '0',
-    );
-    final split = digits.length - widget.profile.currencyScale;
-    return widget.profile.currencyScale == 0
-        ? digits
-        : '${digits.substring(0, split)}.${digits.substring(split)}';
-  }
 
   @override
   void dispose() {
@@ -138,7 +135,10 @@ class _TransactionDialogState extends ConsumerState<TransactionDialog> {
           TextField(
             controller: _amount,
             inputFormatters: [
-              AmountInputFormatter(widget.profile.currencyScale),
+              AmountInputFormatter(
+                widget.profile.currencyScale,
+                decimalSeparator: _decimalSeparator,
+              ),
             ],
             enabled: !_saving,
             keyboardType: TextInputType.numberWithOptions(

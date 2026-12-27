@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import '../../../app/providers.dart';
 import '../../../core/money/amount_input_formatter.dart';
 import '../../../core/money/decimal_input.dart';
+import '../../../core/money/money_format.dart';
 import '../../profiles/domain/profile.dart';
 import '../../transactions/domain/entities/financial_transaction.dart';
 import '../domain/transaction_schedule.dart';
@@ -28,10 +29,17 @@ class ScheduleEditorDialog extends ConsumerStatefulWidget {
 class _ScheduleEditorDialogState extends ConsumerState<ScheduleEditorDialog> {
   late final _name = TextEditingController(text: widget.existing?.name);
   late final _notes = TextEditingController(text: widget.existing?.notes);
+  late final _decimalSeparator = inputDecimalSeparator(
+    View.of(context).platformDispatcher.locale.toString(),
+  );
   late final _amount = TextEditingController(
     text: widget.existing == null
         ? ''
-        : _amountText(widget.existing!.amountMinor),
+        : formatScaledDecimal(
+            widget.existing!.amountMinor,
+            widget.profile.currencyScale,
+            decimalSeparator: _decimalSeparator,
+          ),
   );
   late final _interval = TextEditingController(
     text: '${widget.existing?.interval ?? 1}',
@@ -59,13 +67,6 @@ class _ScheduleEditorDialogState extends ConsumerState<ScheduleEditorDialog> {
   late bool _automatic = widget.existing?.automatic ?? false;
   bool _saving = false;
   String? _error;
-
-  String _amountText(int minor) {
-    final scale = widget.profile.currencyScale;
-    final digits = minor.toString().padLeft(scale + 1, '0');
-    if (scale == 0) return digits;
-    return '${digits.substring(0, digits.length - scale)}.${digits.substring(digits.length - scale)}';
-  }
 
   @override
   void dispose() {
@@ -213,7 +214,10 @@ class _ScheduleEditorDialogState extends ConsumerState<ScheduleEditorDialog> {
             TextField(
               controller: _amount,
               inputFormatters: [
-                AmountInputFormatter(widget.profile.currencyScale),
+                AmountInputFormatter(
+                  widget.profile.currencyScale,
+                  decimalSeparator: _decimalSeparator,
+                ),
               ],
               enabled: !_saving,
               keyboardType: TextInputType.numberWithOptions(
@@ -223,7 +227,7 @@ class _ScheduleEditorDialogState extends ConsumerState<ScheduleEditorDialog> {
                 labelText: 'Amount (${widget.profile.currencyCode})',
                 helperText: widget.profile.currencyScale == 0
                     ? 'Whole numbers only.'
-                    : 'Use a dot for decimals (up to ${widget.profile.currencyScale} places).',
+                    : 'Up to ${widget.profile.currencyScale} decimal places.',
               ),
             ),
             SwitchListTile(

@@ -290,17 +290,29 @@ class LocalTransactionRepository implements TransactionRepository {
     }
     final query = filter.query.toLowerCase();
     if (query.isNotEmpty) {
-      final parts = [
-        'instr(lower(t.notes), ?) > 0',
-        'instr(lower(COALESCE((SELECT c.name FROM categories c '
+      final parts = <String>[];
+      // SQLite's lower() only folds ASCII, so fold the query's other letters.
+      final folds = {
+        for (final rune in query.runes)
+          if (rune > 127) String.fromCharCode(rune),
+      }.where((letter) => letter.toUpperCase() != letter).toList();
+      for (final column in const [
+        't.notes',
+        'COALESCE((SELECT c.name FROM categories c '
             'WHERE c.profile_id = t.profile_id '
-            'AND c.category_id = t.category_id), \'\')), ?) > 0',
-      ];
-      vars
-        ..add(Variable.withString(query))
-        ..add(Variable.withString(query));
-      final amount = _amountQuery(query);
-      if (amount != null) {
+            'AND c.category_id = t.category_id), \'\')',
+      ]) {
+        var folded = 'lower($column)';
+        for (final letter in folds) {
+          folded = 'replace($folded, ?, ?)';
+          vars
+            ..add(Variable.withString(letter.toUpperCase()))
+            ..add(Variable.withString(letter));
+        }
+        parts.add('instr($folded, ?) > 0');
+        vars.add(Variable.withString(query));
+      }
+      for (final amount in _amountQueries(query)) {
         const scale =
             '(SELECT p.currency_scale FROM profiles p '
             'WHERE p.profile_id = t.profile_id)';
@@ -320,14 +332,30 @@ class LocalTransactionRepository implements TransactionRepository {
     return (sql: 'WHERE ${clauses.join(' AND ')}', variables: vars);
   }
 
-  /// Digits and a decimal point if [query] looks like an amount, ignoring
-  /// currency symbols, grouping commas and spaces.
-  String? _amountQuery(String query) {
-    final cleaned = query.replaceAll(RegExp(r'[,\s]'), '');
-    final match = RegExp(r'^[^\d.]{0,3}(\d*\.?\d*)$').firstMatch(cleaned);
-    final digits = match?.group(1);
-    if (digits == null || !digits.contains(RegExp(r'\d'))) return null;
-    return digits;
+  /// Dot-decimal amounts [query] may mean, ignoring currency symbols, spaces and
+  /// grouping separators; empty if it does not look like an amount. A comma or
+  /// dot can be the decimal, so "1,250" yields both 1250 and 1.250.
+  List<String> _amountQueries(String query) {
+    final cleaned = query.replaceAll(RegExp(r'\s'), '');
+    final text = RegExp(r'^[^\d.,]{0,3}([\d.,]*\d[\d.,]*)$')
+        .firstMatch(cleaned)
+        ?.group(1);
+    if (text == null) return const [];
+    final separator = RegExp('[.,]');
+    final grouped = text.replaceAll(separator, '');
+    final last = text.lastIndexOf(separator);
+    if (last < 0) return [grouped];
+    final whole = text.substring(0, last);
+    final fraction = text.substring(last + 1);
+    // A repeated separator can only be grouping.
+    if (whole.contains(text[last])) return [grouped];
+    return [
+      '${whole.replaceAll(separator, '')}.$fraction',
+      if (whole.isNotEmpty &&
+          fraction.length == 3 &&
+          !whole.contains(separator))
+        grouped,
+    ];
   }
 
   @override

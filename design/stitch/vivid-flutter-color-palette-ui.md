@@ -440,7 +440,7 @@ fonts do not replace this document's tokens or imply seeded user data.
   never loads the whole history. Tapping search replaces the title with an inline
   field (back arrow, clear button) so no extra row appears. Search is
   case-insensitive "contains" over category, notes and amount (currency
-  symbol and separators ignored), run in SQL within the selected month. Below it sits
+  symbol and grouping separators ignored; comma or dot accepted as the decimal), run in SQL within the selected month. Below it sits
   only the full-width month picker (no profile selector; switch profiles from
   Home or Profile), then All/Income/Expense/Savings stadium-shaped pills with
   no checkmark that wrap rather than scroll when space is short.

@@ -1,5 +1,19 @@
 import 'package:intl/intl.dart';
 
+// intl has no es_PE number data; its Latin American data matches Peru.
+String _numberLocale(String? locale) {
+  final requested = Intl.canonicalizedLocale(locale ?? Intl.getCurrentLocale());
+  return requested == 'es_PE' ? 'es_419' : requested;
+}
+
+/// The decimal separator for editable amounts: a comma where [locale] uses one,
+/// otherwise a dot. Input supports no other separators.
+String inputDecimalSeparator(String locale) =>
+    NumberFormat.decimalPattern(_numberLocale(locale)).symbols.DECIMAL_SEP ==
+        ','
+    ? ','
+    : '.';
+
 String formatMoney(
   int minor,
   String currencyCode,
@@ -9,11 +23,7 @@ String formatMoney(
   if (scale < 0 || scale > 4) {
     throw ArgumentError.value(scale, 'scale', 'Must be 0-4.');
   }
-  // intl has no es_PE number data; its Latin American data matches Peru.
-  final requestedLocale = Intl.canonicalizedLocale(
-    locale ?? Intl.getCurrentLocale(),
-  );
-  final numberLocale = requestedLocale == 'es_PE' ? 'es_419' : requestedLocale;
+  final numberLocale = _numberLocale(locale);
   var factor = 1;
   for (var index = 0; index < scale; index++) {
     factor *= 10;

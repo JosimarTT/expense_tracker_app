@@ -6,7 +6,9 @@ void main() {
   for (final scale in [0, 2, 3]) {
     group('Amount input with $scale decimal places', () {
       late AmountInputFormatter formatter;
-      setUp(() => formatter = AmountInputFormatter(scale));
+      setUp(
+        () => formatter = AmountInputFormatter(scale, decimalSeparator: '.'),
+      );
 
       for (final input in ['', '0', '1234567890123456789']) {
         test('Accepts "$input"', () {
@@ -23,7 +25,7 @@ void main() {
         '12a',
         '-12',
         '+12',
-        '1,25',
+        '1,2,5',
         '1 000',
         '1e3',
         '\$12',
@@ -61,6 +63,37 @@ void main() {
             valid ? next : previous,
           );
         }
+      });
+
+      test('Turns a dot into a decimal comma and keeps the cursor', () {
+        final comma = AmountInputFormatter(scale, decimalSeparator: ',');
+        const previous = TextEditingValue(text: '125');
+        const selection = TextSelection.collapsed(offset: 2);
+        for (final input in ['1.25', '1,25']) {
+          expect(
+            comma.formatEditUpdate(
+              previous,
+              TextEditingValue(text: input, selection: selection),
+            ),
+            scale == 0
+                ? previous
+                : const TextEditingValue(text: '1,25', selection: selection),
+          );
+        }
+      });
+
+      test('Turns a decimal comma into a dot and keeps the cursor', () {
+        const previous = TextEditingValue(text: '125');
+        const selection = TextSelection.collapsed(offset: 2);
+        expect(
+          formatter.formatEditUpdate(
+            previous,
+            const TextEditingValue(text: '1,25', selection: selection),
+          ),
+          scale == 0
+              ? previous
+              : const TextEditingValue(text: '1.25', selection: selection),
+        );
       });
 
       test('Preserves selection when replacing and deleting digits', () {

@@ -295,6 +295,8 @@ void main() {
   testWidgets('Saving budget percentages preserves hidden archived mappings', (
     tester,
   ) async {
+    tester.platformDispatcher.localeTestValue = const Locale('de', 'DE');
+    addTearDown(tester.platformDispatcher.clearLocaleTestValue);
     final budgets = LocalBudgetRepository(db);
     final rule = BudgetRule(
       id: 'budget',
@@ -334,15 +336,19 @@ void main() {
     expect(find.byType(TextField), findsNWidgets(3));
     expect(find.byType(DropdownButtonFormField<String>), findsNothing);
     expect(find.text('Expense category mapping'), findsNothing);
-    await tester.enterText(find.widgetWithText(TextField, 'Needs (%)'), '60');
-    await tester.enterText(find.widgetWithText(TextField, 'Wants (%)'), '20');
+    final needsField = find.widgetWithText(TextField, 'Needs (%)');
+    String needsText() => tester.widget<TextField>(needsField).controller!.text;
+    expect(needsText(), '50,00');
+    await tester.enterText(needsField, '60.5');
+    expect(needsText(), '60,5');
+    await tester.enterText(find.widgetWithText(TextField, 'Wants (%)'), '19,5');
     await tester.tap(find.text('Save budget'));
     await settle(tester);
     expect(find.text('Monthly budget'), findsNothing);
     final saved = await tester.runAsync(() => budgets.watchBudgets('a').first);
     final needs = saved!.single.buckets.singleWhere((row) => row.id == 'needs');
     expect(needs.categoryIds, contains('groceries'));
-    expect(needs.allocationBps, 6000);
+    expect(needs.allocationBps, 6050);
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pumpAndSettle();
     await open(tester, const CategoryManagerDialog(profileId: 'a'));

@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/providers.dart';
+import '../../../core/money/amount_input_formatter.dart';
 import '../../../core/money/decimal_input.dart';
+import '../../../core/money/money_format.dart';
 import '../../profiles/domain/profile.dart';
 import '../../transactions/domain/entities/financial_transaction.dart';
 import '../domain/entities/budget_rule.dart';
@@ -28,6 +30,9 @@ class BudgetDialog extends ConsumerStatefulWidget {
 class _BudgetDialogState extends ConsumerState<BudgetDialog> {
   static const _ids = ['needs', 'wants', 'savings'];
   static const _names = ['Needs', 'Wants', 'Savings'];
+  late final _decimalSeparator = inputDecimalSeparator(
+    View.of(context).platformDispatcher.locale.toString(),
+  );
   late final List<TextEditingController> _percentages = List.generate(3, (
     index,
   ) {
@@ -36,7 +41,7 @@ class _BudgetDialogState extends ConsumerState<BudgetDialog> {
         .firstOrNull;
     final bps = existing?.allocationBps ?? [5000, 3000, 2000][index];
     return TextEditingController(
-      text: '${bps ~/ 100}.${(bps % 100).toString().padLeft(2, '0')}',
+      text: formatScaledDecimal(bps, 2, decimalSeparator: _decimalSeparator),
     );
   });
   late final Map<String, String> _assignments = {
@@ -125,6 +130,9 @@ class _BudgetDialogState extends ConsumerState<BudgetDialog> {
             for (var index = 0; index < 3; index++)
               TextField(
                 controller: _percentages[index],
+                inputFormatters: [
+                  AmountInputFormatter(2, decimalSeparator: _decimalSeparator),
+                ],
                 enabled: !_saving,
                 keyboardType: const TextInputType.numberWithOptions(
                   decimal: true,

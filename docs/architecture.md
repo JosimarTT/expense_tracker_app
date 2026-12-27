@@ -17,7 +17,7 @@ read a remote database.
 | IDs | `uuid` v7 | Time-ordered, globally unique IDs generated on the device before saving. |
 | Charts | `fl_chart` | Category pie chart and spending line chart. Budget and savings progress use Flutter progress indicators. |
 | Images | `flutter_svg` | Renders the bundled welcome mascot. |
-| Formatting | `intl` | Locale-aware grouping and dates. Amount input uses a dot as the decimal separator. |
+| Formatting | `intl` | Locale-aware grouping and dates. Amount input accepts a comma or dot and shows the device locale's. |
 | Code generation | `drift_dev` + `build_runner` | Generates and statically checks database bindings. |
 
 The `build_runner` upper bound avoids version 2.17.1's `build` 5 dependency,
@@ -208,7 +208,8 @@ years, with an optional end date.
 - Transactions and Stats share one `TransactionScope` per profile: dates (month,
   all time, or a custom range), type, categories, search, and sort. Home has its
   own month picker.
-- Search matches notes, category names, and amounts.
+- Search matches notes, category names, and amounts. It ignores case, including
+  accented letters, and accepts a comma or dot as the decimal separator.
 - `TransactionFilter` drives both the list and the SQL aggregates. The list loads
   100 rows at a time. Home and budget progress load only the selected and previous
   months, not the whole history.

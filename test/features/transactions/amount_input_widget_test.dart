@@ -1,4 +1,5 @@
 import 'package:expense_tracker_app/features/profiles/domain/profile.dart';
+import 'package:expense_tracker_app/features/schedules/domain/transaction_schedule.dart';
 import 'package:expense_tracker_app/features/schedules/presentation/schedule_editor_dialog.dart';
 import 'package:expense_tracker_app/features/transactions/domain/entities/financial_transaction.dart';
 import 'package:expense_tracker_app/features/transactions/presentation/transaction_dialog.dart';
@@ -56,7 +57,8 @@ void main() {
           for (final invalid in [
             'letters',
             '-12',
-            '1,25',
+            '1,2,5',
+            if (scale == 0) '1,25',
             '12..50',
             '${valid}0.1',
             if (scale > 0) '${valid}1' else '12.5',
@@ -64,10 +66,70 @@ void main() {
             await tester.enterText(field, invalid);
             expect(tester.widget<TextField>(field).controller!.text, valid);
           }
+          if (scale > 0) {
+            await tester.enterText(field, '1,25');
+            expect(tester.widget<TextField>(field).controller!.text, '1.25');
+          }
           await tester.enterText(field, '');
           expect(tester.widget<TextField>(field).controller!.text, isEmpty);
         },
       );
     }
+  }
+
+  for (final scheduled in [false, true]) {
+    testWidgets(
+      '${scheduled ? 'Schedule' : 'Transaction'} amount uses the locale comma',
+      (tester) async {
+        tester.platformDispatcher.localeTestValue = const Locale('de', 'DE');
+        addTearDown(tester.platformDispatcher.clearLocaleTestValue);
+        const profile = LocalProfile(
+          id: 'a',
+          name: 'Personal',
+          currencyCode: 'EUR',
+          currencyScale: 2,
+        );
+        await tester.pumpWidget(
+          ProviderScope(
+            child: MaterialApp(
+              home: Scaffold(
+                body: scheduled
+                    ? ScheduleEditorDialog(
+                        profile: profile,
+                        categories: categories,
+                        existing: TransactionSchedule(
+                          id: 's',
+                          profileId: 'a',
+                          name: 'Rent',
+                          amountMinor: 1250,
+                          type: TransactionType.expense,
+                          categoryId: 'food',
+                          startDate: DateTime(2026, 10, 14),
+                        ),
+                      )
+                    : TransactionDialog(
+                        profile: profile,
+                        categories: categories,
+                        existing: FinancialTransaction(
+                          id: 't',
+                          profileId: 'a',
+                          notes: '',
+                          amountMinor: 1250,
+                          type: TransactionType.expense,
+                          categoryId: 'food',
+                          occurredAt: DateTime.utc(2026, 10, 14),
+                        ),
+                      ),
+              ),
+            ),
+          ),
+        );
+        final field = find.widgetWithText(TextField, 'Amount (EUR)');
+        String text() => tester.widget<TextField>(field).controller!.text;
+        expect(text(), '12,50');
+        await tester.enterText(field, '3.75');
+        expect(text(), '3,75');
+      },
+    );
   }
 }

@@ -139,6 +139,53 @@ void main() {
     expect(await ids(base.withQuery('_')), isEmpty);
   });
 
+  test('Amount search accepts a comma or dot as the decimal', () async {
+    await add('small', 1250);
+    await add('large', 125000);
+    await add('million', 125000000);
+    final base = TransactionFilter();
+    Future<Set<String>> found(String query) async =>
+        (await ids(base.withQuery(query))).toSet();
+    expect(await found('12,50'), {'small'});
+    expect(await found('12,'), {'small'});
+    for (final query in ['1,250.00', '1.250,00', '1 250,00']) {
+      expect(await found(query), {'large'}, reason: query);
+    }
+    for (final query in ['1,250', '1.250']) {
+      expect(await found(query), {'large', 'million'}, reason: query);
+    }
+    for (final query in ['1,250,000', '1.250.000', '1,250,000.00']) {
+      expect(await found(query), {'million'}, reason: query);
+    }
+    expect(await found(','), isEmpty);
+  });
+
+  test('Ambiguous amount search also matches three-decimal amounts', () async {
+    await (database.update(database.profiles)
+          ..where((row) => row.profileId.equals('a')))
+        .write(const ProfilesCompanion(currencyScale: Value(3)));
+    await add('decimal', 1250);
+    await add('grouped', 1250000);
+    expect((await ids(TransactionFilter(query: '1,250'))).toSet(), {
+      'decimal',
+      'grouped',
+    });
+  });
+
+  test('Search ignores the case of accented letters', () async {
+    await (database.update(database.categories)
+          ..where((row) => row.categoryId.equals('rent')))
+        .write(const CategoriesCompanion(name: Value('ÉCOLE À PARIS')));
+    await add('note', 100, notes: 'Éclair');
+    await add('category', 200, category: 'rent');
+    final base = TransactionFilter();
+    for (final query in ['éclair', 'ÉCLAIR']) {
+      expect(await ids(base.withQuery(query)), ['note'], reason: query);
+    }
+    expect(await ids(base.withQuery('école à')), ['category']);
+    expect(await ids(base.withQuery('eclair')), isEmpty);
+  });
+
   test('Pages with hasMore and unlimited reads', () async {
     for (var i = 0; i < 25; i++) {
       await add('t$i', 100 + i, at: DateTime.utc(2026, 1, 1, i));
