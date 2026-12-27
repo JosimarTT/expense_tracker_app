@@ -143,6 +143,7 @@ class LocalScheduleRepository implements ScheduleRepository {
     rows.TransactionSchedule row,
     DateTime now, {
     required bool skip,
+    int? amountMinor,
   }) async {
     final schedule = _map(row);
     final due = schedule.nextDate;
@@ -157,7 +158,7 @@ class LocalScheduleRepository implements ScheduleRepository {
           id: transactionId,
           profileId: schedule.profileId,
           notes: schedule.notes.isEmpty ? schedule.name : schedule.notes,
-          amountMinor: schedule.amountMinor,
+          amountMinor: amountMinor ?? schedule.amountMinor,
           type: schedule.type,
           categoryId: schedule.categoryId,
           occurredAt: DateTime(due.year, due.month, due.day),
@@ -199,6 +200,7 @@ class LocalScheduleRepository implements ScheduleRepository {
     required int expectedIndex,
     required DateTime now,
     required bool skip,
+    int? amountMinor,
   }) => _database.transaction(() async {
     final row = await _find(profileId, scheduleId);
     // A stale confirmation must never post the following occurrence.
@@ -207,7 +209,7 @@ class LocalScheduleRepository implements ScheduleRepository {
         'This occurrence was already processed. Refresh and try again.',
       );
     }
-    await _resolve(row, now, skip: skip);
+    await _resolve(row, now, skip: skip, amountMinor: amountMinor);
   });
 
   @override
@@ -243,6 +245,7 @@ class LocalScheduleRepository implements ScheduleRepository {
     required String profileId,
     required String scheduleId,
     required bool paused,
+    DateTime? skipBefore,
   }) => _database.transaction(() async {
     final row = await _find(profileId, scheduleId);
     await (_database.update(_database.transactionSchedules)..where(
@@ -258,6 +261,12 @@ class LocalScheduleRepository implements ScheduleRepository {
             isSynced: const Value(0),
           ),
         );
+    if (paused || skipBefore == null) return;
+    var current = await _find(profileId, scheduleId);
+    for (var i = _map(current).missedBefore(skipBefore); i > 0; i--) {
+      await _resolve(current, skipBefore, skip: true);
+      current = await _find(profileId, scheduleId);
+    }
   });
 
   @override

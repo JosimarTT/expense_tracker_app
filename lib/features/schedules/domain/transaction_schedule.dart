@@ -93,6 +93,22 @@ class TransactionSchedule {
     return date;
   }
 
+  /// Unresolved occurrences before today, including those of a paused schedule.
+  int missedBefore(DateTime now) {
+    final today = calendarDate(now);
+    var count = 0;
+    var index = nextIndex;
+    while (repeatUnit != RepeatUnit.once || index == 0) {
+      final date = occurrence(index++);
+      if (!date.isBefore(today) ||
+          (endDate != null && date.isAfter(endDate!))) {
+        break;
+      }
+      count++;
+    }
+    return count;
+  }
+
   bool isDue(DateTime now) =>
       !paused && nextDate != null && !nextDate!.isAfter(calendarDate(now));
 }
@@ -101,17 +117,23 @@ abstract interface class ScheduleRepository {
   Stream<List<TransactionSchedule>> watchSchedules(String profileId);
   Future<void> save(TransactionSchedule schedule);
   Future<void> processDue(String profileId, DateTime now);
+  /// Posts or skips one due occurrence. [amountMinor] replaces the scheduled
+  /// amount for this occurrence only.
   Future<void> resolve({
     required String profileId,
     required String scheduleId,
     required int expectedIndex,
     required DateTime now,
     required bool skip,
+    int? amountMinor,
   });
+  /// When resuming, [skipBefore] logs every occurrence before that calendar day
+  /// as skipped.
   Future<void> setPaused({
     required String profileId,
     required String scheduleId,
     required bool paused,
+    DateTime? skipBefore,
   });
   Future<void> delete({required String profileId, required String scheduleId});
 }

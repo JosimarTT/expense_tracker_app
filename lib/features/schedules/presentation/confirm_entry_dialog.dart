@@ -1,0 +1,127 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
+
+import '../../../app/providers.dart';
+import '../../../core/money/amount_input_formatter.dart';
+import '../../../core/money/decimal_input.dart';
+import '../../../core/money/money_format.dart';
+import '../../profiles/domain/profile.dart';
+import '../domain/transaction_schedule.dart';
+
+/// Posts the next due entry of [schedule], optionally with another amount.
+class ConfirmEntryDialog extends ConsumerStatefulWidget {
+  const ConfirmEntryDialog({
+    required this.profile,
+    required this.schedule,
+    super.key,
+  });
+  final LocalProfile profile;
+  final TransactionSchedule schedule;
+
+  @override
+  ConsumerState<ConfirmEntryDialog> createState() => _ConfirmEntryDialogState();
+}
+
+class _ConfirmEntryDialogState extends ConsumerState<ConfirmEntryDialog> {
+  late final _decimalSeparator = inputDecimalSeparator(
+    View.of(context).platformDispatcher.locale.toString(),
+  );
+  late final _amount = TextEditingController(
+    text: formatScaledDecimal(
+      widget.schedule.amountMinor,
+      widget.profile.currencyScale,
+      decimalSeparator: _decimalSeparator,
+    ),
+  );
+  bool _posting = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _amount.dispose();
+    super.dispose();
+  }
+
+  Future<void> _post() async {
+    setState(() {
+      _posting = true;
+      _error = null;
+    });
+    try {
+      await ref
+          .read(scheduleRepositoryProvider)
+          .resolve(
+            profileId: widget.profile.id,
+            scheduleId: widget.schedule.id,
+            expectedIndex: widget.schedule.nextIndex,
+            now: DateTime.now(),
+            skip: false,
+            amountMinor: parseScaledDecimal(
+              _amount.text,
+              widget.profile.currencyScale,
+            ),
+          );
+      if (mounted) Navigator.pop(context);
+    } on Object catch (error) {
+      if (mounted) {
+        setState(() {
+          _posting = false;
+          _error = 'Could not post entry: $error';
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => PopScope(
+    canPop: !_posting,
+    child: AlertDialog(
+      title: const Text('Confirm entry'),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              widget.schedule.name,
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+            Text('Due ${DateFormat.yMMMd().format(widget.schedule.nextDate!)}'),
+            const SizedBox(height: 16),
+            TextField(
+              controller: _amount,
+              inputFormatters: [
+                AmountInputFormatter(
+                  widget.profile.currencyScale,
+                  decimalSeparator: _decimalSeparator,
+                ),
+              ],
+              enabled: !_posting,
+              keyboardType: TextInputType.numberWithOptions(
+                decimal: widget.profile.currencyScale > 0,
+              ),
+              decoration: InputDecoration(
+                labelText: 'Amount (${widget.profile.currencyCode})',
+                helperText: 'Changes this entry only, not the schedule.',
+                helperMaxLines: 3,
+                errorText: _error,
+                errorMaxLines: 5,
+              ),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: _posting ? null : () => Navigator.pop(context),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          onPressed: _posting ? null : _post,
+          child: Text(_posting ? 'Posting...' : 'Post entry'),
+        ),
+      ],
+    ),
+  );
+}

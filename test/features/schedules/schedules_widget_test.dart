@@ -8,6 +8,7 @@ import 'package:expense_tracker_app/features/profiles/data/local_profile_reposit
 import 'package:expense_tracker_app/features/profiles/domain/profile.dart';
 import 'package:expense_tracker_app/features/schedules/data/local_schedule_repository.dart';
 import 'package:expense_tracker_app/features/schedules/domain/transaction_schedule.dart';
+import 'package:expense_tracker_app/features/schedules/presentation/due_entries_card.dart';
 import 'package:expense_tracker_app/features/schedules/presentation/schedules_page.dart';
 import 'package:expense_tracker_app/features/transactions/domain/entities/financial_transaction.dart';
 import 'package:flutter/material.dart';
@@ -87,6 +88,8 @@ void main() {
             isEmpty,
           );
           await tester.tap(find.text('Confirm entry'));
+          await tester.pumpAndSettle();
+          await tester.tap(find.text('Post entry'));
           await settle(tester);
         }
         final transactions = await tester.runAsync(
@@ -263,6 +266,182 @@ void main() {
           await tester.runAsync(() => db.select(db.transactions).get()),
           hasLength(1),
         );
+        await close(tester);
+      },
+    );
+  }
+
+  final today = DateTime.now();
+  DateTime daysAgo(int days) =>
+      DateTime(today.year, today.month, today.day - days);
+  Future<void> add(
+    WidgetTester tester,
+    String name, {
+    String profileId = 'a',
+    int days = 0,
+    bool automatic = false,
+    bool paused = false,
+    RepeatUnit unit = RepeatUnit.once,
+  }) => tester.runAsync(() async {
+    await schedules.save(
+      TransactionSchedule(
+        id: name,
+        profileId: profileId,
+        name: name,
+        amountMinor: 10000,
+        type: TransactionType.expense,
+        categoryId: 'housing',
+        startDate: daysAgo(days),
+        automatic: automatic,
+        repeatUnit: unit,
+      ),
+    );
+    if (paused) {
+      await schedules.setPaused(
+        profileId: profileId,
+        scheduleId: name,
+        paused: true,
+      );
+    }
+  });
+  final card = find.byKey(const Key('due-entries'));
+  Finder inCard(String text) =>
+      find.descendant(of: card, matching: find.text(text));
+
+  testWidgets('Home card confirms an adjusted amount, skips and disappears', (
+    tester,
+  ) async {
+    await add(tester, 'Rent', days: 3);
+    await add(tester, 'Water', days: 1);
+    await open(tester, dashboard: true);
+    expect(inCard('Due entries (2)'), findsOneWidget);
+    await tester.ensureVisible(inCard('Confirm').first);
+    await tester.tap(inCard('Confirm').first);
+    await tester.pumpAndSettle();
+    final amount = find.widgetWithText(TextField, 'Amount (USD)');
+    expect(tester.widget<TextField>(amount).controller!.text, '100.00');
+    await tester.enterText(amount, '0');
+    await tester.tap(find.text('Post entry'));
+    await settle(tester);
+    expect(find.textContaining('Could not post entry'), findsOneWidget);
+    await tester.enterText(amount, '123.45');
+    await tester.tap(find.text('Post entry'));
+    await settle(tester);
+    expect(inCard('Due entries (1)'), findsOneWidget);
+    expect(inCard('Rent'), findsNothing);
+    await tester.ensureVisible(inCard('Skip'));
+    await tester.tap(inCard('Skip'));
+    await settle(tester);
+    expect(card, findsNothing);
+    final posted = await tester.runAsync(
+      () => db.select(db.transactions).get(),
+    );
+    expect(posted!.single.amountMinor, 12345);
+    await close(tester);
+  });
+
+  testWidgets('Home card lists three oldest entries of the selected profile', (
+    tester,
+  ) async {
+    await tester.runAsync(
+      () => profiles.create(
+        const LocalProfile(
+          id: 'b',
+          name: 'Household',
+          currencyCode: 'USD',
+          currencyScale: 2,
+        ),
+      ),
+    );
+    await add(tester, 'Other profile', profileId: 'b', days: 9);
+    await add(tester, 'Paused', days: 9, paused: true);
+    await add(tester, 'Auto', days: 9, automatic: true);
+    await add(tester, 'Future', days: -1);
+    for (var i = 1; i <= 4; i++) {
+      await add(tester, 'Bill $i', days: i);
+    }
+    await open(tester, dashboard: true);
+    expect(inCard('Due entries (4)'), findsOneWidget);
+    for (final name in ['Bill 4', 'Bill 3', 'Bill 2']) {
+      expect(inCard(name), findsOneWidget);
+    }
+    for (final name in [
+      'Bill 1',
+      'Other profile',
+      'Paused',
+      'Auto',
+      'Future',
+    ]) {
+      expect(inCard(name), findsNothing);
+    }
+    await tester.ensureVisible(inCard('View all'));
+    await tester.tap(inCard('View all'));
+    await settle(tester);
+    expect(find.text('Add schedule'), findsOneWidget);
+    await close(tester);
+  });
+
+  testWidgets('Home card fits a 320px screen with 2x text', (tester) async {
+    tester.view.physicalSize = const Size(320, 900);
+    tester.view.devicePixelRatio = 1;
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await add(tester, 'A very long schedule name for the apartment rent');
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [databaseProvider.overrideWithValue(db)],
+        child: const MaterialApp(
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: DueEntriesCard(profile: personal),
+            ),
+          ),
+        ),
+      ),
+    );
+    await settle(tester);
+    expect(card, findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await close(tester);
+  });
+
+  for (final (automatic, choice, posted, nextIndex) in [
+    (true, 'Post missed', 3, 3),
+    (true, 'Skip missed', 1, 3),
+    (false, 'Keep to confirm', 0, 0),
+    (false, 'Skip missed', 0, 2),
+    (true, 'Stay paused', 0, 0),
+  ]) {
+    testWidgets(
+      'Resuming ${automatic ? 'automatic' : 'planned'} schedule: $choice',
+      (tester) async {
+        await add(
+          tester,
+          'Rent',
+          days: 2,
+          automatic: automatic,
+          paused: true,
+          unit: RepeatUnit.day,
+        );
+        await open(tester);
+        await tester.tap(find.text('Resume'));
+        await tester.pumpAndSettle();
+        expect(
+          find.textContaining('missed 2 entries before today'),
+          findsOneWidget,
+        );
+        await tester.tap(find.text(choice));
+        await settle(tester);
+        expect(
+          await tester.runAsync(() => db.select(db.transactions).get()),
+          hasLength(posted),
+        );
+        final row = await tester.runAsync(
+          () => db.select(db.transactionSchedules).getSingle(),
+        );
+        expect(row!.nextIndex, nextIndex);
+        expect(row.paused, choice == 'Stay paused' ? 1 : 0);
         await close(tester);
       },
     );

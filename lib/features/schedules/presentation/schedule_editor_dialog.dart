@@ -300,7 +300,7 @@ class _ScheduleEditorDialogState extends ConsumerState<ScheduleEditorDialog> {
               decoration: const InputDecoration(labelText: 'Notes (optional)'),
             ),
             const Text(
-              'Amounts are fixed, not estimates. Overdue automatic entries are posted for every missed date. Paused schedules catch up when resumed.',
+              'Automatic entries post this exact amount for every missed date. You can change the amount when confirming an entry yourself. Resuming a paused schedule asks whether to skip missed dates.',
             ),
             if (_error != null)
               Text(

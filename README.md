@@ -28,8 +28,9 @@ stays on the device in SQLite; there is no account, server, or network request.
 - **Savings:** savings transactions count toward the savings target. An optional
   setting records each month's unused money as savings after the month ends.
 - **Schedules:** one-time or repeating transactions, posted automatically when the
-  app opens or resumes, or confirmed one by one. Schedules can be paused, and due
-  entries waiting for confirmation can be skipped.
+  app opens or resumes, or confirmed one by one from Home or the Schedules page,
+  with an adjustable amount. Due entries can be skipped. Schedules can be paused,
+  and missed dates can be skipped or kept when resuming.
 - **Categories:** 12 starter categories per profile, plus custom ones with
   predefined icons and colors. Categories can be archived and restored; unused ones
   can be deleted.

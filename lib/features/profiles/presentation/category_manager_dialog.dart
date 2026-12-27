@@ -24,13 +24,37 @@ class _CategoryManagerDialogState extends ConsumerState<CategoryManagerDialog> {
   Future<void> _archive(TransactionCategory category) async {
     final archived = !category.isArchived;
     if (archived) {
+      final List<String> affected;
+      try {
+        final schedules = await ref
+            .read(scheduleRepositoryProvider)
+            .watchSchedules(profileId)
+            .first;
+        affected = [
+          for (final schedule in schedules)
+            if (schedule.categoryId == category.id && schedule.nextDate != null)
+              schedule.name,
+        ];
+      } on Object catch (error) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Could not check schedules: $error')),
+          );
+        }
+        return;
+      }
+      if (!mounted) return;
       final confirmed = await showDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
           title: Text('Archive "${category.name}"?'),
-          content: const Text(
-            'It will no longer appear when adding transactions. '
-            'Existing transactions and budget totals will remain unchanged.',
+          content: SingleChildScrollView(
+            child: Text(
+              'It will no longer appear when adding transactions. '
+              'Existing transactions and budget totals will remain unchanged.'
+              '${affected.isEmpty ? '' : '\n\nUsed by schedules: ${affected.join(', ')}. '
+                        'Their entries cannot post until you restore this category or choose another one for them.'}',
+            ),
           ),
           actions: [
             TextButton(

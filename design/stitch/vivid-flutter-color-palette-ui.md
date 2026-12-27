@@ -361,6 +361,15 @@ fonts do not replace this document's tokens or imply seeded user data.
   Home and Transactions end after their content without a generic motivational
   footer. Retain actionable empty-state guidance.
   Do not show a separate remaining-to-allocate card or budget action on Home.
+- Home due entries: a card between the summary cards and the spending overview,
+  shown only when schedules of the selected profile wait for confirmation,
+  whatever month is viewed. The header shows "Due entries (N)", where N is the
+  number of schedules with something due, and View all, which opens the Schedules
+  page. List at most three, oldest due date first, each with name, amount, due
+  date, a Skip text button and a Confirm filled button. Confirm opens a dialog
+  with the amount prefilled. Use a standard 24px flat card with 16px padding and
+  8px gaps; names, amounts and actions wrap and are never truncated. A loading
+  failure shows a retry action. Automatic entries that fail keep their banner.
 - Home savings uses actual savings transactions, not income minus expenses,
   scoped to the selected profile and month. Show the saved amount, then an
   accessible lavender progress bar against the saved budget's savings target,

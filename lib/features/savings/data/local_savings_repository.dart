@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 
 import '../../../core/database/app_database.dart';
+import '../../../core/database/wall_clock.dart';
 import '../../../core/dates/month_key.dart';
 import '../../../core/ids/id_generator.dart';
 import '../../profiles/domain/profile.dart';
@@ -79,10 +80,10 @@ class LocalSavingsRepository implements SavingsRepository {
                       row.deletedAt.isNull() &
                       row.savingsMonth.isNull() &
                       row.occurredAt.isBiggerOrEqualValue(
-                        start.toUtc().millisecondsSinceEpoch,
+                        toWallClockMillis(start),
                       ) &
                       row.occurredAt.isSmallerThanValue(
-                        end.toUtc().millisecondsSinceEpoch,
+                        toWallClockMillis(end),
                       ),
                 ))
                 .get();
@@ -131,7 +132,7 @@ class LocalSavingsRepository implements SavingsRepository {
                 type: 'savings',
                 categoryId: TransactionCategory.unusedMoneyId,
                 savingsMonth: Value(month),
-                occurredAt: end.toUtc().millisecondsSinceEpoch - 1,
+                occurredAt: toWallClockMillis(end) - 1,
                 createdAt: existing?.createdAt ?? timestamp,
                 updatedAt: timestamp,
                 deletedAt: const Value(null),

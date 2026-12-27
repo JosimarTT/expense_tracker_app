@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 
 import '../../../core/database/app_database.dart';
+import '../../../core/database/wall_clock.dart';
 import '../../transactions/domain/entities/financial_transaction.dart';
 import '../domain/sync_repository.dart';
 
@@ -35,7 +36,7 @@ class MockCloudSyncService implements SyncRepository {
       type: TransactionType.values.byName(row.type),
       categoryId: row.categoryId,
       savingsMonth: row.savingsMonth,
-      occurredAt: DateTime.fromMillisecondsSinceEpoch(row.occurredAt, isUtc: true),
+      occurredAt: fromWallClockMillis(row.occurredAt),
     ),
     localRevision: row.localRevision,
     updatedAt: DateTime.fromMillisecondsSinceEpoch(row.updatedAt, isUtc: true),

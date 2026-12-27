@@ -1,7 +1,8 @@
 import 'package:drift/native.dart';
 import 'package:expense_tracker_app/app/providers.dart';
 import 'package:expense_tracker_app/core/database/app_database.dart'
-    hide BudgetBucket;
+    hide BudgetBucket, TransactionSchedule;
+import 'package:expense_tracker_app/core/ids/id_generator.dart';
 import 'package:expense_tracker_app/features/budgets/data/local_budget_repository.dart';
 import 'package:expense_tracker_app/features/budgets/domain/entities/budget_rule.dart';
 import 'package:expense_tracker_app/features/budgets/presentation/budget_dialog.dart';
@@ -9,6 +10,8 @@ import 'package:expense_tracker_app/features/profiles/data/local_profile_reposit
 import 'package:expense_tracker_app/features/profiles/domain/profile.dart';
 import 'package:expense_tracker_app/features/profiles/presentation/category_manager_dialog.dart';
 import 'package:expense_tracker_app/features/profiles/presentation/category_avatar.dart';
+import 'package:expense_tracker_app/features/schedules/data/local_schedule_repository.dart';
+import 'package:expense_tracker_app/features/schedules/domain/transaction_schedule.dart';
 import 'package:expense_tracker_app/features/transactions/data/repositories/local_transaction_repository.dart';
 import 'package:expense_tracker_app/features/transactions/domain/entities/financial_transaction.dart';
 import 'package:flutter/material.dart';
@@ -160,7 +163,7 @@ void main() {
       });
       await open(tester, const CategoryManagerDialog(profileId: 'a'));
       await tester.tap(find.byTooltip('Archive Dining out'));
-      await tester.pumpAndSettle();
+      await settle(tester);
       await tester.tap(find.text('Archive'));
       await settle(tester);
       expect(find.text('Dining out'), findsNothing);
@@ -176,7 +179,7 @@ void main() {
       );
       expect(find.byTooltip('Archive Dining out'), findsOneWidget);
       await tester.tap(find.byTooltip('Archive Dining out'));
-      await tester.pumpAndSettle();
+      await settle(tester);
       await tester.tap(find.text('Archive'));
       await settle(tester);
       await tester.scrollUntilVisible(
@@ -289,4 +292,60 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pumpAndSettle();
   });
+
+  testWidgets(
+    'Archive warning names only unfinished schedules using the category',
+    (tester) async {
+      await tester.runAsync(() async {
+        final schedules = LocalScheduleRepository(db, UuidV7IdGenerator());
+        for (final (id, category) in [
+          ('Pizza night', 'dining'),
+          ('Finished meal', 'dining'),
+          ('Food box', 'groceries'),
+        ]) {
+          await schedules.save(
+            TransactionSchedule(
+              id: id,
+              profileId: 'a',
+              name: id,
+              amountMinor: 100,
+              type: TransactionType.expense,
+              categoryId: category,
+              startDate: DateTime(2026, 1, 1),
+              repeatUnit: RepeatUnit.once,
+            ),
+          );
+        }
+        await schedules.resolve(
+          profileId: 'a',
+          scheduleId: 'Finished meal',
+          expectedIndex: 0,
+          now: DateTime(2026, 1, 1),
+          skip: true,
+        );
+        await schedules.setPaused(
+          profileId: 'a',
+          scheduleId: 'Pizza night',
+          paused: true,
+        );
+      });
+      await open(tester, const CategoryManagerDialog(profileId: 'a'));
+      await tester.tap(find.byTooltip('Archive Dining out'));
+      await settle(tester);
+      expect(
+        find.textContaining('Used by schedules: Pizza night. '),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('Cancel'));
+      await settle(tester);
+      await tester.ensureVisible(find.byTooltip('Archive Entertainment'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Archive Entertainment'));
+      await settle(tester);
+      expect(find.text('Archive "Entertainment"?'), findsOneWidget);
+      expect(find.textContaining('Used by schedules'), findsNothing);
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpAndSettle();
+    },
+  );
 }

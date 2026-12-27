@@ -81,14 +81,16 @@ mutation UIs show actionable feedback instead of reporting success.
 - Each profile has one currency code and minor-unit scale, chosen from the
   supported list in `lib/core/money/currency.dart` and fixed after creation.
   Conversion would need an explicit migration or workflow.
-- Timestamps are UTC Unix milliseconds. `occurred_at` is the financial date and
-  time; `created_at` and `updated_at` are storage metadata. Schedule dates are
+- `created_at`, `updated_at`, and other metadata are UTC Unix milliseconds.
+  `occurred_at` is the financial date and time as the user saw it: local clock
+  time encoded as if it were UTC, so an entry keeps its day when the timezone
+  changes. Convert it only with `lib/core/database/wall_clock.dart`. The original
+  instant is not kept, so entries sort by local clock time. Schedule dates are
   calendar dates stored as `YYYY-MM-DD` text; budget and savings months are
   `YYYY-MM`.
-- Reporting periods are half-open: `[start, end)`. Month boundaries are built in
-  the device's timezone, then converted to UTC. Budgets store only their month,
-  so they stay with it when the timezone changes, although transactions near
-  midnight can move to a neighboring month. A fixed reporting timezone per profile is a possible extension.
+- Reporting periods are half-open: `[start, end)`. Boundaries are local
+  calendar dates, encoded like `occurred_at` for queries. Budgets store only their
+  month, so budgets and transactions stay in it when the timezone changes.
 
 ## Tables
 
@@ -193,12 +195,17 @@ years, with an optional end date.
   Every missed date is posted. Each schedule catches up in its own database
   transaction, so one failure neither half-posts that schedule nor blocks others;
   the app shows a banner for failures.
-- Other schedules wait for the user to confirm or skip each due entry. The call
+- Other schedules wait for the user to confirm or skip each due entry, on Home or
+  the Schedules page. Confirming can change the amount of that entry only. The call
   carries the expected occurrence index, so a stale confirmation cannot post the
   next occurrence.
 - Posting creates a normal transaction, logs the occurrence, and advances the
   index atomically.
-- Paused schedules post nothing and catch up on missed dates after resuming.
+- Paused schedules post nothing. When dates before today were missed, resuming asks
+  whether to skip them, logging each as skipped, or to catch up. An entry due today
+  is always kept.
+- Archiving a category warns about unfinished schedules that use it; they cannot
+  post until it is restored or they get another category.
 - The first date and recurrence are fixed after creation. Other edits affect only
   unposted entries. Canceling keeps posted transactions and cannot be undone.
 

@@ -316,4 +316,23 @@ void main() {
     );
     expect((await generated()).single.amountMinor, 9007199254740992);
   });
+
+  test('Unused money covers both local month edges and is dated in its month', () async {
+    await savings.setAutomatic('a', true, now);
+    await save('first', 1000, TransactionType.income, date: DateTime(2026, 10));
+    await save(
+      'last',
+      300,
+      TransactionType.expense,
+      date: DateTime(2026, 10, 31, 23, 59, 59),
+    );
+    await save('next', 50, TransactionType.expense, date: DateTime(2026, 11));
+    await savings.process('a', DateTime(2026, 11, 1));
+    final row = (await generated()).single;
+    expect(row.amountMinor, 700);
+    expect(
+      row.occurredAt,
+      DateTime.utc(2026, 11).millisecondsSinceEpoch - 1,
+    );
+  });
 }

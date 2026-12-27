@@ -365,4 +365,70 @@ void main() {
       await directory.delete(recursive: true);
     }
   });
+
+  test('Posted entries store their calendar date in every timezone', () async {
+    await repo.save(entry(unit: RepeatUnit.once));
+    await repo.processDue('a', DateTime(2026, 1, 31));
+    expect(
+      (await db.select(db.transactions).get()).single.occurredAt,
+      DateTime.utc(2026, 1, 31).millisecondsSinceEpoch,
+    );
+  });
+
+  test('An adjusted amount changes one entry and not the schedule', () async {
+    await repo.save(entry(automatic: false));
+    Future<void> confirm(int index, int? amount) => repo.resolve(
+      profileId: 'a',
+      scheduleId: 'schedule',
+      expectedIndex: index,
+      now: DateTime(2026, 3, 31),
+      skip: false,
+      amountMinor: amount,
+    );
+    await expectLater(confirm(0, 0), throwsArgumentError);
+    expect((await repo.watchSchedules('a').first).single.nextIndex, 0);
+    expect(await db.select(db.scheduleOccurrences).get(), isEmpty);
+    await confirm(0, 12345);
+    await confirm(1, null);
+    final posted = await db.select(db.transactions).get();
+    expect(posted.map((row) => row.amountMinor), [12345, 10000]);
+    expect((await repo.watchSchedules('a').first).single.amountMinor, 10000);
+  });
+
+  test(
+    'Resuming with skip logs past dates and keeps the entry due today',
+    () async {
+      final now = DateTime(2026, 3, 31, 15);
+      for (final id in ['a', 'b']) {
+        await repo.save(entry(profileId: id));
+        await repo.setPaused(
+          profileId: id,
+          scheduleId: 'schedule',
+          paused: true,
+        );
+      }
+      await repo.setPaused(
+        profileId: 'a',
+        scheduleId: 'schedule',
+        paused: false,
+        skipBefore: now,
+      );
+      final skipped = await db.select(db.scheduleOccurrences).get();
+      expect(skipped.map((row) => row.dueDate), ['2026-01-31', '2026-02-28']);
+      expect(
+        skipped.every(
+          (row) => row.transactionId == null && row.profileId == 'a',
+        ),
+        isTrue,
+      );
+      final resumed = (await repo.watchSchedules('a').first).single;
+      expect(resumed.paused, isFalse);
+      expect(resumed.isDue(now), isTrue);
+      final other = (await repo.watchSchedules('b').first).single;
+      expect(other.paused, isTrue);
+      expect(other.nextIndex, 0);
+      await repo.processDue('a', now);
+      expect(await db.select(db.transactions).get(), hasLength(1));
+    },
+  );
 }

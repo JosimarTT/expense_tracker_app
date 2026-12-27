@@ -76,4 +76,31 @@ void main() {
     expect(() => schedule(end: DateTime(2025)), throwsArgumentError);
     expect(() => schedule(index: -1), throwsArgumentError);
   });
+
+  test(
+    'Missed count stops before today and at the end date, even if paused',
+    () {
+      TransactionSchedule make(RepeatUnit unit, {DateTime? end}) =>
+          TransactionSchedule(
+            id: 's',
+            profileId: 'a',
+            name: 'Rent',
+            amountMinor: 1,
+            type: TransactionType.expense,
+            categoryId: 'housing',
+            startDate: DateTime(2026, 1, 1),
+            endDate: end,
+            repeatUnit: unit,
+            paused: true,
+          );
+      final now = DateTime(2026, 1, 4, 23);
+      expect(make(RepeatUnit.day).missedBefore(now), 3);
+      expect(
+        make(RepeatUnit.day, end: DateTime(2026, 1, 2)).missedBefore(now),
+        2,
+      );
+      expect(make(RepeatUnit.once).missedBefore(now), 1);
+      expect(make(RepeatUnit.day).missedBefore(DateTime(2026, 1, 1)), 0);
+    },
+  );
 }

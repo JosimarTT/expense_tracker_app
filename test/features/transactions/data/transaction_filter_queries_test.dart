@@ -352,11 +352,11 @@ void main() {
               amountMinor: 100,
               type: 'expense',
               categoryId: 'food',
-              occurredAt: DateTime(
+              occurredAt: DateTime.utc(
                 2026,
                 i.isEven ? 1 : 2,
                 2,
-              ).toUtc().millisecondsSinceEpoch,
+              ).millisecondsSinceEpoch,
               createdAt: 0,
               updatedAt: 0,
             ),
@@ -406,5 +406,33 @@ void main() {
       PeriodGranularity.suggest(DateTime(2025, 1), DateTime(2026, 5)),
       PeriodGranularity.month,
     );
+  });
+
+  test('Local date and time are stored and both month edges are included', () async {
+    final first = DateTime(2026, 3);
+    final last = DateTime(2026, 3, 31, 23, 59, 59);
+    await add('before', 1, at: DateTime(2026, 2, 28, 23, 59, 59));
+    await add('first', 10, at: first);
+    await add('last', 100, at: last);
+    await add('after', 1000, at: DateTime(2026, 4));
+    final stored = {
+      for (final row in await database.select(database.transactions).get())
+        row.transactionId: row.occurredAt,
+    };
+    expect(stored['first'], DateTime.utc(2026, 3).millisecondsSinceEpoch);
+    expect(
+      stored['last'],
+      DateTime.utc(2026, 3, 31, 23, 59, 59).millisecondsSinceEpoch,
+    );
+    final march = TransactionFilter().withRange(first, DateTime(2026, 4));
+    expect(await ids(march), ['last', 'first']);
+    final page = await repository.watchPage('a', march).first;
+    expect(page.items.map((row) => row.occurredAt.toLocal()), [last, first]);
+    final days = await repository
+        .watchPeriodTotals('a', march, PeriodGranularity.day)
+        .first;
+    expect(days, hasLength(31));
+    expect(days.first.totals.expense, BigInt.from(10));
+    expect(days.last.totals.expense, BigInt.from(100));
   });
 }

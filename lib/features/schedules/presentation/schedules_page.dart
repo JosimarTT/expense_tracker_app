@@ -6,6 +6,7 @@ import '../../../app/providers.dart';
 import '../../../core/money/money_format.dart';
 import '../../profiles/domain/profile.dart';
 import '../domain/transaction_schedule.dart';
+import 'confirm_entry_dialog.dart';
 import 'schedule_editor_dialog.dart';
 
 class SchedulesPage extends ConsumerStatefulWidget {
@@ -78,6 +79,54 @@ class _SchedulesPageState extends ConsumerState<SchedulesPage>
             .processDue(widget.profile.id, DateTime.now()),
       );
     }
+  }
+
+  Future<void> _resume(TransactionSchedule schedule) async {
+    final missed = schedule.missedBefore(DateTime.now());
+    var skip = false;
+    if (missed > 0) {
+      final entries = missed == 1 ? '1 entry' : '$missed entries';
+      final choice = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('Resume schedule?'),
+          content: Text(
+            '"${schedule.name}" missed $entries before today. '
+            '${schedule.automatic ? 'Post them now' : 'Keep them to confirm one by one'}, '
+            'or skip them? Skipped entries cannot be brought back.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Stay paused'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text('Skip missed'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: Text(
+                schedule.automatic ? 'Post missed' : 'Keep to confirm',
+              ),
+            ),
+          ],
+        ),
+      );
+      if (choice == null || !mounted) return;
+      skip = choice;
+    }
+    await _run(() async {
+      final repo = ref.read(scheduleRepositoryProvider);
+      final now = DateTime.now();
+      await repo.setPaused(
+        profileId: widget.profile.id,
+        scheduleId: schedule.id,
+        paused: false,
+        skipBefore: skip ? now : null,
+      );
+      await repo.processDue(widget.profile.id, now);
+    });
   }
 
   Future<void> _cancel(TransactionSchedule schedule) async {
@@ -226,19 +275,13 @@ class _SchedulesPageState extends ConsumerState<SchedulesPage>
                                     FilledButton(
                                       onPressed: _busy
                                           ? null
-                                          : () => _run(
-                                              () => ref
-                                                  .read(
-                                                    scheduleRepositoryProvider,
-                                                  )
-                                                  .resolve(
-                                                    profileId:
-                                                        widget.profile.id,
-                                                    scheduleId: schedule.id,
-                                                    expectedIndex:
-                                                        schedule.nextIndex,
-                                                    now: now,
-                                                    skip: false,
+                                          : () => showDialog<void>(
+                                              context: context,
+                                              barrierDismissible: false,
+                                              builder: (_) =>
+                                                  ConfirmEntryDialog(
+                                                    profile: widget.profile,
+                                                    schedule: schedule,
                                                   ),
                                             ),
                                       child: const Text('Confirm entry'),
@@ -285,22 +328,20 @@ class _SchedulesPageState extends ConsumerState<SchedulesPage>
                                     TextButton(
                                       onPressed: _busy
                                           ? null
-                                          : () => _run(() async {
-                                              final repo = ref.read(
-                                                scheduleRepositoryProvider,
-                                              );
-                                              await repo.setPaused(
-                                                profileId: widget.profile.id,
-                                                scheduleId: schedule.id,
-                                                paused: !schedule.paused,
-                                              );
-                                              if (schedule.paused) {
-                                                await repo.processDue(
-                                                  widget.profile.id,
-                                                  DateTime.now(),
-                                                );
-                                              }
-                                            }),
+                                          : schedule.paused
+                                          ? () => _resume(schedule)
+                                          : () => _run(
+                                              () => ref
+                                                  .read(
+                                                    scheduleRepositoryProvider,
+                                                  )
+                                                  .setPaused(
+                                                    profileId:
+                                                        widget.profile.id,
+                                                    scheduleId: schedule.id,
+                                                    paused: true,
+                                                  ),
+                                            ),
                                       child: Text(
                                         schedule.paused ? 'Resume' : 'Pause',
                                       ),

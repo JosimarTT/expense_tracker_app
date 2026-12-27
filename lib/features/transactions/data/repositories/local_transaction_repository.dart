@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 
 import '../../../../core/database/app_database.dart';
+import '../../../../core/database/wall_clock.dart';
 import '../../domain/entities/financial_transaction.dart';
 import '../../domain/repositories/transaction_repository.dart';
 import '../../domain/transaction_filter.dart';
@@ -34,10 +35,7 @@ class LocalTransactionRepository implements TransactionRepository {
             type: TransactionType.values.byName(row.type),
             categoryId: row.categoryId,
             savingsMonth: row.savingsMonth,
-            occurredAt: DateTime.fromMillisecondsSinceEpoch(
-              row.occurredAt,
-              isUtc: true,
-            ),
+            occurredAt: fromWallClockMillis(row.occurredAt),
           ),
       ],
     );
@@ -76,10 +74,7 @@ class LocalTransactionRepository implements TransactionRepository {
                   type: TransactionType.values.byName(row.read<String>('type')),
                   categoryId: row.read<String>('category_id'),
                   savingsMonth: row.readNullable<String>('savings_month'),
-                  occurredAt: DateTime.fromMillisecondsSinceEpoch(
-                    row.read<int>('occurred_at'),
-                    isUtc: true,
-                  ),
+                  occurredAt: fromWallClockMillis(row.read<int>('occurred_at')),
                 ),
             ],
             hasMore: more,
@@ -156,14 +151,8 @@ class LocalTransactionRepository implements TransactionRepository {
         .asyncMap((probe) async {
           final row = probe.single;
           if (row.read<int>('n') == 0) return const <PeriodTotal>[];
-          final first = DateTime.fromMillisecondsSinceEpoch(
-            row.read<int>('lo'),
-            isUtc: true,
-          );
-          final last = DateTime.fromMillisecondsSinceEpoch(
-            row.read<int>('hi'),
-            isUtc: true,
-          );
+          final first = fromWallClockMillis(row.read<int>('lo'));
+          final last = fromWallClockMillis(row.read<int>('hi'));
           var from = granularity.floor(filter.start ?? first);
           final until = filter.end?.toLocal() ?? last.toLocal();
           final bounds = <(DateTime, DateTime)>[];
@@ -180,8 +169,8 @@ class LocalTransactionRepository implements TransactionRepository {
           }
           final values = [
             for (var i = 0; i < bounds.length; i++)
-              '($i, ${bounds[i].$1.toUtc().millisecondsSinceEpoch}, '
-                  '${bounds[i].$2.toUtc().millisecondsSinceEpoch})',
+              '($i, ${toWallClockMillis(bounds[i].$1)}, '
+                  '${toWallClockMillis(bounds[i].$2)})',
           ];
           final rows = await _database
               .customSelect(
@@ -226,14 +215,8 @@ class LocalTransactionRepository implements TransactionRepository {
     var incomeN = 0, expenseN = 0, savingsN = 0;
     for (final r in rows) {
       final n = r.read<int>('n');
-      final rowFirst = DateTime.fromMillisecondsSinceEpoch(
-        r.read<int>('first_at'),
-        isUtc: true,
-      );
-      final rowLast = DateTime.fromMillisecondsSinceEpoch(
-        r.read<int>('last_at'),
-        isUtc: true,
-      );
+      final rowFirst = fromWallClockMillis(r.read<int>('first_at'));
+      final rowLast = fromWallClockMillis(r.read<int>('last_at'));
       if (first == null || rowFirst.isBefore(first)) first = rowFirst;
       if (last == null || rowLast.isAfter(last)) last = rowLast;
       switch (TransactionType.values.byName(r.read<String>('type'))) {
@@ -272,11 +255,11 @@ class LocalTransactionRepository implements TransactionRepository {
     final vars = <Variable>[Variable.withString(profileId)];
     if (filter.start != null) {
       clauses.add('t.occurred_at >= ?');
-      vars.add(Variable.withInt(filter.start!.millisecondsSinceEpoch));
+      vars.add(Variable.withInt(toWallClockMillis(filter.start!)));
     }
     if (filter.end != null) {
       clauses.add('t.occurred_at < ?');
-      vars.add(Variable.withInt(filter.end!.millisecondsSinceEpoch));
+      vars.add(Variable.withInt(toWallClockMillis(filter.end!)));
     }
     if (filter.type != null) {
       clauses.add('t.type = ?');
@@ -407,7 +390,7 @@ class LocalTransactionRepository implements TransactionRepository {
               amountMinor: transaction.amountMinor,
               type: transaction.type.name,
               categoryId: transaction.categoryId,
-              occurredAt: transaction.occurredAt.millisecondsSinceEpoch,
+              occurredAt: toWallClockMillis(transaction.occurredAt),
               createdAt: existing?.createdAt ?? now,
               updatedAt: now,
               deletedAt: const Value(null),

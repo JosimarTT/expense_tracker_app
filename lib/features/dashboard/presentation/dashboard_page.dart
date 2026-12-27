@@ -17,6 +17,7 @@ import '../../profiles/presentation/profile_avatar.dart';
 import '../../profiles/presentation/profile_dialog.dart';
 import '../../profiles/presentation/profile_selector.dart';
 import '../../profiles/presentation/welcome_view.dart';
+import '../../schedules/presentation/due_entries_card.dart';
 import '../../schedules/presentation/schedule_processor.dart';
 import '../../schedules/presentation/schedules_page.dart';
 import '../../transactions/domain/entities/financial_transaction.dart';
@@ -631,6 +632,7 @@ class _ProfileDashboardState extends ConsumerState<_ProfileDashboard> {
         if (summary != null)
           DashboardSummaryCard(summary: summary, money: _money),
         const SizedBox(height: 16),
+        DueEntriesCard(profile: widget.profile),
         SpendingOverview(
           compact: true,
           onShowAll: () {
