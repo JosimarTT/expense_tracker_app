@@ -279,8 +279,9 @@ instruction that all current buttons already implement one.
 - All unselected cards share surfaceWarm in light mode / darkSurface in dark.
 - Selected cards use primarySubtle / darkSurfaceWarm, primary border, and an
   orange circle with a white check anchored to the full card's top-right corner.
-- The 20px badge center sits on the corner (10px outward overlap). Reserve enough
-  gutter space; the badge must not collide with its neighbor or clip.
+- The 20px badge overlaps the corner by 5px, so its center sits 5px inside the
+  card's top and right edges. Reserve enough gutter space; the badge must not
+  collide with its neighbor or clip.
 - Unselected avatar labels use secondary text; selected labels use primaryDark
   in light mode and darkTextPrimary in dark mode.
 - Name label is external; the input contains a person icon and example hint,

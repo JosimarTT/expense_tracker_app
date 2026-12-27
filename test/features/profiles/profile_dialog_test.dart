@@ -259,8 +259,8 @@ void main() {
           ),
         );
         final avatarRect = tester.getRect(avatarButton);
-        expect(checkCenter.dx, closeTo(avatarRect.right, 1));
-        expect(checkCenter.dy, closeTo(avatarRect.top, 1));
+        expect(checkCenter.dx, closeTo(avatarRect.right - 5, 1));
+        expect(checkCenter.dy, closeTo(avatarRect.top + 5, 1));
         final createStyle = tester
             .widget<FilledButton>(find.widgetWithText(FilledButton, 'Create'))
             .style!;

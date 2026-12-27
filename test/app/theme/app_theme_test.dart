@@ -223,7 +223,7 @@ void main() {
     );
   });
 
-  testWidgets('bundled Nunito font is a valid TrueType asset', (tester) async {
+  test('bundled Nunito font is a valid TrueType asset', () async {
     final data = await rootBundle.load('assets/fonts/Nunito-Variable.ttf');
     expect(data.getUint32(0), 0x00010000);
     final loader = FontLoader('Nunito')..addFont(Future.value(data));
