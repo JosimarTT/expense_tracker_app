@@ -15,7 +15,8 @@ Agent instructions for this Flutter app: local-first, Android and iOS, Riverpod 
 - One task per session. On unrelated work or context compaction, suggest `/handoff` and a fresh session.
 - `.claude/CURRENT_TASK.md` (git-ignored) is the only handoff. Handoff notes are not approval.
 - Search first and read only relevant sections. Filter test and build output to the summary and failures.
-- Update the README sections affected by a change. If the README and the code disagree, trust the code and report it.
+- Update the sections of the README and `docs/architecture.md` affected by a change. If they disagree with the code,
+  trust the code and report it.
 
 ## Architecture
 

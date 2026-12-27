@@ -1,0 +1,271 @@
+# Architecture
+
+How Expense Tracker is built, and the contracts that code changes must keep. For
+features and setup, see the [README](../README.md). For visual rules, see the
+[design system](../design/stitch/vivid-flutter-color-palette-ui.md).
+
+SQLite is the source of truth, not a temporary cache. A future premium
+subscription would add replication and collaboration; it would not make the UI
+read a remote database.
+
+## Technology decisions
+
+| Concern | Choice | Rationale |
+| --- | --- | --- |
+| State and dependency injection | `flutter_riverpod` | Typed providers, scoped overrides for tests, asynchronous streams, no extra DI container. Providers are written by hand, without a generator. |
+| Local SQL | `drift` + `drift_flutter` | SQLite with generated types, reactive queries, transactions, and migration tooling. |
+| IDs | `uuid` v7 | Time-ordered, globally unique IDs generated on the device before saving. |
+| Charts | `fl_chart` | Category pie chart and spending line chart. Budget and savings progress use Flutter progress indicators. |
+| Images | `flutter_svg` | Renders the bundled welcome mascot. |
+| Formatting | `intl` | Locale-aware grouping and dates. Amount input uses a dot as the decimal separator. |
+| Code generation | `drift_dev` + `build_runner` | Generates and statically checks database bindings. |
+
+The `build_runner` upper bound avoids version 2.17.1's `build` 5 dependency,
+which is incompatible with the current Drift generator's `build <5` constraint.
+
+Do not add `sqflite` alongside Drift. The default `drift_flutter` opener manages
+native SQLite and storage paths, so no direct `path_provider`, `path`, or
+`sqlite3_flutter_libs` dependency is needed.
+
+## Folder structure
+
+```text
+lib/
+  main.dart             # ProviderScope and startup only
+  app/                  # MaterialApp, theme, and providers.dart (composition root)
+  core/
+    database/           # schema.drift, connection, generated bindings
+    ids/                # UUIDv7 generation
+    money/              # Currencies, exact parsing, formatting
+  features/
+    budgets/            # domain, data, presentation
+    dashboard/          # domain, presentation: the four tabs, charts, filters
+    profiles/           # domain, data, presentation: profiles and categories
+    savings/            # domain, data: automatic unused-money savings
+    schedules/          # domain, data, presentation
+    sync/               # domain, data: development preview only
+    transactions/       # domain, data, presentation
+test/                   # Mirrors app, core, and features
+```
+
+Add a feature layer only when it has real code. Avoid a pass-through use-case
+class for every repository method; add one when a workflow grows beyond a single
+repository operation.
+
+### Dependency direction
+
+```text
+Presentation -> Domain <- Data -> SQLite
+                    ^
+              App composition
+```
+
+- Domain is plain Dart, with no Flutter, Riverpod, Drift, or backend imports.
+- Presentation uses abstract repositories through providers. Only
+  `lib/app/providers.dart` constructs the concrete ones.
+- Database rows and sync flags stay in Data, not in widgets or domain entities.
+- The database schema sits in Core because foreign keys cross features.
+- Data repositories may call each other when one atomic operation needs both:
+  posting a schedule saves a transaction, and saving or deleting a transaction
+  recalculates unused-money savings.
+
+Finance providers are keyed by profile, never global. UI code handles loading,
+error, and data states explicitly. Repository failures propagate to callers, and
+mutation UIs show actionable feedback instead of reporting success.
+
+## Money, currency, and time
+
+- `amount_minor` is a positive signed 64-bit integer. At scale 2, 12345 means
+  123.45. The transaction type is a separate column, never a sign. Never parse or
+  calculate money through `double`.
+- Each profile has one currency code and minor-unit scale, chosen from the
+  supported list in `lib/core/money/currency.dart` and fixed after creation.
+  Conversion would need an explicit migration or workflow.
+- Timestamps are UTC Unix milliseconds. `occurred_at` is the financial date and
+  time; `created_at` and `updated_at` are storage metadata. Schedule dates are
+  calendar dates stored as `YYYY-MM-DD` text, and savings months as `YYYY-MM`.
+- Reporting periods are half-open: `[start, end)`. Month boundaries are built in
+  the device's timezone, then converted to UTC. Stored budgets keep their original
+  UTC bounds, so a budget may not match its month after the timezone changes. A
+  fixed reporting timezone per profile is a possible extension.
+
+## Tables
+
+Every finance table carries `profile_id`, and composite foreign keys prevent
+references to another profile. Foreign keys are enabled when each connection
+opens. Profile isolation is not authentication or encryption.
+
+| Table | Key | Purpose |
+| --- | --- | --- |
+| `profiles` | `profile_id` | Local financial workspace: name, avatar, currency, scale, and the automatic savings setting with its first month. Not a login identity. |
+| `categories` | `(profile_id, category_id)` | Income, expense, or savings classification, icon, color, default budget bucket, and archive state. |
+| `transactions` | `(profile_id, transaction_id)` | Type, category, positive amount, optional notes, and date. The category type must match. `savings_month` is set only on generated unused-money entries and is unique per profile. Indexed by profile and date. |
+| `budgets` | `(profile_id, budget_id)` | Named rule for a bounded reporting period. |
+| `budget_buckets` | `(profile_id, budget_id, bucket_id)` | Bucket labels and allocation percentages. |
+| `budget_category_allocations` | `(profile_id, budget_id, category_id)` | Assigns a category to one bucket per budget. |
+| `transaction_schedules` | `(profile_id, schedule_id)` | Transaction template, recurrence, posting mode, paused state, and the index of the next occurrence. |
+| `schedule_occurrences` | `(profile_id, schedule_id, occurrence_index)` | Log of posted and skipped occurrences. `transaction_id` is null for a skipped one. |
+
+### Change metadata
+
+Every table except `schedule_occurrences` includes:
+
+- `created_at`, `updated_at`, and nullable `deleted_at`. For categories,
+  `deleted_at` means archived; elsewhere it is a tombstone.
+- `local_revision`, incremented on local mutations.
+- `is_synced`, 0 or 1, default 0.
+
+`is_synced = 0` means local-only or pending replication; it is not a premium
+flag. `1` is reserved for a revision acknowledged by a future server. Local
+mutations reset it to 0. Queries exclude deleted transactions, and explicitly
+saving a deleted transaction restores it. Permanently deleting a profile or an
+unused category physically removes its rows, including tombstones.
+
+Generated IDs are UUIDv7 strings. They sort roughly by creation time, but order
+within one millisecond is not guaranteed. Treat them as opaque keys and sort
+records by their time fields.
+
+## Categories
+
+- Names, icons, and colors can change, which also changes how past transactions
+  are displayed.
+- Archiving hides a category from new entries and keeps its history; it can be
+  restored. Permanent deletion is a separate action, allowed only when no active
+  transaction, budget, or schedule uses the category.
+- A category's type cannot change once a transaction, budget mapping, or schedule
+  references it.
+- "Unused money" is a system category reserved for automatic savings. It cannot
+  be chosen for transactions or schedules, or deleted.
+
+## Budgets
+
+Buckets are rows rather than fixed Needs/Wants/Savings columns or opaque JSON, so
+the domain supports any names and counts. Percentages use basis points:
+5000/3000/2000 is 50/30/20.
+
+- `BudgetRule` requires a total of exactly 10000 basis points, unique buckets and
+  category assignments, and a valid period. SQL constrains single rows only and
+  does **not** enforce the 100% total, so never bypass the domain with raw writes.
+- The repository saves the parent, buckets, and mappings in one transaction,
+  tombstones removed children, and validates through `BudgetRule` on read.
+- Overlapping active budgets in one profile are rejected. There is no rollover.
+- Targets use the actual income of the period. Zero income means zero targets.
+- Largest-remainder rounding distributes every minor unit, with ties broken by
+  bucket ID. Intermediate multiplication uses `BigInt`.
+- Expenses count toward the bucket their category is mapped to; unmapped ones are
+  reported as unallocated. All savings transactions count toward the bucket with
+  the ID `savings`, not toward expenses.
+- Totals outside the signed 64-bit range are reported instead of wrapping, and
+  entries stay editable so the user can correct them.
+
+The editor changes the three percentages only. A new monthly budget takes its
+mappings from each expense category's Needs/Wants default; later changes to a
+default do not affect saved budgets. The editor does not overwrite rules with
+custom buckets. Stats shows only budgets that match a calendar month exactly.
+
+## Savings
+
+Savings is a transaction type beside income and expense. It records money set
+aside; the app has no accounts or balances and moves no money. The remaining
+amount is `income - expenses - savings`.
+
+A profile can also save unused money automatically:
+
+- Turning it on applies from the current month. Once a month has ended, its
+  positive remaining amount becomes one savings transaction in the "Unused money"
+  category, dated at the end of that month.
+- Processing runs when the app opens or resumes, and after a transaction is saved
+  or deleted. It recalculates entries for finished months and tombstones an entry
+  when nothing remains.
+- Generated entries cannot be edited or deleted directly; edit the source
+  transactions instead.
+- Turning it off creates no new months, but existing entries are still
+  recalculated.
+
+## Schedules
+
+A schedule posts a fixed amount once, or every 1 to 999 days, weeks, months, or
+years, with an optional end date.
+
+- Occurrences are calculated from the first date and an index, not from the
+  previous occurrence. Monthly and yearly dates past the end of a month use its
+  last day, so a schedule on the 31st returns to the 31st when it can.
+- Automatic schedules post when the app opens or resumes, not in the background.
+  Every missed date is posted. Each schedule catches up in its own database
+  transaction, so one failure neither half-posts that schedule nor blocks others;
+  the app shows a banner for failures.
+- Other schedules wait for the user to confirm or skip each due entry. The call
+  carries the expected occurrence index, so a stale confirmation cannot post the
+  next occurrence.
+- Posting creates a normal transaction, logs the occurrence, and advances the
+  index atomically.
+- Paused schedules post nothing and catch up on missed dates after resuming.
+- The first date and recurrence are fixed after creation. Other edits affect only
+  unposted entries. Canceling keeps posted transactions and cannot be undone.
+
+## Reporting
+
+- Transactions and Stats share one `TransactionScope` per profile: dates (month,
+  all time, or a custom range), type, categories, search, and sort. Home has its
+  own month picker.
+- Search matches notes, category names, and amounts.
+- `TransactionFilter` drives both the list and the SQL aggregates. The list loads
+  100 rows at a time. Home and budget progress load only the selected and previous
+  months, not the whole history.
+- Aggregates split amounts before summing and rebuild them as `BigInt`, so totals
+  stay exact beyond 64 bits.
+- The spending trend groups by day for ranges up to 31 days, by week up to 190
+  days, and by month beyond that.
+- Budget progress covers the full month and ignores filters.
+
+## Premium evolution: replicate, do not swap away SQLite
+
+Keep repository interfaces stable. Screens continue watching SQLite whether online
+or offline. Before enabling cloud writes, add:
+
+1. **Identity and tenancy:** authenticated users, tenants, server-side
+   memberships and roles, and an explicit local-profile-to-tenant binding. Never
+   assume a client-provided `profile_id` grants access, and do not repurpose it as
+   a user ID.
+2. **Transactional outbox:** record local mutations and durable operations
+   atomically. The current dirty flag is a starting point, not a sync algorithm.
+3. **Idempotent push and incremental pull:** operation IDs, per-tenant cursors,
+   server revisions, retries with backoff, and atomic pull application. Mark a row
+   synced only if the acknowledged revision still equals its local revision.
+4. **Conflict handling:** server-version checks and an explicit policy. Do not use
+   client wall-clock last-write-wins for financial data, and never merge two
+   amounts by summing them.
+5. **Deletion lifecycle:** propagate tombstones, retain them until acknowledged,
+   then apply a documented retention policy.
+6. **Entitlements and account lifecycle:** enforce premium features on the backend
+   too. Subscription expiry disables replication, not access to local records.
+   Handle sign-out, data retention, and account binding explicitly so a profile is
+   never uploaded to the wrong account.
+
+### Sync preview contract
+
+`SyncRepository` exposes `uploadUnsyncedTransactions(profileId:)` and
+`downloadRemoteChanges(profileId:, cursor:)`. `MockCloudSyncService` implements
+both **for development previews only** and is deliberately not wired into
+providers or the UI:
+
+- Upload reads profile-scoped `is_synced = 0` transactions, including tombstones,
+  into an in-memory remote simulation.
+- Download returns profile-scoped changes and a mock cursor. Malformed,
+  out-of-range, and cross-profile cursors are rejected.
+- Divergent records with the same ID are returned as explicit conflicts. There is
+  no automatic last-write-wins.
+- Every result has `isPreview = true`. The mock never sets `is_synced = 1`, writes
+  remote records to SQLite, or calls a network service, and its data is lost when
+  it is recreated.
+
+A production implementation must also replicate dependencies (profiles and
+categories before transactions), store cursors durably, and provide
+conflict-resolution UX. Do not expose the mock as a working feature or ship dummy
+authentication that returns success.
+
+## Security before production
+
+SQLite is not encrypted. Before production, evaluate encryption, secure key
+storage, OS backup behavior, export consent, and safe telemetry. Never log
+transaction notes, amounts, or account identifiers as diagnostic events.
