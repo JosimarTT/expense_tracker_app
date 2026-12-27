@@ -19,8 +19,8 @@ void main() {
       );
       await database.customStatement(
         'INSERT INTO budgets '
-        '(profile_id, budget_id, name, period_start, period_end, created_at, updated_at) '
-        "VALUES (?, 'budget', 'Monthly', 0, 1, 0, 0)",
+        '(profile_id, budget_id, name, month, created_at, updated_at) '
+        "VALUES (?, 'budget', 'Monthly', '2026-10', 0, 0)",
         [profile],
       );
       await database.customStatement(
@@ -42,13 +42,6 @@ void main() {
         [profile, bucket, bucket, bps],
       );
 
-  Future<void> link(String profile, String bucket) => database.customStatement(
-    'INSERT INTO budget_category_allocations '
-    '(profile_id, budget_id, bucket_id, category_id, created_at, updated_at) '
-    "VALUES (?, 'budget', ?, 'food', 0, 0)",
-    [profile, bucket],
-  );
-
   Matcher constraintError(String constraint) => throwsA(
     predicate<Object>(
       (error) => error.toString().contains('$constraint constraint failed'),
@@ -60,22 +53,16 @@ void main() {
     expect(row.read<int>('foreign_keys'), 1);
   });
 
-  test('Rejects cross-profile budget bucket references', () async {
-    await addBucket('b', 'private', 10000);
-    await expectLater(link('a', 'private'), constraintError('FOREIGN KEY'));
+  test('Rejects budget buckets without a budget in the same profile', () async {
+    await database.customStatement(
+      "DELETE FROM budgets WHERE profile_id = 'b'",
+    );
+    await expectLater(
+      addBucket('b', 'needs', 10000),
+      constraintError('FOREIGN KEY'),
+    );
+    await addBucket('a', 'needs', 10000);
   });
-
-  test(
-    'A category belongs to one bucket per budget, independently per profile',
-    () async {
-      await addBucket('a', 'needs', 5000);
-      await addBucket('a', 'wants', 5000);
-      await addBucket('b', 'needs', 10000);
-      await link('a', 'needs');
-      await link('b', 'needs');
-      await expectLater(link('a', 'wants'), constraintError('UNIQUE'));
-    },
-  );
 
   test(
     'Rejects invalid percentages and sync flags at the SQL boundary',
@@ -142,7 +129,6 @@ void main() {
           'transactions',
           'budgets',
           'budget_buckets',
-          'budget_category_allocations',
           'transaction_schedules',
           'schedule_occurrences',
         });

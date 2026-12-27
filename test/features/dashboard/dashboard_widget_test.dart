@@ -3,7 +3,10 @@ import 'package:expense_tracker_app/app/expense_tracker_app.dart';
 import 'package:expense_tracker_app/app/providers.dart';
 import 'package:expense_tracker_app/app/theme/app_theme.dart';
 import 'package:expense_tracker_app/app/theme/app_colors.dart';
-import 'package:expense_tracker_app/core/database/app_database.dart';
+import 'package:expense_tracker_app/core/database/app_database.dart'
+    hide BudgetBucket;
+import 'package:expense_tracker_app/features/budgets/data/local_budget_repository.dart';
+import 'package:expense_tracker_app/features/budgets/domain/entities/budget_rule.dart';
 import 'package:expense_tracker_app/features/dashboard/presentation/dashboard_page.dart';
 import 'package:expense_tracker_app/features/dashboard/presentation/dashboard_widgets.dart';
 import 'package:expense_tracker_app/features/dashboard/presentation/spending_charts.dart';
@@ -731,6 +734,131 @@ void main() {
         );
       }
       expect(tester.takeException(), isNull);
+      await close(tester);
+    },
+  );
+
+  testWidgets(
+    'Budget deletion asks first, then a new budget copies the latest standard one',
+    (tester) async {
+      BudgetRule budget(int offset, List<int> bps, {bool custom = false}) =>
+          BudgetRule(
+            id: 'budget$offset',
+            profileId: 'a',
+            name: 'Monthly',
+            month: DateTime(today.year, today.month + offset),
+            buckets: [
+              for (final (index, value) in bps.indexed)
+                BudgetBucket(
+                  id: custom
+                      ? 'custom$index'
+                      : ['needs', 'wants', 'savings'][index],
+                  name: ['Needs', 'Wants', 'Savings'][index],
+                  allocationBps: value,
+                ),
+            ],
+          );
+      final budgets = LocalBudgetRepository(db);
+      await tester.runAsync(() async {
+        await budgets.save(budget(-3, [4000, 4000, 2000]));
+        await budgets.save(budget(-2, [7000, 2000, 1000]));
+        await budgets.save(budget(-1, [9000, 1000], custom: true));
+        await budgets.save(budget(0, [6000, 3000, 1000]));
+        await budgets.save(budget(1, [1000, 1000, 8000]));
+      });
+      await open(tester);
+      await tester.tap(find.byKey(const Key('dashboard-tab-2')));
+      await settle(tester);
+      final delete = find.text('Delete budget');
+      await tester.scrollUntilVisible(find.text('Needs (60.0%)'), 200);
+      await tester.ensureVisible(delete);
+      await tester.pumpAndSettle();
+      await tester.tap(delete);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Cancel'));
+      await settle(tester);
+      expect(
+        await tester.runAsync(() => budgets.watchBudgets('a').first),
+        hasLength(5),
+      );
+      await tester.tap(delete);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Delete'));
+      await settle(tester);
+      expect(delete, findsNothing);
+      final remaining = await tester.runAsync(
+        () => budgets.watchBudgets('a').first,
+      );
+      expect(remaining!.map((row) => row.id), isNot(contains('budget0')));
+      await tester.tap(find.text('Set monthly budget'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Copied from'), findsOneWidget);
+      expect(
+        tester
+            .widget<TextField>(find.widgetWithText(TextField, 'Needs (%)'))
+            .controller!
+            .text,
+        '70.00',
+      );
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      await close(tester);
+    },
+  );
+
+  testWidgets(
+    'Budget progress follows the current classification of each category',
+    (tester) async {
+      final profiles = LocalProfileRepository(db);
+      Future<void> classify(String bucket) => profiles.save(
+        'a',
+        TransactionCategory(
+          id: 'pets',
+          name: 'Pets',
+          type: TransactionType.expense,
+          iconKey: 'restaurant',
+          colorArgb: 0xFFE65100,
+          defaultBudgetBucket: bucket,
+        ),
+      );
+      await tester.runAsync(() async {
+        await LocalBudgetRepository(db).save(
+          BudgetRule(
+            id: 'budget',
+            profileId: 'a',
+            name: 'Monthly',
+            month: today,
+            buckets: [
+              BudgetBucket(id: 'needs', name: 'Needs', allocationBps: 5000),
+              BudgetBucket(id: 'wants', name: 'Wants', allocationBps: 3000),
+              BudgetBucket(id: 'savings', name: 'Savings', allocationBps: 2000),
+            ],
+          ),
+        );
+        await save('salary', TransactionType.income, 100000);
+        // Created after the budget was saved.
+        await classify('wants');
+        await LocalTransactionRepository(db).save(
+          FinancialTransaction(
+            id: 'vet',
+            profileId: 'a',
+            amountMinor: 4000,
+            type: TransactionType.expense,
+            categoryId: 'pets',
+            occurredAt: DateTime(today.year, today.month, 1, 9),
+          ),
+        );
+      });
+      await open(tester);
+      await tester.tap(find.byKey(const Key('dashboard-tab-2')));
+      await settle(tester);
+      await tester.scrollUntilVisible(find.text(r'$40.00 of $300.00'), 200);
+      await tester.runAsync(() => classify('needs'));
+      await settle(tester);
+      await tester.scrollUntilVisible(find.text(r'$40.00 of $500.00'), -100);
+      expect(find.text(r'$0.00 of $300.00'), findsOneWidget);
+      expect(find.textContaining('Unallocated'), findsNothing);
       await close(tester);
     },
   );

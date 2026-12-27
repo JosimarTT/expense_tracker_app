@@ -193,54 +193,48 @@ void main() {
     },
   );
 
+  BudgetRule budget(int month, List<int> bps) => BudgetRule(
+    id: 'budget-$month',
+    profileId: 'a',
+    name: 'Monthly',
+    month: DateTime(2026, month),
+    buckets: [
+      BudgetBucket(id: 'needs', name: 'Needs', allocationBps: bps[0]),
+      BudgetBucket(id: 'wants', name: 'Wants', allocationBps: bps[1]),
+      BudgetBucket(id: 'savings', name: 'Savings', allocationBps: bps[2]),
+    ],
+  );
+  Map<String, int> allocations(BudgetRule rule) => {
+    for (final bucket in rule.buckets) bucket.id: bucket.allocationBps,
+  };
+
   for (final editing in [false, true]) {
     testWidgets(
-      '${editing ? 'Editing' : 'Creating'} a budget only exposes percentages and preserves category mapping',
+      '${editing ? 'Editing' : 'Creating'} a budget sets only percentages',
       (tester) async {
+        tester.platformDispatcher.localeTestValue = const Locale('de', 'DE');
+        addTearDown(tester.platformDispatcher.clearLocaleTestValue);
         final budgets = LocalBudgetRepository(db);
-        final existing = editing
-            ? BudgetRule(
-                id: 'budget',
-                profileId: 'a',
-                name: 'Monthly',
-                periodStart: DateTime(2026, 10),
-                periodEnd: DateTime(2026, 11),
-                buckets: [
-                  BudgetBucket(id: 'needs', name: 'Needs', allocationBps: 5000),
-                  BudgetBucket(
-                    id: 'wants',
-                    name: 'Wants',
-                    allocationBps: 3000,
-                    categoryIds: ['groceries'],
-                  ),
-                  BudgetBucket(
-                    id: 'savings',
-                    name: 'Savings',
-                    allocationBps: 2000,
-                  ),
-                ],
-              )
-            : null;
-        final categories = await tester.runAsync(() async {
-          if (existing != null) await budgets.save(existing);
-          return profiles.watchCategories('a').first;
-        });
+        final existing = editing ? budget(10, [5000, 3000, 2000]) : null;
+        if (existing != null) {
+          await tester.runAsync(() => budgets.save(existing));
+        }
         await open(
           tester,
           BudgetDialog(
             profileId: 'a',
             month: DateTime(2026, 10),
-            categories: categories!,
             existing: existing,
           ),
         );
         expect(find.byType(TextField), findsNWidgets(3));
         expect(find.byType(DropdownButtonFormField<String>), findsNothing);
-        expect(find.text('Expense category mapping'), findsNothing);
-        await tester.enterText(
-          find.widgetWithText(TextField, 'Needs (%)'),
-          '60',
-        );
+        expect(find.textContaining('Copied from'), findsNothing);
+        final needs = find.widgetWithText(TextField, 'Needs (%)');
+        String text() => tester.widget<TextField>(needs).controller!.text;
+        expect(text(), '50,00');
+        await tester.enterText(needs, '60.5');
+        expect(text(), '60,5');
         await tester.tap(find.text('Save budget'));
         await settle(tester);
         expect(find.textContaining('Could not save budget:'), findsOneWidget);
@@ -250,7 +244,7 @@ void main() {
         );
         await tester.enterText(
           find.widgetWithText(TextField, 'Wants (%)'),
-          '20',
+          '19,5',
         );
         await tester.tap(find.text('Save budget'));
         await settle(tester);
@@ -258,115 +252,40 @@ void main() {
         final saved = (await tester.runAsync(
           () => budgets.watchBudgets('a').first,
         ))!.single;
-        expect(
-          saved.buckets
-              .singleWhere((bucket) => bucket.id == 'needs')
-              .allocationBps,
-          6000,
-        );
-        expect(
-          saved.buckets
-              .singleWhere((bucket) => bucket.id == 'wants')
-              .allocationBps,
-          2000,
-        );
-        for (final bucket in saved.buckets) {
-          final expected = editing
-              ? existing!.buckets
-                    .singleWhere((entry) => entry.id == bucket.id)
-                    .categoryIds
-              : categories
-                    .where(
-                      (category) =>
-                          !category.isArchived &&
-                          category.type == TransactionType.expense &&
-                          category.defaultBudgetBucket == bucket.id,
-                    )
-                    .map((category) => category.id)
-                    .toSet();
-          expect(bucket.categoryIds, expected);
-        }
+        expect(allocations(saved), {
+          'needs': 6050,
+          'wants': 1950,
+          'savings': 2000,
+        });
         await tester.pumpWidget(const SizedBox.shrink());
         await tester.pumpAndSettle();
       },
     );
   }
 
-  testWidgets('Saving budget percentages preserves hidden archived mappings', (
-    tester,
-  ) async {
-    tester.platformDispatcher.localeTestValue = const Locale('de', 'DE');
-    addTearDown(tester.platformDispatcher.clearLocaleTestValue);
+  testWidgets('Prefills a new month from an earlier budget', (tester) async {
     final budgets = LocalBudgetRepository(db);
-    final rule = BudgetRule(
-      id: 'budget',
-      profileId: 'a',
-      name: 'Monthly',
-      periodStart: DateTime(2026, 10),
-      periodEnd: DateTime(2026, 11),
-      buckets: [
-        BudgetBucket(
-          id: 'needs',
-          name: 'Needs',
-          allocationBps: 5000,
-          categoryIds: ['groceries'],
-        ),
-        BudgetBucket(id: 'wants', name: 'Wants', allocationBps: 3000),
-        BudgetBucket(id: 'savings', name: 'Savings', allocationBps: 2000),
-      ],
-    );
-    final categories = await tester.runAsync(() async {
-      await budgets.save(rule);
-      await profiles.setArchived(
-        profileId: 'a',
-        categoryId: 'groceries',
-        archived: true,
-      );
-      return profiles.watchCategories('a').first;
-    });
+    final template = budget(9, [6000, 3000, 1000]);
+    await tester.runAsync(() => budgets.save(template));
     await open(
       tester,
       BudgetDialog(
         profileId: 'a',
         month: DateTime(2026, 10),
-        categories: categories!,
-        existing: rule,
+        template: template,
       ),
     );
-    expect(find.byType(TextField), findsNWidgets(3));
-    expect(find.byType(DropdownButtonFormField<String>), findsNothing);
-    expect(find.text('Expense category mapping'), findsNothing);
-    final needsField = find.widgetWithText(TextField, 'Needs (%)');
-    String needsText() => tester.widget<TextField>(needsField).controller!.text;
-    expect(needsText(), '50,00');
-    await tester.enterText(needsField, '60.5');
-    expect(needsText(), '60,5');
-    await tester.enterText(find.widgetWithText(TextField, 'Wants (%)'), '19,5');
+    expect(
+      find.text('Copied from September 2026. Review and save.'),
+      findsOneWidget,
+    );
     await tester.tap(find.text('Save budget'));
     await settle(tester);
-    expect(find.text('Monthly budget'), findsNothing);
     final saved = await tester.runAsync(() => budgets.watchBudgets('a').first);
-    final needs = saved!.single.buckets.singleWhere((row) => row.id == 'needs');
-    expect(needs.categoryIds, contains('groceries'));
-    expect(needs.allocationBps, 6050);
-    await tester.pumpWidget(const SizedBox.shrink());
-    await tester.pumpAndSettle();
-    await open(tester, const CategoryManagerDialog(profileId: 'a'));
-    await tester.tap(find.text('Show archived'));
-    await settle(tester);
-    final blockedDelete = find.byTooltip(
-      'Active transactions, budget mappings, or schedules prevent permanent deletion',
-    );
-    await tester.scrollUntilVisible(blockedDelete, 200);
-    expect(blockedDelete, findsOneWidget);
-    expect(
-      tester
-          .widget<IconButton>(
-            find.ancestor(of: blockedDelete, matching: find.byType(IconButton)),
-          )
-          .onPressed,
-      isNull,
-    );
+    expect(saved, hasLength(2));
+    expect(saved!.last.id, isNot(template.id));
+    expect(saved.last.month, DateTime(2026, 10));
+    expect(allocations(saved.last), allocations(template));
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pumpAndSettle();
   });

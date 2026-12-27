@@ -29,8 +29,8 @@ class _CategoryManagerDialogState extends ConsumerState<CategoryManagerDialog> {
         builder: (context) => AlertDialog(
           title: Text('Archive "${category.name}"?'),
           content: const Text(
-            'It will no longer appear when adding transactions or creating budgets. '
-            'Existing transactions and budget history will remain unchanged.',
+            'It will no longer appear when adding transactions. '
+            'Existing transactions and budget totals will remain unchanged.',
           ),
           actions: [
             TextButton(
@@ -92,7 +92,7 @@ class _CategoryManagerDialogState extends ConsumerState<CategoryManagerDialog> {
         title: const Text('Delete category permanently?'),
         content: Text(
           'Permanently delete "${category.name}"? This cannot be undone. '
-          'Categories with active transactions, budget mappings, or schedules cannot be deleted. '
+          'Categories with active transactions or schedules cannot be deleted. '
           'Previously deleted records linked to this category will also be permanently removed.',
         ),
         actions: [
@@ -241,7 +241,7 @@ class _CategoryManagerDialogState extends ConsumerState<CategoryManagerDialog> {
                                         : IconButton(
                                             tooltip: snapshot.data == true
                                                 ? 'Delete ${category.name} permanently'
-                                                : 'Active transactions, budget mappings, or schedules prevent permanent deletion',
+                                                : 'Active transactions or schedules prevent permanent deletion',
                                             onPressed: snapshot.data == true
                                                 ? () => _delete(
                                                     context,

@@ -126,7 +126,7 @@ class _CategoryEditorDialogState extends ConsumerState<CategoryEditorDialog> {
                 key: const Key('category-budget-bucket'),
                 initialValue: _budgetBucket,
                 decoration: const InputDecoration(
-                  labelText: 'Default budget classification',
+                  labelText: 'Budget classification',
                 ),
                 items: const [
                   DropdownMenuItem(value: 'needs', child: Text('Needs')),

@@ -7,20 +7,17 @@ BudgetRule monthlyRule() => BudgetRule(
   id: 'budget',
   profileId: 'a',
   name: 'October',
-  periodStart: DateTime.utc(2026, 10),
-  periodEnd: DateTime.utc(2026, 11),
+  month: DateTime(2026, 10),
   buckets: [
     BudgetBucket(
       id: 'needs',
       name: 'Needs',
       allocationBps: 5000,
-      categoryIds: ['food'],
     ),
     BudgetBucket(
       id: 'wants',
       name: 'Wants',
       allocationBps: 3000,
-      categoryIds: ['dining'],
     ),
     BudgetBucket(id: 'savings', name: 'Savings', allocationBps: 2000),
   ],
@@ -40,8 +37,10 @@ FinancialTransaction entry(
   amountMinor: amount,
   type: type,
   categoryId: category,
-  occurredAt: date ?? DateTime.utc(2026, 10, 15),
+  occurredAt: date ?? DateTime(2026, 10, 15),
 );
+
+const categoryBuckets = {'food': 'needs', 'dining': 'wants'};
 
 void main() {
   const calculator = BudgetCalculator();
@@ -53,8 +52,7 @@ void main() {
         id: standard.id,
         profileId: standard.profileId,
         name: standard.name,
-        periodStart: standard.periodStart,
-        periodEnd: standard.periodEnd,
+        month: standard.month,
         buckets: [
           BudgetBucket(id: 'spending', name: 'Spending', allocationBps: 7500),
           BudgetBucket(id: 'savings', name: 'Savings', allocationBps: 2500),
@@ -62,6 +60,7 @@ void main() {
       );
       final result = calculator.calculate(
         rule: rule,
+        categoryBuckets: categoryBuckets,
         transactions: [
           entry('income', 100000, TransactionType.income),
           entry('expense', 10000, TransactionType.expense),
@@ -71,13 +70,13 @@ void main() {
             'next-month',
             90000,
             TransactionType.savings,
-            date: DateTime.utc(2026, 11),
+            date: DateTime(2026, 11),
           ),
           entry(
             'previous-month',
             90000,
             TransactionType.savings,
-            date: DateTime.utc(2026, 9, 30),
+            date: DateTime(2026, 9, 30),
           ),
         ],
       );
@@ -93,6 +92,7 @@ void main() {
   test('Savings transactions contribute to savings progress, not expenses', () {
     final result = calculator.calculate(
       rule: monthlyRule(),
+      categoryBuckets: categoryBuckets,
       transactions: [
         entry('salary', 100000, TransactionType.income),
         entry('rent', 50000, TransactionType.expense),
@@ -114,7 +114,6 @@ void main() {
     expect(result.expenseMinor, 50000);
     expect(result.savingsMinor, 20000);
     expect(result.remainingMinor, 30000);
-    expect(result.unallocatedExpenseMinor, 0);
     final savings = result.buckets.singleWhere(
       (row) => row.bucket.id == 'savings',
     );
@@ -126,6 +125,7 @@ void main() {
     expect(
       () => calculator.calculate(
         rule: monthlyRule(),
+        categoryBuckets: categoryBuckets,
         transactions: [
           entry('expense', 9223372036854775807, TransactionType.expense),
           entry('saving', 9223372036854775807, TransactionType.savings),
@@ -137,6 +137,7 @@ void main() {
   test('Uses actual income, distinguishes spending and savings, exposes overspending', () {
     final result = calculator.calculate(
       rule: monthlyRule(),
+      categoryBuckets: categoryBuckets,
       transactions: [
         entry('salary', 100000, TransactionType.income),
         entry('food', 55000, TransactionType.expense),
@@ -147,7 +148,7 @@ void main() {
     expect(result.incomeMinor, 100000);
     expect(result.expenseMinor, 67000);
     expect(result.balanceMinor, 33000);
-    expect(result.unallocatedExpenseMinor, 2000);
+    expect(result.buckets[1].spentMinor, 10000);
     final needs = result.buckets.first;
     expect(needs.targetMinor, 50000);
     expect(needs.spentMinor, 55000);
@@ -160,24 +161,25 @@ void main() {
   test('Enforces profile scope and half-open reporting boundaries', () {
     final result = calculator.calculate(
       rule: monthlyRule(),
+      categoryBuckets: categoryBuckets,
       transactions: [
         entry(
           'at-start',
           100,
           TransactionType.income,
-          date: DateTime.utc(2026, 10),
+          date: DateTime(2026, 10),
         ),
         entry(
           'at-end',
           200,
           TransactionType.income,
-          date: DateTime.utc(2026, 11),
+          date: DateTime(2026, 11),
         ),
         entry(
           'before',
           300,
           TransactionType.income,
-          date: DateTime.utc(2026, 9, 30),
+          date: DateTime(2026, 9, 30),
         ),
         entry('other-profile', 400, TransactionType.income, profile: 'b'),
       ],
@@ -188,6 +190,7 @@ void main() {
   test('Zero income produces finite progress and zero targets', () {
     final result = calculator.calculate(
       rule: monthlyRule(),
+      categoryBuckets: categoryBuckets,
       transactions: [entry('expense', 100, TransactionType.expense)],
     );
     expect(result.buckets.map((bucket) => bucket.targetMinor), [0, 0, 0]);
@@ -202,6 +205,7 @@ void main() {
       for (final amount in [1, 2, 3, 7, 101, 9007199254740993]) {
         final result = calculator.calculate(
           rule: monthlyRule(),
+          categoryBuckets: categoryBuckets,
           transactions: [entry('income', amount, TransactionType.income)],
         );
         expect(
@@ -211,6 +215,7 @@ void main() {
       }
       final result = calculator.calculate(
         rule: monthlyRule(),
+        categoryBuckets: categoryBuckets,
         transactions: [entry('income', 3, TransactionType.income)],
       );
       expect(result.buckets.map((bucket) => bucket.targetMinor), [1, 1, 1]);
@@ -223,6 +228,7 @@ void main() {
       expect(
         () => calculator.calculate(
           rule: monthlyRule(),
+          categoryBuckets: categoryBuckets,
           transactions: [
             entry('a', 9223372036854775807, TransactionType.income),
             entry('b', 1, TransactionType.income),

@@ -1,27 +1,28 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 
 import '../../../app/providers.dart';
 import '../../../core/money/amount_input_formatter.dart';
 import '../../../core/money/decimal_input.dart';
 import '../../../core/money/money_format.dart';
-import '../../profiles/domain/profile.dart';
-import '../../transactions/domain/entities/financial_transaction.dart';
 import '../domain/entities/budget_rule.dart';
 
 class BudgetDialog extends ConsumerStatefulWidget {
   const BudgetDialog({
     required this.profileId,
     required this.month,
-    required this.categories,
     this.existing,
+    this.template,
     super.key,
   });
 
   final String profileId;
   final DateTime month;
-  final List<TransactionCategory> categories;
   final BudgetRule? existing;
+
+  /// Earlier budget that prefills a new one. Ignored when editing.
+  final BudgetRule? template;
 
   @override
   ConsumerState<BudgetDialog> createState() => _BudgetDialogState();
@@ -30,38 +31,21 @@ class BudgetDialog extends ConsumerStatefulWidget {
 class _BudgetDialogState extends ConsumerState<BudgetDialog> {
   static const _ids = ['needs', 'wants', 'savings'];
   static const _names = ['Needs', 'Wants', 'Savings'];
+  late final BudgetRule? _source = widget.existing ?? widget.template;
   late final _decimalSeparator = inputDecimalSeparator(
     View.of(context).platformDispatcher.locale.toString(),
   );
   late final List<TextEditingController> _percentages = List.generate(3, (
     index,
   ) {
-    final existing = widget.existing?.buckets
+    final source = _source?.buckets
         .where((bucket) => bucket.id == _ids[index])
         .firstOrNull;
-    final bps = existing?.allocationBps ?? [5000, 3000, 2000][index];
+    final bps = source?.allocationBps ?? [5000, 3000, 2000][index];
     return TextEditingController(
       text: formatScaledDecimal(bps, 2, decimalSeparator: _decimalSeparator),
     );
   });
-  late final Map<String, String> _assignments = {
-    for (final category in widget.categories.where(
-      (category) =>
-          category.type == TransactionType.expense &&
-          (!category.isArchived ||
-              widget.existing?.buckets.any(
-                    (bucket) => bucket.categoryIds.contains(category.id),
-                  ) ==
-                  true),
-    ))
-      category.id: widget.existing == null
-          ? (category.defaultBudgetBucket ?? 'unassigned')
-          : (widget.existing!.buckets
-                    .where((bucket) => bucket.categoryIds.contains(category.id))
-                    .firstOrNull
-                    ?.id ??
-                'unassigned'),
-  };
   bool _saving = false;
   String? _error;
 
@@ -83,8 +67,7 @@ class _BudgetDialogState extends ConsumerState<BudgetDialog> {
         id: widget.existing?.id ?? ref.read(idGeneratorProvider).generate(),
         profileId: widget.profileId,
         name: widget.existing?.name ?? 'Monthly allocation',
-        periodStart: DateTime(widget.month.year, widget.month.month),
-        periodEnd: DateTime(widget.month.year, widget.month.month + 1),
+        month: widget.month,
         buckets: [
           for (var index = 0; index < 3; index++)
             BudgetBucket(
@@ -96,10 +79,6 @@ class _BudgetDialogState extends ConsumerState<BudgetDialog> {
                       ?.name ??
                   _names[index],
               allocationBps: parseScaledDecimal(_percentages[index].text, 2),
-              categoryIds: [
-                for (final entry in _assignments.entries)
-                  if (entry.value == _ids[index]) entry.key,
-              ],
             ),
         ],
       );
@@ -127,6 +106,13 @@ class _BudgetDialogState extends ConsumerState<BudgetDialog> {
             const Text(
               'Percentages must total 100%. All savings transactions count toward the Savings target, separately from expenses.',
             ),
+            if (widget.existing == null && widget.template != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 12),
+                child: Text(
+                  'Copied from ${DateFormat.yMMMM().format(widget.template!.month)}. Review and save.',
+                ),
+              ),
             for (var index = 0; index < 3; index++)
               TextField(
                 controller: _percentages[index],

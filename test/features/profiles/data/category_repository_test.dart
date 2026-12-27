@@ -1,8 +1,6 @@
 import 'package:drift/native.dart';
 import 'package:expense_tracker_app/core/database/app_database.dart'
     hide BudgetBucket;
-import 'package:expense_tracker_app/features/budgets/data/local_budget_repository.dart';
-import 'package:expense_tracker_app/features/budgets/domain/entities/budget_rule.dart';
 import 'package:expense_tracker_app/features/profiles/data/local_profile_repository.dart';
 import 'package:expense_tracker_app/features/profiles/domain/category_options.dart';
 import 'package:expense_tracker_app/features/profiles/domain/profile.dart';
@@ -31,24 +29,6 @@ TransactionCategory category({
   iconKey: icon,
   colorArgb: color,
   defaultBudgetBucket: type == TransactionType.expense ? bucket : null,
-);
-
-BudgetRule budget({String id = 'budget', int month = 10}) => BudgetRule(
-  id: id,
-  profileId: 'a',
-  name: 'October',
-  periodStart: DateTime.utc(2026, month),
-  periodEnd: DateTime.utc(2026, month + 1),
-  buckets: [
-    BudgetBucket(
-      id: 'needs',
-      name: 'Needs',
-      allocationBps: 5000,
-      categoryIds: ['custom'],
-    ),
-    BudgetBucket(id: 'wants', name: 'Wants', allocationBps: 3000),
-    BudgetBucket(id: 'savings', name: 'Savings', allocationBps: 2000),
-  ],
 );
 
 void main() {
@@ -151,17 +131,6 @@ void main() {
         hasLength(2),
       );
       await transactions.delete(profileId: 'a', transactionId: 'second');
-      await LocalBudgetRepository(db).save(budget());
-      expect(
-        await repository.canDelete(profileId: 'a', categoryId: 'custom'),
-        isFalse,
-      );
-      await expectLater(
-        repository.delete(profileId: 'a', categoryId: 'custom'),
-        throwsStateError,
-      );
-      await LocalBudgetRepository(db)
-          .delete(profileId: 'a', budgetId: 'budget');
       expect(
         await repository.canDelete(profileId: 'a', categoryId: 'custom'),
         isTrue,
@@ -184,7 +153,6 @@ void main() {
         )..where((row) => row.profileId.equals('a'))).get(),
         isEmpty,
       );
-      expect(await db.select(db.budgetCategoryAllocations).get(), isEmpty);
       expect(await transactions.watchTransactions('b').first, hasLength(2));
       expect(
         (await repository.watchCategories('b').first).any(
@@ -283,39 +251,6 @@ void main() {
     );
   });
 
-  test(
-    'Archived budget mappings can be retained but not added to new budgets',
-    () async {
-      await repository.save('a', category());
-      final budgets = LocalBudgetRepository(db);
-      await budgets.save(budget());
-      await repository.setArchived(
-        profileId: 'a',
-        categoryId: 'custom',
-        archived: true,
-      );
-      expect(
-        await repository.canDelete(profileId: 'a', categoryId: 'custom'),
-        isFalse,
-      );
-      await budgets.save(budget());
-      expect(
-        (await budgets.watchBudgets('a').first).single.buckets
-            .singleWhere((row) => row.id == 'needs')
-            .categoryIds,
-        contains('custom'),
-      );
-      await expectLater(
-        budgets.save(budget(id: 'next', month: 11)),
-        throwsArgumentError,
-      );
-      await expectLater(
-        repository.delete(profileId: 'a', categoryId: 'custom'),
-        throwsStateError,
-      );
-    },
-  );
-
   test('Existing transactions retain archived categories when edited, new entries cannot use them', () async {
     await repository.save('a', category());
     FinancialTransaction transaction(String id, int amount) =>
@@ -348,90 +283,71 @@ void main() {
     );
   });
 
-  for (final referenceType in ['transactions', 'budgets']) {
-    test(
-      'Edits and archives a category referenced by multiple $referenceType across months',
-      () async {
-        await repository.save('a', category());
-        final budgets = LocalBudgetRepository(db);
-        for (final month in [10, 11]) {
-          if (referenceType == 'transactions') {
-            await transactions.save(
-              FinancialTransaction(
-                id: 'tx-$month',
-                profileId: 'a',
-                amountMinor: 500,
-                type: TransactionType.expense,
-                categoryId: 'custom',
-                occurredAt: DateTime.utc(2026, month, 10),
-              ),
-            );
-          } else {
-            await budgets.save(budget(id: 'budget-$month', month: month));
-          }
-        }
-
-        await repository.save(
-          'a',
-          category(
-            name: 'Cafe',
-            icon: 'grocery',
-            color: 0xFF2E7D32,
-            bucket: 'needs',
+  test(
+    'Edits and archives a category referenced by transactions across months',
+    () async {
+      await repository.save('a', category());
+      for (final month in [10, 11]) {
+        await transactions.save(
+          FinancialTransaction(
+            id: 'tx-$month',
+            profileId: 'a',
+            amountMinor: 500,
+            type: TransactionType.expense,
+            categoryId: 'custom',
+            occurredAt: DateTime.utc(2026, month, 10),
           ),
         );
-        final edited = (await repository.watchCategories('a').first)
-            .singleWhere((item) => item.id == 'custom');
-        expect(edited.name, 'Cafe');
-        expect(edited.iconKey, 'grocery');
-        expect(edited.colorArgb, 0xFF2E7D32);
-        expect(edited.defaultBudgetBucket, 'needs');
-        expect(edited.isArchived, isFalse);
+      }
 
-        await expectLater(
-          repository.save('a', category(type: TransactionType.income)),
-          throwsA(
-            isA<StateError>().having(
-              (error) => error.message,
-              'message',
-              contains('cannot change transaction type'),
-            ),
+      await repository.save(
+        'a',
+        category(
+          name: 'Cafe',
+          icon: 'grocery',
+          color: 0xFF2E7D32,
+          bucket: 'needs',
+        ),
+      );
+      final edited = (await repository.watchCategories('a').first).singleWhere(
+        (item) => item.id == 'custom',
+      );
+      expect(edited.name, 'Cafe');
+      expect(edited.iconKey, 'grocery');
+      expect(edited.colorArgb, 0xFF2E7D32);
+      expect(edited.defaultBudgetBucket, 'needs');
+      expect(edited.isArchived, isFalse);
+
+      await expectLater(
+        repository.save('a', category(type: TransactionType.income)),
+        throwsA(
+          isA<StateError>().having(
+            (error) => error.message,
+            'message',
+            contains('cannot change transaction type'),
           ),
-        );
+        ),
+      );
 
-        await expectLater(
-          repository.delete(profileId: 'a', categoryId: 'custom'),
-          throwsStateError,
-        );
-        await repository.setArchived(
-          profileId: 'a',
-          categoryId: 'custom',
-          archived: true,
-        );
-        final archived = (await repository.watchCategories('a').first)
-            .singleWhere((item) => item.id == 'custom');
-        expect(archived.name, 'Cafe');
-        expect(archived.type, TransactionType.expense);
-        expect(archived.isArchived, isTrue);
-        if (referenceType == 'transactions') {
-          final history = await transactions.watchTransactions('a').first;
-          expect(history, hasLength(2));
-          expect(history.every((row) => row.categoryId == 'custom'), isTrue);
-        } else {
-          final history = await budgets.watchBudgets('a').first;
-          expect(history, hasLength(2));
-          for (final rule in history) {
-            expect(
-              rule.buckets
-                  .singleWhere((bucket) => bucket.id == 'needs')
-                  .categoryIds,
-              contains('custom'),
-            );
-          }
-        }
-      },
-    );
-  }
+      await expectLater(
+        repository.delete(profileId: 'a', categoryId: 'custom'),
+        throwsStateError,
+      );
+      await repository.setArchived(
+        profileId: 'a',
+        categoryId: 'custom',
+        archived: true,
+      );
+      final archived = (await repository.watchCategories('a').first)
+          .singleWhere((item) => item.id == 'custom');
+      expect(archived.name, 'Cafe');
+      expect(archived.type, TransactionType.expense);
+      expect(archived.isArchived, isTrue);
+      final history = await transactions.watchTransactions('a').first;
+      expect(history, hasLength(2));
+      expect(history.every((row) => row.categoryId == 'custom'), isTrue);
+    },
+  );
 
   test(
     'Creates categories with validated type, budget default, icon and color',
@@ -561,19 +477,6 @@ void main() {
       );
     },
   );
-
-  test('Prevents changing type while even a tombstoned budget mapping references it', () async {
-    await repository.save('a', category());
-    await LocalBudgetRepository(db).save(budget());
-    await LocalBudgetRepository(db).delete(profileId: 'a', budgetId: 'budget');
-    await expectLater(
-      repository.save(
-        'a',
-        category(type: TransactionType.income, bucket: null),
-      ),
-      throwsStateError,
-    );
-  });
 
   test(
     'Archives referenced categories but permanently removes unused ones',

@@ -83,11 +83,12 @@ mutation UIs show actionable feedback instead of reporting success.
   Conversion would need an explicit migration or workflow.
 - Timestamps are UTC Unix milliseconds. `occurred_at` is the financial date and
   time; `created_at` and `updated_at` are storage metadata. Schedule dates are
-  calendar dates stored as `YYYY-MM-DD` text, and savings months as `YYYY-MM`.
+  calendar dates stored as `YYYY-MM-DD` text; budget and savings months are
+  `YYYY-MM`.
 - Reporting periods are half-open: `[start, end)`. Month boundaries are built in
-  the device's timezone, then converted to UTC. Stored budgets keep their original
-  UTC bounds, so a budget may not match its month after the timezone changes. A
-  fixed reporting timezone per profile is a possible extension.
+  the device's timezone, then converted to UTC. Budgets store only their month,
+  so they stay with it when the timezone changes, although transactions near
+  midnight can move to a neighboring month. A fixed reporting timezone per profile is a possible extension.
 
 ## Tables
 
@@ -98,11 +99,10 @@ opens. Profile isolation is not authentication or encryption.
 | Table | Key | Purpose |
 | --- | --- | --- |
 | `profiles` | `profile_id` | Local financial workspace: name, avatar, currency, scale, and the automatic savings setting with its first month. Not a login identity. |
-| `categories` | `(profile_id, category_id)` | Income, expense, or savings classification, icon, color, default budget bucket, and archive state. |
+| `categories` | `(profile_id, category_id)` | Income, expense, or savings classification, icon, color, Needs/Wants budget bucket, and archive state. |
 | `transactions` | `(profile_id, transaction_id)` | Type, category, positive amount, optional notes, and date. The category type must match. `savings_month` is set only on generated unused-money entries and is unique per profile. Indexed by profile and date. |
-| `budgets` | `(profile_id, budget_id)` | Named rule for a bounded reporting period. |
+| `budgets` | `(profile_id, budget_id)` | Named rule for one calendar month. |
 | `budget_buckets` | `(profile_id, budget_id, bucket_id)` | Bucket labels and allocation percentages. |
-| `budget_category_allocations` | `(profile_id, budget_id, category_id)` | Assigns a category to one bucket per budget. |
 | `transaction_schedules` | `(profile_id, schedule_id)` | Transaction template, recurrence, posting mode, paused state, and the index of the next occurrence. |
 | `schedule_occurrences` | `(profile_id, schedule_id, occurrence_index)` | Log of posted and skipped occurrences. `transaction_id` is null for a skipped one. |
 
@@ -131,9 +131,8 @@ records by their time fields.
   are displayed.
 - Archiving hides a category from new entries and keeps its history; it can be
   restored. Permanent deletion is a separate action, allowed only when no active
-  transaction, budget, or schedule uses the category.
-- A category's type cannot change once a transaction, budget mapping, or schedule
-  references it.
+  transaction or schedule uses the category.
+- A category's type cannot change once a transaction or schedule references it.
 - "Unused money" is a system category reserved for automatic savings. It cannot
   be chosen for transactions or schedules, or deleted.
 
@@ -143,25 +142,25 @@ Buckets are rows rather than fixed Needs/Wants/Savings columns or opaque JSON, s
 the domain supports any names and counts. Percentages use basis points:
 5000/3000/2000 is 50/30/20.
 
-- `BudgetRule` requires a total of exactly 10000 basis points, unique buckets and
-  category assignments, and a valid period. SQL constrains single rows only and
-  does **not** enforce the 100% total, so never bypass the domain with raw writes.
-- The repository saves the parent, buckets, and mappings in one transaction,
-  tombstones removed children, and validates through `BudgetRule` on read.
-- Overlapping active budgets in one profile are rejected. There is no rollover.
+- `BudgetRule` requires a total of exactly 10000 basis points, and unique
+  buckets. SQL constrains single rows only and does **not** enforce the 100% total, so never bypass the domain with raw writes.
+- The repository saves the budget and its buckets in one transaction,
+  tombstones removed buckets, and validates through `BudgetRule` on read.
+- A profile can have one active budget per month. Unspent amounts do not roll over.
 - Targets use the actual income of the period. Zero income means zero targets.
 - Largest-remainder rounding distributes every minor unit, with ties broken by
   bucket ID. Intermediate multiplication uses `BigInt`.
-- Expenses count toward the bucket their category is mapped to; unmapped ones are
-  reported as unallocated. All savings transactions count toward the bucket with
+- Expenses count toward the Needs or Wants bucket set on their category. It is not
+  copied into budgets, so changing it applies to every month, past ones included.
+  All savings transactions count toward the bucket with
   the ID `savings`, not toward expenses.
 - Totals outside the signed 64-bit range are reported instead of wrapping, and
   entries stay editable so the user can correct them.
 
-The editor changes the three percentages only. A new monthly budget takes its
-mappings from each expense category's Needs/Wants default; later changes to a
-default do not affect saved budgets. The editor does not overwrite rules with
-custom buckets. Stats shows only budgets that match a calendar month exactly.
+The editor changes the three percentages only. A new budget is prefilled from the
+latest earlier budget with the standard buckets, or 50/30/20 without one, and is
+stored only when the user saves it. The editor does not overwrite rules with custom
+buckets. Deleting a budget from Stats keeps its transactions.
 
 ## Savings
 

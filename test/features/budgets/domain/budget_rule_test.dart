@@ -5,18 +5,12 @@ BudgetRule rule(List<BudgetBucket> buckets) => BudgetRule(
   id: 'budget',
   profileId: 'profile',
   name: 'Monthly budget',
-  periodStart: DateTime.utc(2026, 10),
-  periodEnd: DateTime.utc(2026, 11),
+  month: DateTime(2026, 10),
   buckets: buckets,
 );
 
-BudgetBucket bucket(String id, int bps, [List<String> categories = const []]) =>
-    BudgetBucket(
-      id: id,
-      name: id,
-      allocationBps: bps,
-      categoryIds: categories,
-    );
+BudgetBucket bucket(String id, int bps) =>
+    BudgetBucket(id: id, name: id, allocationBps: bps);
 
 void main() {
   test('Supports 50/30/20 and arbitrary labels and decimal percentages', () {
@@ -51,50 +45,38 @@ void main() {
     );
   });
 
-  test('Rejects a category allocated to multiple buckets', () {
-    expect(
-      () => rule([
-        bucket('a', 5000, ['food']),
-        bucket('b', 5000, ['food']),
-      ]),
-      throwsArgumentError,
-    );
-  });
-
   test('Rejects invalid bucket percentages and blank identifiers', () {
     expect(() => bucket('a', -1), throwsArgumentError);
     expect(() => bucket('a', 10001), throwsArgumentError);
     expect(() => bucket(' ', 10000), throwsArgumentError);
-    expect(() => bucket('a', 10000, [' ']), throwsArgumentError);
   });
 
-  test('Copies and protects budget collections from mutation', () {
-    final categories = ['food'];
-    final buckets = [bucket('a', 10000, categories)];
+  test('Copies and protects buckets from mutation', () {
+    final buckets = [bucket('a', 10000)];
     final budget = rule(buckets);
-    categories.add('travel');
     buckets.clear();
-    expect(budget.buckets.single.categoryIds, {'food'});
+    expect(budget.buckets, hasLength(1));
     expect(() => budget.buckets.clear(), throwsUnsupportedError);
-    expect(
-      () => budget.buckets.single.categoryIds.clear(),
-      throwsUnsupportedError,
-    );
   });
 
-  test('Rejects zero-length and reversed periods', () {
-    for (final end in [DateTime.utc(2026, 10), DateTime.utc(2026, 9)]) {
-      expect(
-        () => BudgetRule(
-          id: 'budget',
-          profileId: 'profile',
-          name: 'Monthly',
-          periodStart: DateTime.utc(2026, 10),
-          periodEnd: end,
-          buckets: [bucket('a', 10000)],
-        ),
-        throwsArgumentError,
-      );
-    }
+  test('Derives half-open local month bounds from any day of the month', () {
+    final budget = BudgetRule(
+      id: 'budget',
+      profileId: 'profile',
+      name: 'Monthly',
+      month: DateTime(2026, 12, 18, 9),
+      buckets: [bucket('a', 10000)],
+    );
+    expect(budget.month, DateTime(2026, 12));
+    expect(budget.periodStart, DateTime(2026, 12).toUtc());
+    expect(budget.periodEnd, DateTime(2027).toUtc());
+  });
+
+  test('Recognizes only Needs/Wants/Savings buckets as standard', () {
+    BudgetRule named(String last) =>
+        rule([bucket('needs', 5000), bucket('wants', 3000), bucket(last, 2000)]);
+    expect(named('savings').hasStandardBuckets, isTrue);
+    expect(named('travel').hasStandardBuckets, isFalse);
+    expect(rule([bucket('needs', 10000)]).hasStandardBuckets, isFalse);
   });
 }

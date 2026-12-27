@@ -2289,27 +2289,14 @@ class Budgets extends Table with TableInfo<Budgets, Budget> {
     requiredDuringInsert: true,
     $customConstraints: 'NOT NULL CHECK (length(trim(name)) > 0)',
   );
-  static const VerificationMeta _periodStartMeta = const VerificationMeta(
-    'periodStart',
-  );
-  late final GeneratedColumn<int> periodStart = GeneratedColumn<int>(
-    'period_start',
+  static const VerificationMeta _monthMeta = const VerificationMeta('month');
+  late final GeneratedColumn<String> month = GeneratedColumn<String>(
+    'month',
     aliasedName,
     false,
-    type: DriftSqlType.int,
+    type: DriftSqlType.string,
     requiredDuringInsert: true,
     $customConstraints: 'NOT NULL',
-  );
-  static const VerificationMeta _periodEndMeta = const VerificationMeta(
-    'periodEnd',
-  );
-  late final GeneratedColumn<int> periodEnd = GeneratedColumn<int>(
-    'period_end',
-    aliasedName,
-    false,
-    type: DriftSqlType.int,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL CHECK (period_end > period_start)',
   );
   static const VerificationMeta _createdAtMeta = const VerificationMeta(
     'createdAt',
@@ -2373,8 +2360,7 @@ class Budgets extends Table with TableInfo<Budgets, Budget> {
     profileId,
     budgetId,
     name,
-    periodStart,
-    periodEnd,
+    month,
     createdAt,
     updatedAt,
     deletedAt,
@@ -2417,24 +2403,13 @@ class Budgets extends Table with TableInfo<Budgets, Budget> {
     } else if (isInserting) {
       context.missing(_nameMeta);
     }
-    if (data.containsKey('period_start')) {
+    if (data.containsKey('month')) {
       context.handle(
-        _periodStartMeta,
-        periodStart.isAcceptableOrUnknown(
-          data['period_start']!,
-          _periodStartMeta,
-        ),
+        _monthMeta,
+        month.isAcceptableOrUnknown(data['month']!, _monthMeta),
       );
     } else if (isInserting) {
-      context.missing(_periodStartMeta);
-    }
-    if (data.containsKey('period_end')) {
-      context.handle(
-        _periodEndMeta,
-        periodEnd.isAcceptableOrUnknown(data['period_end']!, _periodEndMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_periodEndMeta);
+      context.missing(_monthMeta);
     }
     if (data.containsKey('created_at')) {
       context.handle(
@@ -2494,13 +2469,9 @@ class Budgets extends Table with TableInfo<Budgets, Budget> {
         DriftSqlType.string,
         data['${effectivePrefix}name'],
       )!,
-      periodStart: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}period_start'],
-      )!,
-      periodEnd: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}period_end'],
+      month: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}month'],
       )!,
       createdAt: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
@@ -2542,8 +2513,7 @@ class Budget extends DataClass implements Insertable<Budget> {
   final String profileId;
   final String budgetId;
   final String name;
-  final int periodStart;
-  final int periodEnd;
+  final String month;
   final int createdAt;
   final int updatedAt;
   final int? deletedAt;
@@ -2553,8 +2523,7 @@ class Budget extends DataClass implements Insertable<Budget> {
     required this.profileId,
     required this.budgetId,
     required this.name,
-    required this.periodStart,
-    required this.periodEnd,
+    required this.month,
     required this.createdAt,
     required this.updatedAt,
     this.deletedAt,
@@ -2567,8 +2536,7 @@ class Budget extends DataClass implements Insertable<Budget> {
     map['profile_id'] = Variable<String>(profileId);
     map['budget_id'] = Variable<String>(budgetId);
     map['name'] = Variable<String>(name);
-    map['period_start'] = Variable<int>(periodStart);
-    map['period_end'] = Variable<int>(periodEnd);
+    map['month'] = Variable<String>(month);
     map['created_at'] = Variable<int>(createdAt);
     map['updated_at'] = Variable<int>(updatedAt);
     if (!nullToAbsent || deletedAt != null) {
@@ -2584,8 +2552,7 @@ class Budget extends DataClass implements Insertable<Budget> {
       profileId: Value(profileId),
       budgetId: Value(budgetId),
       name: Value(name),
-      periodStart: Value(periodStart),
-      periodEnd: Value(periodEnd),
+      month: Value(month),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
       deletedAt: deletedAt == null && nullToAbsent
@@ -2605,8 +2572,7 @@ class Budget extends DataClass implements Insertable<Budget> {
       profileId: serializer.fromJson<String>(json['profile_id']),
       budgetId: serializer.fromJson<String>(json['budget_id']),
       name: serializer.fromJson<String>(json['name']),
-      periodStart: serializer.fromJson<int>(json['period_start']),
-      periodEnd: serializer.fromJson<int>(json['period_end']),
+      month: serializer.fromJson<String>(json['month']),
       createdAt: serializer.fromJson<int>(json['created_at']),
       updatedAt: serializer.fromJson<int>(json['updated_at']),
       deletedAt: serializer.fromJson<int?>(json['deleted_at']),
@@ -2621,8 +2587,7 @@ class Budget extends DataClass implements Insertable<Budget> {
       'profile_id': serializer.toJson<String>(profileId),
       'budget_id': serializer.toJson<String>(budgetId),
       'name': serializer.toJson<String>(name),
-      'period_start': serializer.toJson<int>(periodStart),
-      'period_end': serializer.toJson<int>(periodEnd),
+      'month': serializer.toJson<String>(month),
       'created_at': serializer.toJson<int>(createdAt),
       'updated_at': serializer.toJson<int>(updatedAt),
       'deleted_at': serializer.toJson<int?>(deletedAt),
@@ -2635,8 +2600,7 @@ class Budget extends DataClass implements Insertable<Budget> {
     String? profileId,
     String? budgetId,
     String? name,
-    int? periodStart,
-    int? periodEnd,
+    String? month,
     int? createdAt,
     int? updatedAt,
     Value<int?> deletedAt = const Value.absent(),
@@ -2646,8 +2610,7 @@ class Budget extends DataClass implements Insertable<Budget> {
     profileId: profileId ?? this.profileId,
     budgetId: budgetId ?? this.budgetId,
     name: name ?? this.name,
-    periodStart: periodStart ?? this.periodStart,
-    periodEnd: periodEnd ?? this.periodEnd,
+    month: month ?? this.month,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
     deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
@@ -2659,10 +2622,7 @@ class Budget extends DataClass implements Insertable<Budget> {
       profileId: data.profileId.present ? data.profileId.value : this.profileId,
       budgetId: data.budgetId.present ? data.budgetId.value : this.budgetId,
       name: data.name.present ? data.name.value : this.name,
-      periodStart: data.periodStart.present
-          ? data.periodStart.value
-          : this.periodStart,
-      periodEnd: data.periodEnd.present ? data.periodEnd.value : this.periodEnd,
+      month: data.month.present ? data.month.value : this.month,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
       deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
@@ -2679,8 +2639,7 @@ class Budget extends DataClass implements Insertable<Budget> {
           ..write('profileId: $profileId, ')
           ..write('budgetId: $budgetId, ')
           ..write('name: $name, ')
-          ..write('periodStart: $periodStart, ')
-          ..write('periodEnd: $periodEnd, ')
+          ..write('month: $month, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('deletedAt: $deletedAt, ')
@@ -2695,8 +2654,7 @@ class Budget extends DataClass implements Insertable<Budget> {
     profileId,
     budgetId,
     name,
-    periodStart,
-    periodEnd,
+    month,
     createdAt,
     updatedAt,
     deletedAt,
@@ -2710,8 +2668,7 @@ class Budget extends DataClass implements Insertable<Budget> {
           other.profileId == this.profileId &&
           other.budgetId == this.budgetId &&
           other.name == this.name &&
-          other.periodStart == this.periodStart &&
-          other.periodEnd == this.periodEnd &&
+          other.month == this.month &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt &&
           other.deletedAt == this.deletedAt &&
@@ -2723,8 +2680,7 @@ class BudgetsCompanion extends UpdateCompanion<Budget> {
   final Value<String> profileId;
   final Value<String> budgetId;
   final Value<String> name;
-  final Value<int> periodStart;
-  final Value<int> periodEnd;
+  final Value<String> month;
   final Value<int> createdAt;
   final Value<int> updatedAt;
   final Value<int?> deletedAt;
@@ -2735,8 +2691,7 @@ class BudgetsCompanion extends UpdateCompanion<Budget> {
     this.profileId = const Value.absent(),
     this.budgetId = const Value.absent(),
     this.name = const Value.absent(),
-    this.periodStart = const Value.absent(),
-    this.periodEnd = const Value.absent(),
+    this.month = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.deletedAt = const Value.absent(),
@@ -2748,8 +2703,7 @@ class BudgetsCompanion extends UpdateCompanion<Budget> {
     required String profileId,
     required String budgetId,
     required String name,
-    required int periodStart,
-    required int periodEnd,
+    required String month,
     required int createdAt,
     required int updatedAt,
     this.deletedAt = const Value.absent(),
@@ -2759,16 +2713,14 @@ class BudgetsCompanion extends UpdateCompanion<Budget> {
   }) : profileId = Value(profileId),
        budgetId = Value(budgetId),
        name = Value(name),
-       periodStart = Value(periodStart),
-       periodEnd = Value(periodEnd),
+       month = Value(month),
        createdAt = Value(createdAt),
        updatedAt = Value(updatedAt);
   static Insertable<Budget> custom({
     Expression<String>? profileId,
     Expression<String>? budgetId,
     Expression<String>? name,
-    Expression<int>? periodStart,
-    Expression<int>? periodEnd,
+    Expression<String>? month,
     Expression<int>? createdAt,
     Expression<int>? updatedAt,
     Expression<int>? deletedAt,
@@ -2780,8 +2732,7 @@ class BudgetsCompanion extends UpdateCompanion<Budget> {
       if (profileId != null) 'profile_id': profileId,
       if (budgetId != null) 'budget_id': budgetId,
       if (name != null) 'name': name,
-      if (periodStart != null) 'period_start': periodStart,
-      if (periodEnd != null) 'period_end': periodEnd,
+      if (month != null) 'month': month,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
       if (deletedAt != null) 'deleted_at': deletedAt,
@@ -2795,8 +2746,7 @@ class BudgetsCompanion extends UpdateCompanion<Budget> {
     Value<String>? profileId,
     Value<String>? budgetId,
     Value<String>? name,
-    Value<int>? periodStart,
-    Value<int>? periodEnd,
+    Value<String>? month,
     Value<int>? createdAt,
     Value<int>? updatedAt,
     Value<int?>? deletedAt,
@@ -2808,8 +2758,7 @@ class BudgetsCompanion extends UpdateCompanion<Budget> {
       profileId: profileId ?? this.profileId,
       budgetId: budgetId ?? this.budgetId,
       name: name ?? this.name,
-      periodStart: periodStart ?? this.periodStart,
-      periodEnd: periodEnd ?? this.periodEnd,
+      month: month ?? this.month,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
       deletedAt: deletedAt ?? this.deletedAt,
@@ -2831,11 +2780,8 @@ class BudgetsCompanion extends UpdateCompanion<Budget> {
     if (name.present) {
       map['name'] = Variable<String>(name.value);
     }
-    if (periodStart.present) {
-      map['period_start'] = Variable<int>(periodStart.value);
-    }
-    if (periodEnd.present) {
-      map['period_end'] = Variable<int>(periodEnd.value);
+    if (month.present) {
+      map['month'] = Variable<String>(month.value);
     }
     if (createdAt.present) {
       map['created_at'] = Variable<int>(createdAt.value);
@@ -2864,8 +2810,7 @@ class BudgetsCompanion extends UpdateCompanion<Budget> {
           ..write('profileId: $profileId, ')
           ..write('budgetId: $budgetId, ')
           ..write('name: $name, ')
-          ..write('periodStart: $periodStart, ')
-          ..write('periodEnd: $periodEnd, ')
+          ..write('month: $month, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('deletedAt: $deletedAt, ')
@@ -3491,591 +3436,6 @@ class BudgetBucketsCompanion extends UpdateCompanion<BudgetBucket> {
           ..write('bucketId: $bucketId, ')
           ..write('name: $name, ')
           ..write('allocationBps: $allocationBps, ')
-          ..write('createdAt: $createdAt, ')
-          ..write('updatedAt: $updatedAt, ')
-          ..write('deletedAt: $deletedAt, ')
-          ..write('localRevision: $localRevision, ')
-          ..write('isSynced: $isSynced, ')
-          ..write('rowid: $rowid')
-          ..write(')'))
-        .toString();
-  }
-}
-
-class BudgetCategoryAllocations extends Table
-    with TableInfo<BudgetCategoryAllocations, BudgetCategoryAllocation> {
-  @override
-  final GeneratedDatabase attachedDatabase;
-  final String? _alias;
-  BudgetCategoryAllocations(this.attachedDatabase, [this._alias]);
-  static const VerificationMeta _profileIdMeta = const VerificationMeta(
-    'profileId',
-  );
-  late final GeneratedColumn<String> profileId = GeneratedColumn<String>(
-    'profile_id',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL',
-  );
-  static const VerificationMeta _budgetIdMeta = const VerificationMeta(
-    'budgetId',
-  );
-  late final GeneratedColumn<String> budgetId = GeneratedColumn<String>(
-    'budget_id',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL',
-  );
-  static const VerificationMeta _bucketIdMeta = const VerificationMeta(
-    'bucketId',
-  );
-  late final GeneratedColumn<String> bucketId = GeneratedColumn<String>(
-    'bucket_id',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL',
-  );
-  static const VerificationMeta _categoryIdMeta = const VerificationMeta(
-    'categoryId',
-  );
-  late final GeneratedColumn<String> categoryId = GeneratedColumn<String>(
-    'category_id',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL',
-  );
-  static const VerificationMeta _createdAtMeta = const VerificationMeta(
-    'createdAt',
-  );
-  late final GeneratedColumn<int> createdAt = GeneratedColumn<int>(
-    'created_at',
-    aliasedName,
-    false,
-    type: DriftSqlType.int,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL',
-  );
-  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
-    'updatedAt',
-  );
-  late final GeneratedColumn<int> updatedAt = GeneratedColumn<int>(
-    'updated_at',
-    aliasedName,
-    false,
-    type: DriftSqlType.int,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL',
-  );
-  static const VerificationMeta _deletedAtMeta = const VerificationMeta(
-    'deletedAt',
-  );
-  late final GeneratedColumn<int> deletedAt = GeneratedColumn<int>(
-    'deleted_at',
-    aliasedName,
-    true,
-    type: DriftSqlType.int,
-    requiredDuringInsert: false,
-    $customConstraints: '',
-  );
-  static const VerificationMeta _localRevisionMeta = const VerificationMeta(
-    'localRevision',
-  );
-  late final GeneratedColumn<int> localRevision = GeneratedColumn<int>(
-    'local_revision',
-    aliasedName,
-    false,
-    type: DriftSqlType.int,
-    requiredDuringInsert: false,
-    $customConstraints: 'NOT NULL DEFAULT 1 CHECK (local_revision > 0)',
-    defaultValue: const CustomExpression('1'),
-  );
-  static const VerificationMeta _isSyncedMeta = const VerificationMeta(
-    'isSynced',
-  );
-  late final GeneratedColumn<int> isSynced = GeneratedColumn<int>(
-    'is_synced',
-    aliasedName,
-    false,
-    type: DriftSqlType.int,
-    requiredDuringInsert: false,
-    $customConstraints: 'NOT NULL DEFAULT 0 CHECK (is_synced IN (0, 1))',
-    defaultValue: const CustomExpression('0'),
-  );
-  @override
-  List<GeneratedColumn> get $columns => [
-    profileId,
-    budgetId,
-    bucketId,
-    categoryId,
-    createdAt,
-    updatedAt,
-    deletedAt,
-    localRevision,
-    isSynced,
-  ];
-  @override
-  String get aliasedName => _alias ?? actualTableName;
-  @override
-  String get actualTableName => $name;
-  static const String $name = 'budget_category_allocations';
-  @override
-  VerificationContext validateIntegrity(
-    Insertable<BudgetCategoryAllocation> instance, {
-    bool isInserting = false,
-  }) {
-    final context = VerificationContext();
-    final data = instance.toColumns(true);
-    if (data.containsKey('profile_id')) {
-      context.handle(
-        _profileIdMeta,
-        profileId.isAcceptableOrUnknown(data['profile_id']!, _profileIdMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_profileIdMeta);
-    }
-    if (data.containsKey('budget_id')) {
-      context.handle(
-        _budgetIdMeta,
-        budgetId.isAcceptableOrUnknown(data['budget_id']!, _budgetIdMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_budgetIdMeta);
-    }
-    if (data.containsKey('bucket_id')) {
-      context.handle(
-        _bucketIdMeta,
-        bucketId.isAcceptableOrUnknown(data['bucket_id']!, _bucketIdMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_bucketIdMeta);
-    }
-    if (data.containsKey('category_id')) {
-      context.handle(
-        _categoryIdMeta,
-        categoryId.isAcceptableOrUnknown(data['category_id']!, _categoryIdMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_categoryIdMeta);
-    }
-    if (data.containsKey('created_at')) {
-      context.handle(
-        _createdAtMeta,
-        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_createdAtMeta);
-    }
-    if (data.containsKey('updated_at')) {
-      context.handle(
-        _updatedAtMeta,
-        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_updatedAtMeta);
-    }
-    if (data.containsKey('deleted_at')) {
-      context.handle(
-        _deletedAtMeta,
-        deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta),
-      );
-    }
-    if (data.containsKey('local_revision')) {
-      context.handle(
-        _localRevisionMeta,
-        localRevision.isAcceptableOrUnknown(
-          data['local_revision']!,
-          _localRevisionMeta,
-        ),
-      );
-    }
-    if (data.containsKey('is_synced')) {
-      context.handle(
-        _isSyncedMeta,
-        isSynced.isAcceptableOrUnknown(data['is_synced']!, _isSyncedMeta),
-      );
-    }
-    return context;
-  }
-
-  @override
-  Set<GeneratedColumn> get $primaryKey => {profileId, budgetId, categoryId};
-  @override
-  BudgetCategoryAllocation map(
-    Map<String, dynamic> data, {
-    String? tablePrefix,
-  }) {
-    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
-    return BudgetCategoryAllocation(
-      profileId: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}profile_id'],
-      )!,
-      budgetId: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}budget_id'],
-      )!,
-      bucketId: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}bucket_id'],
-      )!,
-      categoryId: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}category_id'],
-      )!,
-      createdAt: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}created_at'],
-      )!,
-      updatedAt: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}updated_at'],
-      )!,
-      deletedAt: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}deleted_at'],
-      ),
-      localRevision: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}local_revision'],
-      )!,
-      isSynced: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}is_synced'],
-      )!,
-    );
-  }
-
-  @override
-  BudgetCategoryAllocations createAlias(String alias) {
-    return BudgetCategoryAllocations(attachedDatabase, alias);
-  }
-
-  @override
-  List<String> get customConstraints => const [
-    'PRIMARY KEY(profile_id, budget_id, category_id)',
-    'FOREIGN KEY(profile_id, budget_id, bucket_id)REFERENCES budget_buckets(profile_id, budget_id, bucket_id)',
-    'FOREIGN KEY(profile_id, category_id)REFERENCES categories(profile_id, category_id)',
-  ];
-  @override
-  bool get dontWriteConstraints => true;
-}
-
-class BudgetCategoryAllocation extends DataClass
-    implements Insertable<BudgetCategoryAllocation> {
-  final String profileId;
-  final String budgetId;
-  final String bucketId;
-  final String categoryId;
-  final int createdAt;
-  final int updatedAt;
-  final int? deletedAt;
-  final int localRevision;
-  final int isSynced;
-  const BudgetCategoryAllocation({
-    required this.profileId,
-    required this.budgetId,
-    required this.bucketId,
-    required this.categoryId,
-    required this.createdAt,
-    required this.updatedAt,
-    this.deletedAt,
-    required this.localRevision,
-    required this.isSynced,
-  });
-  @override
-  Map<String, Expression> toColumns(bool nullToAbsent) {
-    final map = <String, Expression>{};
-    map['profile_id'] = Variable<String>(profileId);
-    map['budget_id'] = Variable<String>(budgetId);
-    map['bucket_id'] = Variable<String>(bucketId);
-    map['category_id'] = Variable<String>(categoryId);
-    map['created_at'] = Variable<int>(createdAt);
-    map['updated_at'] = Variable<int>(updatedAt);
-    if (!nullToAbsent || deletedAt != null) {
-      map['deleted_at'] = Variable<int>(deletedAt);
-    }
-    map['local_revision'] = Variable<int>(localRevision);
-    map['is_synced'] = Variable<int>(isSynced);
-    return map;
-  }
-
-  BudgetCategoryAllocationsCompanion toCompanion(bool nullToAbsent) {
-    return BudgetCategoryAllocationsCompanion(
-      profileId: Value(profileId),
-      budgetId: Value(budgetId),
-      bucketId: Value(bucketId),
-      categoryId: Value(categoryId),
-      createdAt: Value(createdAt),
-      updatedAt: Value(updatedAt),
-      deletedAt: deletedAt == null && nullToAbsent
-          ? const Value.absent()
-          : Value(deletedAt),
-      localRevision: Value(localRevision),
-      isSynced: Value(isSynced),
-    );
-  }
-
-  factory BudgetCategoryAllocation.fromJson(
-    Map<String, dynamic> json, {
-    ValueSerializer? serializer,
-  }) {
-    serializer ??= driftRuntimeOptions.defaultSerializer;
-    return BudgetCategoryAllocation(
-      profileId: serializer.fromJson<String>(json['profile_id']),
-      budgetId: serializer.fromJson<String>(json['budget_id']),
-      bucketId: serializer.fromJson<String>(json['bucket_id']),
-      categoryId: serializer.fromJson<String>(json['category_id']),
-      createdAt: serializer.fromJson<int>(json['created_at']),
-      updatedAt: serializer.fromJson<int>(json['updated_at']),
-      deletedAt: serializer.fromJson<int?>(json['deleted_at']),
-      localRevision: serializer.fromJson<int>(json['local_revision']),
-      isSynced: serializer.fromJson<int>(json['is_synced']),
-    );
-  }
-  @override
-  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
-    serializer ??= driftRuntimeOptions.defaultSerializer;
-    return <String, dynamic>{
-      'profile_id': serializer.toJson<String>(profileId),
-      'budget_id': serializer.toJson<String>(budgetId),
-      'bucket_id': serializer.toJson<String>(bucketId),
-      'category_id': serializer.toJson<String>(categoryId),
-      'created_at': serializer.toJson<int>(createdAt),
-      'updated_at': serializer.toJson<int>(updatedAt),
-      'deleted_at': serializer.toJson<int?>(deletedAt),
-      'local_revision': serializer.toJson<int>(localRevision),
-      'is_synced': serializer.toJson<int>(isSynced),
-    };
-  }
-
-  BudgetCategoryAllocation copyWith({
-    String? profileId,
-    String? budgetId,
-    String? bucketId,
-    String? categoryId,
-    int? createdAt,
-    int? updatedAt,
-    Value<int?> deletedAt = const Value.absent(),
-    int? localRevision,
-    int? isSynced,
-  }) => BudgetCategoryAllocation(
-    profileId: profileId ?? this.profileId,
-    budgetId: budgetId ?? this.budgetId,
-    bucketId: bucketId ?? this.bucketId,
-    categoryId: categoryId ?? this.categoryId,
-    createdAt: createdAt ?? this.createdAt,
-    updatedAt: updatedAt ?? this.updatedAt,
-    deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
-    localRevision: localRevision ?? this.localRevision,
-    isSynced: isSynced ?? this.isSynced,
-  );
-  BudgetCategoryAllocation copyWithCompanion(
-    BudgetCategoryAllocationsCompanion data,
-  ) {
-    return BudgetCategoryAllocation(
-      profileId: data.profileId.present ? data.profileId.value : this.profileId,
-      budgetId: data.budgetId.present ? data.budgetId.value : this.budgetId,
-      bucketId: data.bucketId.present ? data.bucketId.value : this.bucketId,
-      categoryId: data.categoryId.present
-          ? data.categoryId.value
-          : this.categoryId,
-      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
-      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
-      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
-      localRevision: data.localRevision.present
-          ? data.localRevision.value
-          : this.localRevision,
-      isSynced: data.isSynced.present ? data.isSynced.value : this.isSynced,
-    );
-  }
-
-  @override
-  String toString() {
-    return (StringBuffer('BudgetCategoryAllocation(')
-          ..write('profileId: $profileId, ')
-          ..write('budgetId: $budgetId, ')
-          ..write('bucketId: $bucketId, ')
-          ..write('categoryId: $categoryId, ')
-          ..write('createdAt: $createdAt, ')
-          ..write('updatedAt: $updatedAt, ')
-          ..write('deletedAt: $deletedAt, ')
-          ..write('localRevision: $localRevision, ')
-          ..write('isSynced: $isSynced')
-          ..write(')'))
-        .toString();
-  }
-
-  @override
-  int get hashCode => Object.hash(
-    profileId,
-    budgetId,
-    bucketId,
-    categoryId,
-    createdAt,
-    updatedAt,
-    deletedAt,
-    localRevision,
-    isSynced,
-  );
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      (other is BudgetCategoryAllocation &&
-          other.profileId == this.profileId &&
-          other.budgetId == this.budgetId &&
-          other.bucketId == this.bucketId &&
-          other.categoryId == this.categoryId &&
-          other.createdAt == this.createdAt &&
-          other.updatedAt == this.updatedAt &&
-          other.deletedAt == this.deletedAt &&
-          other.localRevision == this.localRevision &&
-          other.isSynced == this.isSynced);
-}
-
-class BudgetCategoryAllocationsCompanion
-    extends UpdateCompanion<BudgetCategoryAllocation> {
-  final Value<String> profileId;
-  final Value<String> budgetId;
-  final Value<String> bucketId;
-  final Value<String> categoryId;
-  final Value<int> createdAt;
-  final Value<int> updatedAt;
-  final Value<int?> deletedAt;
-  final Value<int> localRevision;
-  final Value<int> isSynced;
-  final Value<int> rowid;
-  const BudgetCategoryAllocationsCompanion({
-    this.profileId = const Value.absent(),
-    this.budgetId = const Value.absent(),
-    this.bucketId = const Value.absent(),
-    this.categoryId = const Value.absent(),
-    this.createdAt = const Value.absent(),
-    this.updatedAt = const Value.absent(),
-    this.deletedAt = const Value.absent(),
-    this.localRevision = const Value.absent(),
-    this.isSynced = const Value.absent(),
-    this.rowid = const Value.absent(),
-  });
-  BudgetCategoryAllocationsCompanion.insert({
-    required String profileId,
-    required String budgetId,
-    required String bucketId,
-    required String categoryId,
-    required int createdAt,
-    required int updatedAt,
-    this.deletedAt = const Value.absent(),
-    this.localRevision = const Value.absent(),
-    this.isSynced = const Value.absent(),
-    this.rowid = const Value.absent(),
-  }) : profileId = Value(profileId),
-       budgetId = Value(budgetId),
-       bucketId = Value(bucketId),
-       categoryId = Value(categoryId),
-       createdAt = Value(createdAt),
-       updatedAt = Value(updatedAt);
-  static Insertable<BudgetCategoryAllocation> custom({
-    Expression<String>? profileId,
-    Expression<String>? budgetId,
-    Expression<String>? bucketId,
-    Expression<String>? categoryId,
-    Expression<int>? createdAt,
-    Expression<int>? updatedAt,
-    Expression<int>? deletedAt,
-    Expression<int>? localRevision,
-    Expression<int>? isSynced,
-    Expression<int>? rowid,
-  }) {
-    return RawValuesInsertable({
-      if (profileId != null) 'profile_id': profileId,
-      if (budgetId != null) 'budget_id': budgetId,
-      if (bucketId != null) 'bucket_id': bucketId,
-      if (categoryId != null) 'category_id': categoryId,
-      if (createdAt != null) 'created_at': createdAt,
-      if (updatedAt != null) 'updated_at': updatedAt,
-      if (deletedAt != null) 'deleted_at': deletedAt,
-      if (localRevision != null) 'local_revision': localRevision,
-      if (isSynced != null) 'is_synced': isSynced,
-      if (rowid != null) 'rowid': rowid,
-    });
-  }
-
-  BudgetCategoryAllocationsCompanion copyWith({
-    Value<String>? profileId,
-    Value<String>? budgetId,
-    Value<String>? bucketId,
-    Value<String>? categoryId,
-    Value<int>? createdAt,
-    Value<int>? updatedAt,
-    Value<int?>? deletedAt,
-    Value<int>? localRevision,
-    Value<int>? isSynced,
-    Value<int>? rowid,
-  }) {
-    return BudgetCategoryAllocationsCompanion(
-      profileId: profileId ?? this.profileId,
-      budgetId: budgetId ?? this.budgetId,
-      bucketId: bucketId ?? this.bucketId,
-      categoryId: categoryId ?? this.categoryId,
-      createdAt: createdAt ?? this.createdAt,
-      updatedAt: updatedAt ?? this.updatedAt,
-      deletedAt: deletedAt ?? this.deletedAt,
-      localRevision: localRevision ?? this.localRevision,
-      isSynced: isSynced ?? this.isSynced,
-      rowid: rowid ?? this.rowid,
-    );
-  }
-
-  @override
-  Map<String, Expression> toColumns(bool nullToAbsent) {
-    final map = <String, Expression>{};
-    if (profileId.present) {
-      map['profile_id'] = Variable<String>(profileId.value);
-    }
-    if (budgetId.present) {
-      map['budget_id'] = Variable<String>(budgetId.value);
-    }
-    if (bucketId.present) {
-      map['bucket_id'] = Variable<String>(bucketId.value);
-    }
-    if (categoryId.present) {
-      map['category_id'] = Variable<String>(categoryId.value);
-    }
-    if (createdAt.present) {
-      map['created_at'] = Variable<int>(createdAt.value);
-    }
-    if (updatedAt.present) {
-      map['updated_at'] = Variable<int>(updatedAt.value);
-    }
-    if (deletedAt.present) {
-      map['deleted_at'] = Variable<int>(deletedAt.value);
-    }
-    if (localRevision.present) {
-      map['local_revision'] = Variable<int>(localRevision.value);
-    }
-    if (isSynced.present) {
-      map['is_synced'] = Variable<int>(isSynced.value);
-    }
-    if (rowid.present) {
-      map['rowid'] = Variable<int>(rowid.value);
-    }
-    return map;
-  }
-
-  @override
-  String toString() {
-    return (StringBuffer('BudgetCategoryAllocationsCompanion(')
-          ..write('profileId: $profileId, ')
-          ..write('budgetId: $budgetId, ')
-          ..write('bucketId: $bucketId, ')
-          ..write('categoryId: $categoryId, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('deletedAt: $deletedAt, ')
@@ -5611,8 +4971,6 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   );
   late final Budgets budgets = Budgets(this);
   late final BudgetBuckets budgetBuckets = BudgetBuckets(this);
-  late final BudgetCategoryAllocations budgetCategoryAllocations =
-      BudgetCategoryAllocations(this);
   late final TransactionSchedules transactionSchedules = TransactionSchedules(
     this,
   );
@@ -5630,7 +4988,6 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     transactionsProfileDate,
     budgets,
     budgetBuckets,
-    budgetCategoryAllocations,
     transactionSchedules,
     scheduleOccurrences,
   ];
@@ -7289,8 +6646,7 @@ typedef $BudgetsCreateCompanionBuilder = BudgetsCompanion Function({
   required String profileId,
   required String budgetId,
   required String name,
-  required int periodStart,
-  required int periodEnd,
+  required String month,
   required int createdAt,
   required int updatedAt,
   Value<int?> deletedAt,
@@ -7302,8 +6658,7 @@ typedef $BudgetsUpdateCompanionBuilder = BudgetsCompanion Function({
   Value<String> profileId,
   Value<String> budgetId,
   Value<String> name,
-  Value<int> periodStart,
-  Value<int> periodEnd,
+  Value<String> month,
   Value<int> createdAt,
   Value<int> updatedAt,
   Value<int?> deletedAt,
@@ -7352,13 +6707,8 @@ class $BudgetsFilterComposer extends Composer<_$AppDatabase, Budgets> {
     builder: (column) => ColumnFilters(column),
   );
 
-  ColumnFilters<int> get periodStart => $composableBuilder(
-    column: $table.periodStart,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<int> get periodEnd => $composableBuilder(
-    column: $table.periodEnd,
+  ColumnFilters<String> get month => $composableBuilder(
+    column: $table.month,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -7429,13 +6779,8 @@ class $BudgetsOrderingComposer extends Composer<_$AppDatabase, Budgets> {
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<int> get periodStart => $composableBuilder(
-    column: $table.periodStart,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<int> get periodEnd => $composableBuilder(
-    column: $table.periodEnd,
+  ColumnOrderings<String> get month => $composableBuilder(
+    column: $table.month,
     builder: (column) => ColumnOrderings(column),
   );
 
@@ -7502,13 +6847,8 @@ class $BudgetsAnnotationComposer extends Composer<_$AppDatabase, Budgets> {
   GeneratedColumn<String> get name =>
       $composableBuilder(column: $table.name, builder: (column) => column);
 
-  GeneratedColumn<int> get periodStart => $composableBuilder(
-    column: $table.periodStart,
-    builder: (column) => column,
-  );
-
-  GeneratedColumn<int> get periodEnd =>
-      $composableBuilder(column: $table.periodEnd, builder: (column) => column);
+  GeneratedColumn<String> get month =>
+      $composableBuilder(column: $table.month, builder: (column) => column);
 
   GeneratedColumn<int> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
@@ -7582,8 +6922,7 @@ class $BudgetsTableManager
                 Value<String> profileId = const Value.absent(),
                 Value<String> budgetId = const Value.absent(),
                 Value<String> name = const Value.absent(),
-                Value<int> periodStart = const Value.absent(),
-                Value<int> periodEnd = const Value.absent(),
+                Value<String> month = const Value.absent(),
                 Value<int> createdAt = const Value.absent(),
                 Value<int> updatedAt = const Value.absent(),
                 Value<int?> deletedAt = const Value.absent(),
@@ -7594,8 +6933,7 @@ class $BudgetsTableManager
                 profileId: profileId,
                 budgetId: budgetId,
                 name: name,
-                periodStart: periodStart,
-                periodEnd: periodEnd,
+                month: month,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
                 deletedAt: deletedAt,
@@ -7608,8 +6946,7 @@ class $BudgetsTableManager
                 required String profileId,
                 required String budgetId,
                 required String name,
-                required int periodStart,
-                required int periodEnd,
+                required String month,
                 required int createdAt,
                 required int updatedAt,
                 Value<int?> deletedAt = const Value.absent(),
@@ -7620,8 +6957,7 @@ class $BudgetsTableManager
                 profileId: profileId,
                 budgetId: budgetId,
                 name: name,
-                periodStart: periodStart,
-                periodEnd: periodEnd,
+                month: month,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
                 deletedAt: deletedAt,
@@ -7997,314 +7333,6 @@ typedef $BudgetBucketsProcessedTableManager =
         BaseReferences<_$AppDatabase, BudgetBuckets, BudgetBucket>,
       ),
       BudgetBucket,
-      PrefetchHooks Function()
-    >;
-typedef $BudgetCategoryAllocationsCreateCompanionBuilder =
-    BudgetCategoryAllocationsCompanion Function({
-      required String profileId,
-      required String budgetId,
-      required String bucketId,
-      required String categoryId,
-      required int createdAt,
-      required int updatedAt,
-      Value<int?> deletedAt,
-      Value<int> localRevision,
-      Value<int> isSynced,
-      Value<int> rowid,
-    });
-typedef $BudgetCategoryAllocationsUpdateCompanionBuilder =
-    BudgetCategoryAllocationsCompanion Function({
-      Value<String> profileId,
-      Value<String> budgetId,
-      Value<String> bucketId,
-      Value<String> categoryId,
-      Value<int> createdAt,
-      Value<int> updatedAt,
-      Value<int?> deletedAt,
-      Value<int> localRevision,
-      Value<int> isSynced,
-      Value<int> rowid,
-    });
-
-class $BudgetCategoryAllocationsFilterComposer
-    extends Composer<_$AppDatabase, BudgetCategoryAllocations> {
-  $BudgetCategoryAllocationsFilterComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnFilters<String> get profileId => $composableBuilder(
-    column: $table.profileId,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<String> get budgetId => $composableBuilder(
-    column: $table.budgetId,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<String> get bucketId => $composableBuilder(
-    column: $table.bucketId,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<String> get categoryId => $composableBuilder(
-    column: $table.categoryId,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<int> get createdAt => $composableBuilder(
-    column: $table.createdAt,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<int> get updatedAt => $composableBuilder(
-    column: $table.updatedAt,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<int> get deletedAt => $composableBuilder(
-    column: $table.deletedAt,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<int> get localRevision => $composableBuilder(
-    column: $table.localRevision,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<int> get isSynced => $composableBuilder(
-    column: $table.isSynced,
-    builder: (column) => ColumnFilters(column),
-  );
-}
-
-class $BudgetCategoryAllocationsOrderingComposer
-    extends Composer<_$AppDatabase, BudgetCategoryAllocations> {
-  $BudgetCategoryAllocationsOrderingComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnOrderings<String> get profileId => $composableBuilder(
-    column: $table.profileId,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<String> get budgetId => $composableBuilder(
-    column: $table.budgetId,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<String> get bucketId => $composableBuilder(
-    column: $table.bucketId,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<String> get categoryId => $composableBuilder(
-    column: $table.categoryId,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<int> get createdAt => $composableBuilder(
-    column: $table.createdAt,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<int> get updatedAt => $composableBuilder(
-    column: $table.updatedAt,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<int> get deletedAt => $composableBuilder(
-    column: $table.deletedAt,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<int> get localRevision => $composableBuilder(
-    column: $table.localRevision,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<int> get isSynced => $composableBuilder(
-    column: $table.isSynced,
-    builder: (column) => ColumnOrderings(column),
-  );
-}
-
-class $BudgetCategoryAllocationsAnnotationComposer
-    extends Composer<_$AppDatabase, BudgetCategoryAllocations> {
-  $BudgetCategoryAllocationsAnnotationComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  GeneratedColumn<String> get profileId =>
-      $composableBuilder(column: $table.profileId, builder: (column) => column);
-
-  GeneratedColumn<String> get budgetId =>
-      $composableBuilder(column: $table.budgetId, builder: (column) => column);
-
-  GeneratedColumn<String> get bucketId =>
-      $composableBuilder(column: $table.bucketId, builder: (column) => column);
-
-  GeneratedColumn<String> get categoryId => $composableBuilder(
-    column: $table.categoryId,
-    builder: (column) => column,
-  );
-
-  GeneratedColumn<int> get createdAt =>
-      $composableBuilder(column: $table.createdAt, builder: (column) => column);
-
-  GeneratedColumn<int> get updatedAt =>
-      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
-
-  GeneratedColumn<int> get deletedAt =>
-      $composableBuilder(column: $table.deletedAt, builder: (column) => column);
-
-  GeneratedColumn<int> get localRevision => $composableBuilder(
-    column: $table.localRevision,
-    builder: (column) => column,
-  );
-
-  GeneratedColumn<int> get isSynced =>
-      $composableBuilder(column: $table.isSynced, builder: (column) => column);
-}
-
-class $BudgetCategoryAllocationsTableManager
-    extends
-        RootTableManager<
-          _$AppDatabase,
-          BudgetCategoryAllocations,
-          BudgetCategoryAllocation,
-          $BudgetCategoryAllocationsFilterComposer,
-          $BudgetCategoryAllocationsOrderingComposer,
-          $BudgetCategoryAllocationsAnnotationComposer,
-          $BudgetCategoryAllocationsCreateCompanionBuilder,
-          $BudgetCategoryAllocationsUpdateCompanionBuilder,
-          (
-            BudgetCategoryAllocation,
-            BaseReferences<
-              _$AppDatabase,
-              BudgetCategoryAllocations,
-              BudgetCategoryAllocation
-            >,
-          ),
-          BudgetCategoryAllocation,
-          PrefetchHooks Function()
-        > {
-  $BudgetCategoryAllocationsTableManager(
-    _$AppDatabase db,
-    BudgetCategoryAllocations table,
-  ) : super(
-        TableManagerState(
-          db: db,
-          table: table,
-          createFilteringComposer: () =>
-              $BudgetCategoryAllocationsFilterComposer($db: db, $table: table),
-          createOrderingComposer: () =>
-              $BudgetCategoryAllocationsOrderingComposer(
-                $db: db,
-                $table: table,
-              ),
-          createComputedFieldComposer: () =>
-              $BudgetCategoryAllocationsAnnotationComposer(
-                $db: db,
-                $table: table,
-              ),
-          updateCompanionCallback:
-              ({
-                Value<String> profileId = const Value.absent(),
-                Value<String> budgetId = const Value.absent(),
-                Value<String> bucketId = const Value.absent(),
-                Value<String> categoryId = const Value.absent(),
-                Value<int> createdAt = const Value.absent(),
-                Value<int> updatedAt = const Value.absent(),
-                Value<int?> deletedAt = const Value.absent(),
-                Value<int> localRevision = const Value.absent(),
-                Value<int> isSynced = const Value.absent(),
-                Value<int> rowid = const Value.absent(),
-              }) => BudgetCategoryAllocationsCompanion(
-                profileId: profileId,
-                budgetId: budgetId,
-                bucketId: bucketId,
-                categoryId: categoryId,
-                createdAt: createdAt,
-                updatedAt: updatedAt,
-                deletedAt: deletedAt,
-                localRevision: localRevision,
-                isSynced: isSynced,
-                rowid: rowid,
-              ),
-          createCompanionCallback:
-              ({
-                required String profileId,
-                required String budgetId,
-                required String bucketId,
-                required String categoryId,
-                required int createdAt,
-                required int updatedAt,
-                Value<int?> deletedAt = const Value.absent(),
-                Value<int> localRevision = const Value.absent(),
-                Value<int> isSynced = const Value.absent(),
-                Value<int> rowid = const Value.absent(),
-              }) => BudgetCategoryAllocationsCompanion.insert(
-                profileId: profileId,
-                budgetId: budgetId,
-                bucketId: bucketId,
-                categoryId: categoryId,
-                createdAt: createdAt,
-                updatedAt: updatedAt,
-                deletedAt: deletedAt,
-                localRevision: localRevision,
-                isSynced: isSynced,
-                rowid: rowid,
-              ),
-          withReferenceMapper: (p0) => p0
-              .map(
-                (e) => (
-                  e.readTable<
-                    BudgetCategoryAllocations,
-                    BudgetCategoryAllocation
-                  >(table),
-                  BaseReferences<
-                    _$AppDatabase,
-                    BudgetCategoryAllocations,
-                    BudgetCategoryAllocation
-                  >(db, table, e),
-                ),
-              )
-              .toList(),
-          prefetchHooksCallback: null,
-        ),
-      );
-}
-
-typedef $BudgetCategoryAllocationsProcessedTableManager =
-    ProcessedTableManager<
-      _$AppDatabase,
-      BudgetCategoryAllocations,
-      BudgetCategoryAllocation,
-      $BudgetCategoryAllocationsFilterComposer,
-      $BudgetCategoryAllocationsOrderingComposer,
-      $BudgetCategoryAllocationsAnnotationComposer,
-      $BudgetCategoryAllocationsCreateCompanionBuilder,
-      $BudgetCategoryAllocationsUpdateCompanionBuilder,
-      (
-        BudgetCategoryAllocation,
-        BaseReferences<
-          _$AppDatabase,
-          BudgetCategoryAllocations,
-          BudgetCategoryAllocation
-        >,
-      ),
-      BudgetCategoryAllocation,
       PrefetchHooks Function()
     >;
 typedef $TransactionSchedulesCreateCompanionBuilder =
@@ -9165,11 +8193,6 @@ class $AppDatabaseManager {
   $BudgetsTableManager get budgets => $BudgetsTableManager(_db, _db.budgets);
   $BudgetBucketsTableManager get budgetBuckets =>
       $BudgetBucketsTableManager(_db, _db.budgetBuckets);
-  $BudgetCategoryAllocationsTableManager get budgetCategoryAllocations =>
-      $BudgetCategoryAllocationsTableManager(
-        _db,
-        _db.budgetCategoryAllocations,
-      );
   $TransactionSchedulesTableManager get transactionSchedules =>
       $TransactionSchedulesTableManager(_db, _db.transactionSchedules);
   $ScheduleOccurrencesTableManager get scheduleOccurrences =>

@@ -445,6 +445,41 @@ class _ProfileDashboardState extends ConsumerState<_ProfileDashboard> {
     }
   }
 
+  Future<void> _deleteBudget(BudgetRule budget) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Delete budget?'),
+        content: Text(
+          'Delete the budget for ${DateFormat.yMMMM().format(budget.month)}? '
+          'Your transactions are kept.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    try {
+      await ref
+          .read(budgetRepositoryProvider)
+          .delete(profileId: budget.profileId, budgetId: budget.id);
+    } on Object catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not delete budget: $error')),
+        );
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final id = widget.profile.id;
@@ -487,9 +522,18 @@ class _ProfileDashboardState extends ConsumerState<_ProfileDashboard> {
           });
     final rule = budgets.requireValue
         .where(
-          (budget) => budget.periodStart == start && budget.periodEnd == end,
+          (budget) =>
+              budget.month.year == budgetMonth.year &&
+              budget.month.month == budgetMonth.month,
         )
         .firstOrNull;
+    // Budgets are ordered by month, so the last earlier one is the most recent.
+    final template = budgets.requireValue
+        .where(
+          (budget) =>
+              budget.month.isBefore(budgetMonth) && budget.hasStandardBuckets,
+        )
+        .lastOrNull;
     BudgetSummary? summary;
     try {
       summary = const BudgetCalculator().calculate(
@@ -499,32 +543,26 @@ class _ProfileDashboardState extends ConsumerState<_ProfileDashboard> {
               id: 'summary-only',
               profileId: id,
               name: 'Monthly summary',
-              periodStart: start,
-              periodEnd: end,
+              month: budgetMonth,
               buckets: [
                 BudgetBucket(
-                  id: 'unallocated',
-                  name: 'Unallocated',
+                  id: 'summary',
+                  name: 'Summary',
                   allocationBps: 10000,
                 ),
               ],
             ),
+        categoryBuckets: {
+          for (final category in categories.requireValue)
+            category.id: ?category.defaultBudgetBucket,
+        },
         transactions: monthly,
       );
     } on StateError {
       // Keep entries editable even when an aggregate cannot be represented.
       summary = null;
     }
-    final canEditBudget =
-        rule == null ||
-        (rule.buckets.length == 3 &&
-            rule.buckets.every(
-              (bucket) => {'needs', 'wants', 'savings'}.contains(bucket.id),
-            ) &&
-            rule.buckets
-                .firstWhere((bucket) => bucket.id == 'savings')
-                .categoryIds
-                .isEmpty);
+    final canEditBudget = rule == null || rule.hasStandardBuckets;
     final names = {
       for (final category in categories.requireValue)
         category.id: category.name,
@@ -546,8 +584,8 @@ class _ProfileDashboardState extends ConsumerState<_ProfileDashboard> {
       builder: (_) => BudgetDialog(
         profileId: id,
         month: budgetMonth,
-        categories: categories.requireValue,
         existing: rule,
+        template: template,
       ),
     );
     final budgetLabel = rule == null
@@ -677,9 +715,22 @@ class _ProfileDashboardState extends ConsumerState<_ProfileDashboard> {
             style: Theme.of(context).textTheme.headlineSmall,
           ),
           const Text('Budget progress — full month, filters not applied.'),
-          TextButton(
-            onPressed: canEditBudget ? editBudget : null,
-            child: Text(budgetLabel),
+          Wrap(
+            alignment: WrapAlignment.center,
+            children: [
+              TextButton(
+                onPressed: canEditBudget ? editBudget : null,
+                child: Text(budgetLabel),
+              ),
+              if (rule != null)
+                TextButton(
+                  onPressed: () => _deleteBudget(rule),
+                  style: TextButton.styleFrom(
+                    foregroundColor: Theme.of(context).colorScheme.error,
+                  ),
+                  child: const Text('Delete budget'),
+                ),
+            ],
           ),
           const SizedBox(height: 16),
           if (rule == null)
@@ -731,9 +782,6 @@ class _ProfileDashboardState extends ConsumerState<_ProfileDashboard> {
               ),
               const SizedBox(height: 16),
             ],
-            Text(
-              'Unallocated expenses: ${_money(summary.unallocatedExpenseMinor)}',
-            ),
           ],
           if (!canEditBudget)
             const Text(

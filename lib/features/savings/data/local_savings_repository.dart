@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 
 import '../../../core/database/app_database.dart';
+import '../../../core/dates/month_key.dart';
 import '../../../core/ids/id_generator.dart';
 import '../../profiles/domain/profile.dart';
 import '../domain/savings_repository.dart';
@@ -11,9 +12,6 @@ class LocalSavingsRepository implements SavingsRepository {
 
   final AppDatabase _database;
   final IdGenerator _ids;
-
-  String _month(DateTime date) =>
-      '${date.year.toString().padLeft(4, '0')}-${date.month.toString().padLeft(2, '0')}';
 
   @override
   Future<void> setAutomatic(String profileId, bool enabled, DateTime now) =>
@@ -33,7 +31,7 @@ class LocalSavingsRepository implements SavingsRepository {
         )..where((row) => row.profileId.equals(profileId))).write(
           ProfilesCompanion(
             autoSavings: Value(enabled ? 1 : 0),
-            autoSavingsSince: Value(enabled ? _month(now) : null),
+            autoSavingsSince: Value(enabled ? monthKey(now) : null),
             updatedAt: Value(now.toUtc().millisecondsSinceEpoch),
             localRevision: Value(profile.localRevision + 1),
             isSynced: const Value(0),
@@ -66,7 +64,7 @@ class LocalSavingsRepository implements SavingsRepository {
       if (profile.autoSavings == 1 && profile.autoSavingsSince != null) {
         var month = DateTime.parse('${profile.autoSavingsSince!}-01');
         while (month.isBefore(current)) {
-          months.add(_month(month));
+          months.add(monthKey(month));
           month = DateTime(month.year, month.month + 1);
         }
       }

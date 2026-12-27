@@ -256,15 +256,6 @@ class LocalProfileRepository implements ProfileRepository, CategoryRepository {
                 )
                 ..limit(1))
               .getSingleOrNull();
-      final budgetReferences =
-          await (_database.select(_database.budgetCategoryAllocations)
-                ..where(
-                  (row) =>
-                      row.profileId.equals(profileId) &
-                      row.categoryId.equals(category.id),
-                )
-                ..limit(1))
-              .getSingleOrNull();
       final scheduleReferences =
           await (_database.select(_database.transactionSchedules)
                 ..where(
@@ -276,9 +267,7 @@ class LocalProfileRepository implements ProfileRepository, CategoryRepository {
               .getSingleOrNull();
       if (existing != null &&
           existing.type != category.type.name &&
-          (referenced != null ||
-              budgetReferences != null ||
-              scheduleReferences != null)) {
+          (referenced != null || scheduleReferences != null)) {
         throw StateError(
           'A category with history cannot change transaction type. '
           'Archive it and create a new category instead.',
@@ -319,8 +308,6 @@ class LocalProfileRepository implements ProfileRepository, CategoryRepository {
           '''SELECT EXISTS(
         SELECT 1 FROM transactions WHERE profile_id = ? AND category_id = ? AND deleted_at IS NULL
         UNION ALL
-        SELECT 1 FROM budget_category_allocations WHERE profile_id = ? AND category_id = ? AND deleted_at IS NULL
-        UNION ALL
         SELECT 1 FROM transaction_schedules WHERE profile_id = ? AND category_id = ? AND deleted_at IS NULL
       ) AS referenced''',
           variables: [
@@ -328,14 +315,8 @@ class LocalProfileRepository implements ProfileRepository, CategoryRepository {
             Variable(categoryId),
             Variable(profileId),
             Variable(categoryId),
-            Variable(profileId),
-            Variable(categoryId),
           ],
-          readsFrom: {
-            _database.transactions,
-            _database.budgetCategoryAllocations,
-            _database.transactionSchedules,
-          },
+          readsFrom: {_database.transactions, _database.transactionSchedules},
         )
         .getSingle();
     return references.read<int>('referenced') == 0;
@@ -396,7 +377,7 @@ class LocalProfileRepository implements ProfileRepository, CategoryRepository {
       if (category == null) throw StateError('No category found.');
       if (!await canDelete(profileId: profileId, categoryId: categoryId)) {
         throw StateError(
-          'This category has active transactions, budget mappings, or schedules. Archive it instead.',
+          'This category has active transactions or schedules. Archive it instead.',
         );
       }
       // Permanent category removal also purges its deleted dependents.
@@ -428,13 +409,6 @@ class LocalProfileRepository implements ProfileRepository, CategoryRepository {
                 row.deletedAt.isNotNull(),
           ))
           .go();
-      await (_database.delete(_database.budgetCategoryAllocations)..where(
-            (row) =>
-                row.profileId.equals(profileId) &
-                row.categoryId.equals(categoryId) &
-                row.deletedAt.isNotNull(),
-          ))
-          .go();
       await (_database.delete(_database.categories)..where(
             (row) =>
                 row.profileId.equals(profileId) &
@@ -459,9 +433,6 @@ class LocalProfileRepository implements ProfileRepository, CategoryRepository {
       )..where((row) => row.profileId.equals(profileId))).go();
       await (_database.delete(
         _database.transactionSchedules,
-      )..where((row) => row.profileId.equals(profileId))).go();
-      await (_database.delete(
-        _database.budgetCategoryAllocations,
       )..where((row) => row.profileId.equals(profileId))).go();
       await (_database.delete(
         _database.budgetBuckets,

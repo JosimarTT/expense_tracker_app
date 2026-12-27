@@ -544,13 +544,6 @@ void main() {
       await tester.runAsync(() => db.select(db.budgets).get()),
       hasLength(1),
     );
-    final streamingAllocation = await tester.runAsync(
-      () =>
-          (db.select(db.budgetCategoryAllocations)
-                ..where((row) => row.categoryId.equals(streaming.categoryId)))
-              .getSingle(),
-    );
-    expect(streamingAllocation!.bucketId, 'wants');
     final budget = await tester.runAsync(
       () => db.select(db.budgets).getSingle(),
     );

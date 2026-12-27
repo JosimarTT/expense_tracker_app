@@ -474,6 +474,10 @@ fonts do not replace this document's tokens or imply seeded user data.
   full-month business rules and the explicit label
   "Budget progress — full month, filters not applied." All time/custom scopes
   hide targets/editing and show "Budget targets are available in Month view only."
+  The budget editor sets percentages only; Needs/Wants classification belongs to
+  the category and is edited in the category form. When a new budget is prefilled from an earlier one, show "Copied from <month>. Review and
+  save." above the percentages. "Delete budget" is an error-colored text button
+  beside the edit action, shown only when a budget exists, and asks to confirm.
   Budget filtering remains deferred. Hide the summary and show the
   existing explicit error when totals exceed the supported range.
 - All views share the selected profile, but Home has its own calendar month.

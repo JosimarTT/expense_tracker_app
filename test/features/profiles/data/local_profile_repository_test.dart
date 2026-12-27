@@ -17,14 +17,12 @@ BudgetRule budget(String profileId) => BudgetRule(
   id: 'budget',
   profileId: profileId,
   name: 'Monthly',
-  periodStart: DateTime.utc(2026, 10),
-  periodEnd: DateTime.utc(2026, 11),
+  month: DateTime(2026, 10),
   buckets: [
     BudgetBucket(
       id: 'needs',
       name: 'Needs',
       allocationBps: 5000,
-      categoryIds: ['groceries'],
     ),
     BudgetBucket(id: 'wants', name: 'Wants', allocationBps: 3000),
     BudgetBucket(id: 'savings', name: 'Savings', allocationBps: 2000),
@@ -167,12 +165,6 @@ void main() {
       expect(
         await (db.select(
           db.budgetBuckets,
-        )..where((row) => row.profileId.equals('a'))).get(),
-        isEmpty,
-      );
-      expect(
-        await (db.select(
-          db.budgetCategoryAllocations,
         )..where((row) => row.profileId.equals('a'))).get(),
         isEmpty,
       );

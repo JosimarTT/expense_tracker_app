@@ -21,14 +21,12 @@ class BudgetSummary {
   BudgetSummary({
     required this.incomeMinor,
     required this.expenseMinor,
-    required this.unallocatedExpenseMinor,
     this.savingsMinor = 0,
     required Iterable<BucketProgress> buckets,
   }) : buckets = List.unmodifiable(buckets);
 
   final int incomeMinor;
   final int expenseMinor;
-  final int unallocatedExpenseMinor;
   final int savingsMinor;
   final List<BucketProgress> buckets;
   int get balanceMinor => incomeMinor - expenseMinor;
@@ -52,19 +50,16 @@ class BudgetCalculator {
     return result.toInt();
   }
 
+  /// [categoryBuckets] maps expense category IDs to bucket IDs.
   BudgetSummary calculate({
     required BudgetRule rule,
+    required Map<String, String> categoryBuckets,
     required Iterable<FinancialTransaction> transactions,
   }) {
     var income = 0;
     var expenses = 0;
-    var unallocated = 0;
     var savings = 0;
     final spent = {for (final bucket in rule.buckets) bucket.id: 0};
-    final categoryBucket = {
-      for (final bucket in rule.buckets)
-        for (final category in bucket.categoryIds) category: bucket.id,
-    };
     for (final transaction in transactions) {
       if (transaction.profileId != rule.profileId ||
           transaction.occurredAt.isBefore(rule.periodStart) ||
@@ -77,11 +72,9 @@ class BudgetCalculator {
         savings = _add(savings, transaction.amountMinor);
       } else {
         expenses = _add(expenses, transaction.amountMinor);
-        final bucketId = categoryBucket[transaction.categoryId];
-        if (bucketId == null) {
-          unallocated += transaction.amountMinor;
-        } else {
-          spent[bucketId] = spent[bucketId]! + transaction.amountMinor;
+        final bucketId = categoryBuckets[transaction.categoryId];
+        if (spent[bucketId] case final current?) {
+          spent[bucketId!] = current + transaction.amountMinor;
         }
       }
       final remaining =
@@ -120,7 +113,6 @@ class BudgetCalculator {
       incomeMinor: income,
       expenseMinor: expenses,
       savingsMinor: savings,
-      unallocatedExpenseMinor: unallocated,
       buckets: [
         for (var index = 0; index < rule.buckets.length; index++)
           BucketProgress(

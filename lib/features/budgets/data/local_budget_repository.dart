@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 
 import '../../../core/database/app_database.dart' hide BudgetBucket;
+import '../../../core/dates/month_key.dart';
 import '../domain/entities/budget_rule.dart';
 import '../domain/repositories/budget_repository.dart';
 
@@ -15,23 +16,16 @@ class LocalBudgetRepository implements BudgetRepository {
     return _database
         .customSelect(
           '''
-      SELECT b.budget_id, b.name AS budget_name, b.period_start, b.period_end,
-             k.bucket_id, k.name AS bucket_name, k.allocation_bps, a.category_id
+      SELECT b.budget_id, b.name AS budget_name, b.month,
+             k.bucket_id, k.name AS bucket_name, k.allocation_bps
       FROM budgets b
       LEFT JOIN budget_buckets k ON k.profile_id = b.profile_id
         AND k.budget_id = b.budget_id AND k.deleted_at IS NULL
-      LEFT JOIN budget_category_allocations a ON a.profile_id = k.profile_id
-        AND a.budget_id = k.budget_id AND a.bucket_id = k.bucket_id
-        AND a.deleted_at IS NULL
       WHERE b.profile_id = ? AND b.deleted_at IS NULL
-      ORDER BY b.period_start, b.budget_id, k.bucket_id, a.category_id
+      ORDER BY b.month, b.budget_id, k.bucket_id
       ''',
           variables: [Variable(profileId)],
-          readsFrom: {
-            _database.budgets,
-            _database.budgetBuckets,
-            _database.budgetCategoryAllocations,
-          },
+          readsFrom: {_database.budgets, _database.budgetBuckets},
         )
         .watch()
         .map((rows) {
@@ -49,36 +43,20 @@ class LocalBudgetRepository implements BudgetRepository {
   }
 
   BudgetRule _mapRule(String profileId, String id, List<QueryRow> rows) {
-    final buckets = <String, List<QueryRow>>{};
-    for (final row in rows) {
-      final bucketId = row.readNullable<String>('bucket_id');
-      if (bucketId != null) {
-        buckets.putIfAbsent(bucketId, () => []).add(row);
-      }
-    }
     final first = rows.first;
     return BudgetRule(
       id: id,
       profileId: profileId,
       name: first.read<String>('budget_name'),
-      periodStart: DateTime.fromMillisecondsSinceEpoch(
-        first.read<int>('period_start'),
-        isUtc: true,
-      ),
-      periodEnd: DateTime.fromMillisecondsSinceEpoch(
-        first.read<int>('period_end'),
-        isUtc: true,
-      ),
+      month: parseMonthKey(first.read<String>('month')),
       buckets: [
-        for (final entry in buckets.entries)
-          BudgetBucket(
-            id: entry.key,
-            name: entry.value.first.read<String>('bucket_name'),
-            allocationBps: entry.value.first.read<int>('allocation_bps'),
-            categoryIds: entry.value
-                .map((row) => row.readNullable<String>('category_id'))
-                .whereType<String>(),
-          ),
+        for (final row in rows)
+          if (row.readNullable<String>('bucket_id') case final bucketId?)
+            BudgetBucket(
+              id: bucketId,
+              name: row.read<String>('bucket_name'),
+              allocationBps: row.read<int>('allocation_bps'),
+            ),
       ],
     );
   }
@@ -95,77 +73,40 @@ class LocalBudgetRepository implements BudgetRepository {
     if (profile == null) {
       throw StateError('The selected profile is no longer active.');
     }
-    final categories =
-        await (_database.select(_database.categories)..where(
-              (row) =>
-                  row.profileId.equals(budget.profileId) &
-                  row.deletedAt.isNull(),
-            ))
-            .get();
-    final existingAllocations =
-        await (_database.select(_database.budgetCategoryAllocations)..where(
-              (row) =>
-                  row.profileId.equals(budget.profileId) &
-                  row.budgetId.equals(budget.id) &
-                  row.deletedAt.isNull(),
-            ))
-            .get();
-    final expenseIds = categories
-        .where((row) => row.type == 'expense')
-        .map((row) => row.categoryId)
-        .toSet();
-    for (final bucket in budget.buckets) {
-      final retainedIds = existingAllocations
-          .where((row) => row.bucketId == bucket.id)
-          .map((row) => row.categoryId);
-      if (!{...expenseIds, ...retainedIds}.containsAll(bucket.categoryIds)) {
-        throw ArgumentError(
-          'Only active expense categories from this profile may be budgeted.',
-        );
-      }
-    }
-    final overlaps =
+    final sameMonth =
         await (_database.select(_database.budgets)..where(
               (row) =>
                   row.profileId.equals(budget.profileId) &
                   row.budgetId.equals(budget.id).not() &
                   row.deletedAt.isNull() &
-                  row.periodStart.isSmallerThanValue(
-                    budget.periodEnd.millisecondsSinceEpoch,
-                  ) &
-                  row.periodEnd.isBiggerThanValue(
-                    budget.periodStart.millisecondsSinceEpoch,
-                  ),
+                  row.month.equals(monthKey(budget.month)),
             ))
             .get();
-    if (overlaps.isNotEmpty) {
-      throw StateError(
-        'This profile already has a budget overlapping this period.',
-      );
+    if (sameMonth.isNotEmpty) {
+      throw StateError('This profile already has a budget for this month.');
     }
     final now = DateTime.now().toUtc().millisecondsSinceEpoch;
     await _database.customInsert(
       '''
       INSERT INTO budgets
-        (profile_id, budget_id, name, period_start, period_end, created_at, updated_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?)
+        (profile_id, budget_id, name, month, created_at, updated_at)
+      VALUES (?, ?, ?, ?, ?, ?)
       ON CONFLICT(profile_id, budget_id) DO UPDATE SET
-        name = excluded.name, period_start = excluded.period_start,
-        period_end = excluded.period_end, updated_at = excluded.updated_at,
+        name = excluded.name, month = excluded.month,
+        updated_at = excluded.updated_at,
         deleted_at = NULL, is_synced = 0, local_revision = budgets.local_revision + 1
       ''',
       variables: [
         Variable(budget.profileId),
         Variable(budget.id),
         Variable(budget.name),
-        Variable(budget.periodStart.millisecondsSinceEpoch),
-        Variable(budget.periodEnd.millisecondsSinceEpoch),
+        Variable(monthKey(budget.month)),
         Variable(now),
         Variable(now),
       ],
       updates: {_database.budgets},
     );
-    await _tombstoneChildren(budget.profileId, budget.id, now);
+    await _tombstoneBuckets(budget.profileId, budget.id, now);
     for (final bucket in budget.buckets) {
       await _database.customInsert(
         '''
@@ -187,52 +128,26 @@ class LocalBudgetRepository implements BudgetRepository {
         ],
         updates: {_database.budgetBuckets},
       );
-      for (final category in bucket.categoryIds) {
-        await _database.customInsert(
-          '''
-          INSERT INTO budget_category_allocations
-            (profile_id, budget_id, bucket_id, category_id, created_at, updated_at)
-          VALUES (?, ?, ?, ?, ?, ?)
-          ON CONFLICT(profile_id, budget_id, category_id) DO UPDATE SET
-            bucket_id = excluded.bucket_id, updated_at = excluded.updated_at,
-            deleted_at = NULL, is_synced = 0
-          ''',
-          variables: [
-            Variable(budget.profileId),
-            Variable(budget.id),
-            Variable(bucket.id),
-            Variable(category),
-            Variable(now),
-            Variable(now),
-          ],
-          updates: {_database.budgetCategoryAllocations},
-        );
-      }
     }
   });
 
-  Future<void> _tombstoneChildren(
+  Future<void> _tombstoneBuckets(
     String profileId,
     String budgetId,
     int now,
   ) async {
-    for (final table in <TableInfo<Table, Object?>>[
-      _database.budgetCategoryAllocations,
-      _database.budgetBuckets,
-    ]) {
-      await _database.customUpdate(
-        'UPDATE ${table.actualTableName} SET deleted_at = ?, updated_at = ?, '
-        'is_synced = 0, local_revision = local_revision + 1 '
-        'WHERE profile_id = ? AND budget_id = ?',
-        variables: [
-          Variable(now),
-          Variable(now),
-          Variable(profileId),
-          Variable(budgetId),
-        ],
-        updates: {table},
-      );
-    }
+    await _database.customUpdate(
+      'UPDATE budget_buckets SET deleted_at = ?, updated_at = ?, '
+      'is_synced = 0, local_revision = local_revision + 1 '
+      'WHERE profile_id = ? AND budget_id = ?',
+      variables: [
+        Variable(now),
+        Variable(now),
+        Variable(profileId),
+        Variable(budgetId),
+      ],
+      updates: {_database.budgetBuckets},
+    );
   }
 
   @override
@@ -256,7 +171,7 @@ class LocalBudgetRepository implements BudgetRepository {
       if (count == 0) {
         throw StateError('No active budget found in the selected profile.');
       }
-      await _tombstoneChildren(profileId, budgetId, now);
+      await _tombstoneBuckets(profileId, budgetId, now);
     });
   }
 
