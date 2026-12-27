@@ -45,8 +45,9 @@ class _StatsAnalyticsPanelState extends ConsumerState<StatsAnalyticsPanel> {
     final rangeEnd =
         filter.end ??
         (last == null ? null : DateTime(last.year, last.month, last.day + 1));
+    // Until the totals load, an open range may span centuries.
     final granularity = rangeStart == null || rangeEnd == null
-        ? PeriodGranularity.month
+        ? (totals.hasValue ? PeriodGranularity.month : PeriodGranularity.year)
         : PeriodGranularity.suggest(rangeStart, rangeEnd);
     final trendKey = (
       profileId: profile.id,
@@ -177,10 +178,6 @@ class _StatsAnalyticsPanelState extends ConsumerState<StatsAnalyticsPanel> {
                     '${isMonth ? 'Monthly' : 'Period'} summary (${profile.currencyCode})',
                     style: Theme.of(context).textTheme.titleMedium,
                   ),
-                  if (!canShowSummary && !isMonth)
-                    const Text(
-                      'Period totals exceed the supported range. Narrow your filters to calculate totals.',
-                    ),
                   const SizedBox(height: 12),
                   Text('Income: ${money(summary.income)}'),
                   Text('Expenses: ${money(summary.expense)}'),
@@ -195,6 +192,10 @@ class _StatsAnalyticsPanelState extends ConsumerState<StatsAnalyticsPanel> {
                 ],
               ),
             ),
+          )
+        else if (!isMonth)
+          const Text(
+            'Period totals exceed the supported range. Narrow your filters to calculate totals.',
           ),
         const SizedBox(height: 24),
         if (!isMonth)

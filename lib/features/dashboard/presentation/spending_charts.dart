@@ -377,12 +377,16 @@ class DailySpendingChart extends StatelessWidget {
       PeriodGranularity.day => 'Daily',
       PeriodGranularity.week => 'Weekly',
       PeriodGranularity.month => 'Monthly',
+      PeriodGranularity.year => 'Yearly',
     };
+    final periodFormat = analytics.granularity == PeriodGranularity.year
+        ? DateFormat.y()
+        : DateFormat.yMMMd();
     final max = analytics.dailyMinor.fold(BigInt.zero, (a, b) => a > b ? a : b);
     final descriptions = [
       for (var index = 0; index < analytics.dailyMinor.length; index++)
         if (analytics.dailyMinor[index] > BigInt.zero)
-          '${DateFormat.yMMMd().format(analytics.periodStart(index))}: ${money(analytics.dailyMinor[index])}',
+          '${periodFormat.format(analytics.periodStart(index))}: ${money(analytics.dailyMinor[index])}',
     ];
     return Card(
       key: const Key('daily-spending'),
@@ -455,10 +459,13 @@ class DailySpendingChart extends StatelessWidget {
                                     : analytics.granularity ==
                                           PeriodGranularity.day
                                     ? '${analytics.periodStart(value.toInt() - 1).day}'
-                                    : (analytics.granularity ==
-                                                  PeriodGranularity.month
-                                              ? DateFormat.yMMM()
-                                              : DateFormat.MMMd())
+                                    : (switch (analytics.granularity) {
+                                            PeriodGranularity.year =>
+                                              DateFormat.y(),
+                                            PeriodGranularity.month =>
+                                              DateFormat.yMMM(),
+                                            _ => DateFormat.MMMd(),
+                                          })
                                           .format(
                                             analytics.periodStart(
                                               value.toInt() - 1,
@@ -474,7 +481,7 @@ class DailySpendingChart extends StatelessWidget {
                             getTooltipItems: (spots) => [
                               for (final spot in spots)
                                 LineTooltipItem(
-                                  '${DateFormat.yMMMd().format(analytics.periodStart(spot.x.toInt() - 1))}\n${money(analytics.dailyMinor[spot.x.toInt() - 1])}',
+                                  '${periodFormat.format(analytics.periodStart(spot.x.toInt() - 1))}\n${money(analytics.dailyMinor[spot.x.toInt() - 1])}',
                                   TextStyle(color: theme.colorScheme.onSurface),
                                 ),
                             ],

@@ -131,15 +131,18 @@ class TransactionTotals {
 enum PeriodGranularity {
   day,
   week,
-  month;
+  month,
+  year;
 
-  /// Daily up to a month, weekly up to about six months, monthly beyond, so a
-  /// chart never has to plot an unbounded number of points.
+  /// Daily up to a month, weekly up to about six months, monthly up to ten
+  /// years, yearly beyond, so one far-off date cannot flood a chart with points.
   static PeriodGranularity suggest(DateTime start, DateTime end) {
     final days = end.difference(start).inDays;
     if (days <= 31) return day;
     if (days <= 190) return week;
-    return month;
+    final from = start.toLocal();
+    final tenYears = DateTime(from.year + 10, from.month, from.day);
+    return end.isAfter(tenYears) ? year : month;
   }
 
   /// Start of the local period containing [date].
@@ -153,6 +156,7 @@ enum PeriodGranularity {
         local.day - (local.weekday - DateTime.monday),
       ),
       month => DateTime(local.year, local.month),
+      year => DateTime(local.year),
     };
   }
 
@@ -161,6 +165,7 @@ enum PeriodGranularity {
     day => DateTime(start.year, start.month, start.day + 1),
     week => DateTime(start.year, start.month, start.day + 7),
     month => DateTime(start.year, start.month + 1),
+    year => DateTime(start.year + 1),
   };
 }
 

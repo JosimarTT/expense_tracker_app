@@ -1,4 +1,5 @@
 import 'package:expense_tracker_app/app/theme/app_theme.dart';
+import 'package:expense_tracker_app/features/dashboard/domain/spending_analytics.dart';
 import 'package:expense_tracker_app/features/dashboard/presentation/spending_charts.dart';
 import 'package:expense_tracker_app/features/dashboard/presentation/stats_analytics_panel.dart';
 import 'package:expense_tracker_app/features/dashboard/presentation/stats_providers.dart';
@@ -107,6 +108,121 @@ void main() {
     }
   }
 
+  testWidgets('All time shows no error while the date range is unknown', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          statsTotalsProvider.overrideWith((ref, key) => const Stream.empty()),
+          statsCategoriesProvider.overrideWith((ref, key) => Stream.value({})),
+          statsPeriodsProvider.overrideWith(
+            (ref, key) => key.granularity == PeriodGranularity.year
+                ? Stream.value([])
+                : Stream.error(ArgumentError('Too many periods')),
+          ),
+        ],
+        child: MaterialApp(
+          theme: AppTheme.light,
+          home: Scaffold(
+            body: StatsAnalyticsPanel(
+              profile: profile,
+              categories: const [],
+              money: (amount) => '\$$amount',
+            ),
+          ),
+        ),
+      ),
+    );
+    ProviderScope.containerOf(tester.element(find.byType(StatsAnalyticsPanel)))
+        .read(transactionScopeProvider('a').notifier)
+        .setDates(const DateScope.allTime());
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('Could not load statistics. Try again.'), findsNothing);
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+  });
+
+  testWidgets('Oversized period totals explain the missing summary', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          statsTotalsProvider.overrideWith(
+            (ref, key) => Stream.value(
+              TransactionTotals(
+                incomeMinor: BigInt.parse('9223372036854775808'),
+                incomeCount: 2,
+              ),
+            ),
+          ),
+          statsCategoriesProvider.overrideWith((ref, key) => Stream.value({})),
+          statsPeriodsProvider.overrideWith((ref, key) => Stream.value([])),
+        ],
+        child: MaterialApp(
+          theme: AppTheme.light,
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: StatsAnalyticsPanel(
+                profile: profile,
+                categories: const [],
+                money: (amount) => '\$$amount',
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    ProviderScope.containerOf(tester.element(find.byType(StatsAnalyticsPanel)))
+        .read(transactionScopeProvider('a').notifier)
+        .setDates(const DateScope.allTime());
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('monthly-summary')), findsNothing);
+    expect(
+      find.textContaining('Period totals exceed the supported range'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('A yearly trend labels its points with years', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        home: Scaffold(
+          body: DailySpendingChart(
+            money: (amount) => '\$$amount',
+            analytics: SpendingAnalytics.aggregated(
+              month: DateTime(2026),
+              totals: TransactionTotals(expenseMinor: BigInt.from(300)),
+              categories: const {},
+              periods: [
+                for (final (year, amount) in [(1925, 100), (1926, 200)])
+                  PeriodTotal(
+                    start: DateTime(year),
+                    end: DateTime(year + 1),
+                    totals: TransactionTotals(
+                      expenseMinor: BigInt.from(amount),
+                    ),
+                  ),
+              ],
+              granularity: PeriodGranularity.year,
+              periodLabel: 'All time',
+              comparePreviousMonth: false,
+            ),
+          ),
+        ),
+      ),
+    );
+    expect(find.text('Yearly trend'), findsOneWidget);
+    expect(find.text('1925'), findsOneWidget);
+    expect(find.text('1926'), findsOneWidget);
+    expect(
+      find.bySemanticsLabel(RegExp(r'1925: \$100\. 1926: \$200')),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('Stats failures are explicit and retryable', (tester) async {
     await tester.pumpWidget(
       ProviderScope(
@@ -141,6 +257,7 @@ void main() {
     (1, PeriodGranularity.day),
     (100, PeriodGranularity.week),
     (400, PeriodGranularity.month),
+    (4000, PeriodGranularity.year),
   ]) {
     testWidgets('All time chooses $expected for $days days of matches', (
       tester,

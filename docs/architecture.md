@@ -222,7 +222,7 @@ years, with an optional end date.
 - Aggregates split amounts before summing and rebuild them as `BigInt`, so totals
   stay exact beyond 64 bits.
 - The spending trend groups by day for ranges up to 31 days, by week up to 190
-  days, and by month beyond that.
+  days, by month up to 10 years, and by year beyond that.
 - Budget progress covers the full month and ignores filters.
 
 ## Premium evolution: replicate, do not swap away SQLite

@@ -280,6 +280,27 @@ void main() {
     },
   );
 
+  test('Trend loads across the whole range of selectable dates', () async {
+    await add('old', 100, at: DateTime(1900, 1, 1, 12));
+    await add('future', 200, at: DateTime(2199, 12, 31, 12));
+    final totals = await repository.watchTotals('a', TransactionFilter()).first;
+    final periods = await repository
+        .watchPeriodTotals(
+          'a',
+          TransactionFilter(),
+          PeriodGranularity.suggest(
+            totals.firstOccurredAt!,
+            totals.lastOccurredAt!,
+          ),
+        )
+        .first;
+    expect(periods, hasLength(300));
+    expect(periods.first.start, DateTime(1900));
+    expect(periods.first.totals.expense, BigInt.from(100));
+    expect(periods.last.start, DateTime(2199));
+    expect(periods.last.totals.expense, BigInt.from(200));
+  });
+
   test(
     'Expense category aggregates preserve all filters and exact sums',
     () async {
@@ -405,6 +426,14 @@ void main() {
     expect(
       PeriodGranularity.suggest(DateTime(2025, 1), DateTime(2026, 5)),
       PeriodGranularity.month,
+    );
+    expect(
+      PeriodGranularity.suggest(DateTime(2016), DateTime(2026)),
+      PeriodGranularity.month,
+    );
+    expect(
+      PeriodGranularity.suggest(DateTime(2016), DateTime(2026, 1, 2)),
+      PeriodGranularity.year,
     );
   });
 
