@@ -1,0 +1,25 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "App (normal data)",
+      "type": "dart",
+      "request": "launch",
+      "program": "lib/main.dart"
+    },
+    {
+      "name": "Debug: empty",
+      "type": "dart",
+      "request": "launch",
+      "program": "lib/main_dev.dart",
+      "toolArgs": ["--dart-define=DATA=empty"]
+    },
+    {
+      "name": "Debug: data",
+      "type": "dart",
+      "request": "launch",
+      "program": "lib/main_dev.dart",
+      "toolArgs": ["--dart-define=DATA=data"]
+    }
+  ]
+}

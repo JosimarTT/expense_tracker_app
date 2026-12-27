@@ -69,7 +69,27 @@ edit generated files.
 Until public release, `schemaVersion` stays at 1 and the schema is edited directly,
 without migrations. An existing database is not updated automatically: after a
 schema change, clear the app's storage or reinstall it. Development data is
-disposable, but never clear storage on startup.
+disposable, but never clear the normal database on startup.
+
+### Debug data
+
+`lib/main_dev.dart` runs the app on a separate database file, so it never touches the
+normal data. Pick a "Debug" launch entry in VS Code, or run:
+
+```powershell
+flutter run -t lib/main_dev.dart --dart-define=DATA=data
+```
+
+| `DATA` | Result |
+| --- | --- |
+| `data` (default) | A "Personal" profile with 5 years and about 10,000 entries covering every feature, and an "Edge cases" profile with extreme dates, amounts, and names |
+| `empty` | Welcome screen |
+
+Both rebuild the debug data on every start and hot restart, which also updates it
+after a schema change. Only hot reload keeps edits, so check persistence in the normal
+app.
+
+### Testing
 
 Tests run against SQLite on the host. They do not replace on-device persistence and
 lifecycle testing. Desktop is not a target, and web would need separate database

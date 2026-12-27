@@ -5,7 +5,8 @@ part 'app_database.g.dart';
 
 @DriftDatabase(include: {'schema.drift'})
 class AppDatabase extends _$AppDatabase {
-  AppDatabase() : super(driftDatabase(name: 'expense_tracker'));
+  AppDatabase({String name = 'expense_tracker'})
+    : super(driftDatabase(name: name));
 
   AppDatabase.forTesting(super.executor);
 

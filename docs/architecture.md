@@ -32,11 +32,13 @@ native SQLite and storage paths, so no direct `path_provider`, `path`, or
 ```text
 lib/
   main.dart             # ProviderScope and startup only
+  main_dev.dart         # Development startup with a separate debug database
   app/                  # MaterialApp, theme, and providers.dart (composition root)
   core/
     database/           # schema.drift, connection, generated bindings
     ids/                # UUIDv7 generation
     money/              # Currencies, exact parsing, formatting
+  dev/                  # Debug data sets, used only by main_dev.dart
   features/
     budgets/            # domain, data, presentation
     dashboard/          # domain, presentation: the four tabs, charts, filters
@@ -45,7 +47,7 @@ lib/
     schedules/          # domain, data, presentation
     sync/               # domain, data: development preview only
     transactions/       # domain, data, presentation
-test/                   # Mirrors app, core, and features
+test/                   # Mirrors app, core, dev, and features
 ```
 
 Add a feature layer only when it has real code. Avoid a pass-through use-case
