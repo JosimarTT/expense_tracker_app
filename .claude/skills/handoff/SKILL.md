@@ -1,10 +1,10 @@
 ---
 name: handoff
-description: Save unfinished work to CURRENT_TASK.md before switching sessions or agents
+description: Save unfinished work to .claude/CURRENT_TASK.md before switching sessions or agents
 disable-model-invocation: true
 ---
 
-Update `CURRENT_TASK.md` in the repository root. Read it once if it was not already read this session, and run
+Update `.claude/CURRENT_TASK.md`. Read it once if it was not already read this session, and run
 `git status --short`. Edit only the sections that changed; create the file if it is missing.
 
 It is a short pointer for the next session, not a log. Limit: 40 lines, one or two lines per entry. Sections:

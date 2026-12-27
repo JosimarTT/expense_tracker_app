@@ -48,5 +48,4 @@ app.*.map.json
 .widget_preview/
 
 # Agent workflow
-/.claude/skills
-/CURRENT_TASK.md
+/.claude/CURRENT_TASK.md
