@@ -58,43 +58,36 @@ void main() {
       final scheme = theme.colorScheme;
       final semantic = theme.extension<AppSemanticColors>()!;
       expect(scheme.primary, AppColors.primary);
-      expect(scheme.onPrimary, Colors.white);
+      expect(scheme.onPrimary, AppColors.textHeadline);
       expect(
         scheme.primaryContainer,
         isDark ? AppColors.darkSurfaceWarm : AppColors.primaryLight,
       );
-      expect(scheme.secondary, AppColors.coral);
-      expect(scheme.tertiary, AppColors.sky);
-      expect(scheme.error, AppColors.coral);
-      expect(semantic.income, AppColors.mint);
+      final income = isDark ? AppColors.darkIncome : AppColors.mint;
+      final expense = isDark ? AppColors.darkExpense : AppColors.coral;
+      final info = isDark ? AppColors.darkInfo : AppColors.sky;
+      expect(scheme.secondary, expense);
+      expect(scheme.tertiary, info);
+      expect(scheme.error, expense);
+      expect(semantic.income, income);
       expect(
         semantic.incomeContainer,
         isDark ? AppColors.darkSurfaceWarm : AppColors.mintLight,
       );
-      expect(semantic.expense, AppColors.coral);
+      expect(semantic.expense, expense);
       expect(
         semantic.onIncomeContainer,
-        isDark ? AppColors.mint : AppColors.mintForeground,
+        isDark ? income : AppColors.mintForeground,
       );
       expect(
         semantic.onExpenseContainer,
-        isDark ? AppColors.coral : AppColors.coralForeground,
+        isDark ? expense : AppColors.coralForeground,
       );
-      for (final (foreground, background) in [
-        (semantic.onIncomeContainer, semantic.incomeContainer),
-        (semantic.onExpenseContainer, semantic.expenseContainer),
-        (semantic.onInfoContainer, semantic.infoContainer),
-      ]) {
-        final a = foreground.computeLuminance();
-        final b = background.computeLuminance();
-        final ratio = a > b ? (a + 0.05) / (b + 0.05) : (b + 0.05) / (a + 0.05);
-        expect(ratio, greaterThanOrEqualTo(4.5));
-      }
       expect(
         semantic.expenseContainer,
         isDark ? AppColors.darkSurfaceWarm : AppColors.coralLight,
       );
-      expect(semantic.info, AppColors.sky);
+      expect(semantic.info, info);
       expect(
         semantic.infoContainer,
         isDark ? AppColors.darkSurfaceWarm : AppColors.skyLight,
@@ -115,8 +108,44 @@ void main() {
         border.borderSide.color,
         isDark ? AppColors.darkBorder : AppColors.borderInput,
       );
-      expect(focus.borderSide.color, AppColors.borderInputFocused);
+      expect(
+        focus.borderSide.color,
+        isDark ? AppColors.primary : AppColors.borderInputFocused,
+      );
       expect(focus.borderSide.width, 2);
+    });
+
+    test('$brightness text colors are readable on their surfaces', () {
+      final scheme = theme.colorScheme;
+      final semantic = theme.extension<AppSemanticColors>()!;
+      final card = scheme.surface;
+      final warm = scheme.surfaceContainerLow;
+      final background = theme.scaffoldBackgroundColor;
+      for (final (foreground, surface) in [
+        (scheme.onPrimary, scheme.primary),
+        (scheme.onSurfaceVariant, card),
+        (scheme.onSurfaceVariant, warm),
+        (scheme.onSurfaceVariant, background),
+        (scheme.onError, scheme.error),
+        (semantic.income, card),
+        (semantic.expense, card),
+        (semantic.info, card),
+        (semantic.onIncomeContainer, semantic.incomeContainer),
+        (semantic.onExpenseContainer, semantic.expenseContainer),
+        (semantic.onInfoContainer, semantic.infoContainer),
+        (theme.inputDecorationTheme.floatingLabelStyle!.color!, card),
+      ]) {
+        expect(
+          _contrast(foreground, surface),
+          greaterThanOrEqualTo(4.5),
+          reason: '$foreground on $surface',
+        );
+      }
+      final progress = theme.progressIndicatorTheme;
+      expect(
+        _contrast(progress.color!, progress.linearTrackColor!),
+        greaterThanOrEqualTo(3),
+      );
     });
 
     testWidgets(
@@ -153,31 +182,31 @@ void main() {
   }
 
   test('palette tokens match the Stitch color schema exactly', () {
-    expect(AppColors.primary, const Color(0xFFFF9E44));
-    expect(AppColors.primaryLight, const Color(0xFFFFE8D2));
-    expect(AppColors.primarySubtle, const Color(0xFFFFF3E6));
-    expect(AppColors.primaryDark, const Color(0xFFE88523));
-    expect(AppColors.coral, const Color(0xFFFF7E6B));
-    expect(AppColors.coralLight, const Color(0xFFFFEDE9));
-    expect(AppColors.coralForeground, const Color(0xFFA63D30));
-    expect(AppColors.mint, const Color(0xFF48D38A));
-    expect(AppColors.mintLight, const Color(0xFFE6F9F0));
-    expect(AppColors.mintForeground, const Color(0xFF176B42));
-    expect(AppColors.sky, const Color(0xFF5AB4FF));
-    expect(AppColors.skyLight, const Color(0xFFEBF6FF));
+    expect(AppColors.primary, const Color(0xFFFDC46A));
+    expect(AppColors.primaryLight, const Color(0xFFFEF0D5));
+    expect(AppColors.primarySubtle, const Color(0xFFFFF7E8));
+    expect(AppColors.primaryDark, const Color(0xFF8A5A14));
+    expect(AppColors.coral, const Color(0xFFB8433F));
+    expect(AppColors.coralLight, const Color(0xFFFEECE8));
+    expect(AppColors.coralForeground, const Color(0xFFA03A37));
+    expect(AppColors.mint, const Color(0xFF2F7A4D));
+    expect(AppColors.mintLight, const Color(0xFFEDF4E6));
+    expect(AppColors.mintForeground, const Color(0xFF24653E));
+    expect(AppColors.sky, const Color(0xFF3A6EA5));
+    expect(AppColors.skyLight, const Color(0xFFE6F1F6));
     expect(AppColors.lavender, const Color(0xFFB590F8));
     expect(AppColors.lavenderLight, const Color(0xFFF4EEFF));
-    expect(AppColors.scaffoldBg, const Color(0xFFFFF9F2));
+    expect(AppColors.scaffoldBg, const Color(0xFFFEFAF6));
     expect(AppColors.cardSurface, Colors.white);
-    expect(AppColors.surfaceWarm, const Color(0xFFFFF6ED));
+    expect(AppColors.surfaceWarm, const Color(0xFFFEF6EC));
     expect(AppColors.modalSurface, Colors.white);
     expect(AppColors.borderLight, const Color(0xFFF4ECE2));
     expect(AppColors.borderInput, const Color(0xFFEDE2D4));
-    expect(AppColors.borderInputFocused, const Color(0xFFFF9E44));
+    expect(AppColors.borderInputFocused, const Color(0xFFB5761B));
     expect(AppColors.textHeadline, const Color(0xFF332923));
     expect(AppColors.textBody, const Color(0xFF4A3E36));
-    expect(AppColors.textMuted, const Color(0xFF9E9188));
-    expect(AppColors.textPlaceholder, const Color(0xFFC7BCB3));
+    expect(AppColors.textMuted, const Color(0xFF766B64));
+    expect(AppColors.textPlaceholder, const Color(0xFF8A7F77));
     expect(AppColors.avatarNekoBg, const Color(0xFFFFF1DF));
     expect(AppColors.avatarPiggyBg, const Color(0xFFFFEAE7));
     expect(AppColors.avatarKumaBg, const Color(0xFFF7ECE1));
@@ -229,4 +258,10 @@ void main() {
     final loader = FontLoader('Nunito')..addFont(Future.value(data));
     await loader.load();
   });
+}
+
+double _contrast(Color a, Color b) {
+  final x = a.computeLuminance();
+  final y = b.computeLuminance();
+  return x > y ? (x + 0.05) / (y + 0.05) : (y + 0.05) / (x + 0.05);
 }

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/providers.dart';
+import '../../../app/theme/app_colors.dart';
 import '../../../core/errors/error_message.dart';
 import '../../../core/widgets/adaptive_form.dart';
 import '../../transactions/domain/entities/financial_transaction.dart';
@@ -138,24 +139,22 @@ class _CategoryEditorDialogState extends ConsumerState<CategoryEditorDialog> {
                 : (value) => setState(() => _budgetBucket = value!),
           ),
         const SizedBox(height: 16),
-        Text('Material icon', style: Theme.of(context).textTheme.labelLarge),
+        Text('Icon', style: Theme.of(context).textTheme.labelLarge),
         Wrap(
           spacing: 4,
           children: [
-            for (final entry in categoryIcons.entries)
+            for (final key in CategoryPresentationOptions.iconKeys)
               IconButton(
-                key: ValueKey('category-icon-${entry.key}'),
-                tooltip: entry.key.replaceAll('_', ' '),
-                onPressed: _saving
-                    ? null
-                    : () => setState(() => _icon = entry.key),
+                key: ValueKey('category-icon-$key'),
+                tooltip: key.replaceAll('_', ' '),
+                onPressed: _saving ? null : () => setState(() => _icon = key),
                 style: IconButton.styleFrom(
-                  backgroundColor: _icon == entry.key
+                  backgroundColor: _icon == key
                       ? Theme.of(context).colorScheme.secondaryContainer
                       : null,
                 ),
                 icon: CategoryAvatar(
-                  iconKey: entry.key,
+                  iconKey: key,
                   colorArgb: _color,
                   radius: 16,
                 ),
@@ -179,7 +178,7 @@ class _CategoryEditorDialogState extends ConsumerState<CategoryEditorDialog> {
                     radius: 18,
                     backgroundColor: Color(color),
                     child: color == _color
-                        ? const Icon(Icons.check, color: Colors.white)
+                        ? const Icon(Icons.check, color: AppColors.textHeadline)
                         : null,
                   ),
                 ),

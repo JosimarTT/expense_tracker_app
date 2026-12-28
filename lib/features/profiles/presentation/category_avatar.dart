@@ -1,24 +1,33 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 
-const categoryIcons = <String, IconData>{
-  'category': Icons.category,
-  'payments': Icons.payments,
-  'home': Icons.home,
-  'grocery': Icons.local_grocery_store,
-  'directions_car': Icons.directions_car,
-  'restaurant': Icons.restaurant,
-  'movie': Icons.movie,
-  'health_and_safety': Icons.health_and_safety,
-  'school': Icons.school,
-  'shopping_bag': Icons.shopping_bag,
-  'pets': Icons.pets,
-  'flight': Icons.flight,
-  'bolt': Icons.bolt,
-  'subscriptions': Icons.subscriptions,
-  'fitness_center': Icons.fitness_center,
-  'work': Icons.work,
-};
+import '../domain/category_options.dart';
 
+/// The bundled artwork for a category icon key; unknown keys use the generic one.
+String categoryIconAsset(String iconKey) {
+  final key = CategoryPresentationOptions.iconKeys.contains(iconKey)
+      ? iconKey
+      : 'category';
+  return 'assets/images/categories/$key.svg';
+}
+
+class CategoryIcon extends StatelessWidget {
+  const CategoryIcon({required this.iconKey, required this.size, super.key});
+
+  final String iconKey;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => SvgPicture.asset(
+    categoryIconAsset(iconKey),
+    width: size,
+    height: size,
+    excludeFromSemantics: true,
+  );
+}
+
+/// A category's artwork on a tile tinted with its color. The tile stays light
+/// in dark mode so that the dark outlines remain visible.
 class CategoryAvatar extends StatelessWidget {
   const CategoryAvatar({
     required this.iconKey,
@@ -29,16 +38,22 @@ class CategoryAvatar extends StatelessWidget {
 
   final String iconKey;
   final int colorArgb;
+
+  /// Half the tile's width.
   final double radius;
 
+  static Color tint(int colorArgb) =>
+      Color.lerp(Colors.white, Color(colorArgb), 0.35)!;
+
   @override
-  Widget build(BuildContext context) => CircleAvatar(
-    radius: radius,
-    backgroundColor: Color(colorArgb),
-    child: Icon(
-      categoryIcons[iconKey] ?? Icons.category,
-      color: Colors.white,
-      size: radius * 1.2,
+  Widget build(BuildContext context) => Container(
+    width: radius * 2,
+    height: radius * 2,
+    alignment: Alignment.center,
+    decoration: BoxDecoration(
+      color: tint(colorArgb),
+      borderRadius: BorderRadius.circular(radius * 0.6),
     ),
+    child: CategoryIcon(iconKey: iconKey, size: radius * 1.5),
   );
 }

@@ -84,7 +84,7 @@ class PopularCurrencyChips extends StatelessWidget {
                         _currencySymbol(context, code),
                         style: TextStyle(
                           color: code == selectedCode
-                              ? Colors.white
+                              ? theme.colorScheme.onPrimary
                               : (isDark
                                     ? AppColors.darkTextMuted
                                     : AppColors.textMuted),
@@ -122,7 +122,7 @@ class PopularCurrencyChips extends StatelessWidget {
                   ),
                   labelStyle: TextStyle(
                     color: code == selectedCode
-                        ? Colors.white
+                        ? theme.colorScheme.onPrimary
                         : (isDark
                               ? AppColors.darkTextPrimary
                               : AppColors.textBody),

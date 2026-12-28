@@ -14,7 +14,7 @@ void main() {
       name: 'Food',
       type: TransactionType.expense,
       iconKey: 'restaurant',
-      colorArgb: 0xFF455A64,
+      colorArgb: 0xFFBDBAB6,
       defaultBudgetBucket: 'needs',
     ),
   ];

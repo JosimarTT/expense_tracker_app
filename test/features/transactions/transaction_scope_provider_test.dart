@@ -14,7 +14,7 @@ void main() {
         name: 'Food',
         type: TransactionType.expense,
         iconKey: 'grocery',
-        colorArgb: 0xFF1565C0,
+        colorArgb: 0xFF93B7E0,
         defaultBudgetBucket: 'needs',
       ),
       TransactionCategory(
@@ -22,7 +22,7 @@ void main() {
         name: 'Pay',
         type: TransactionType.income,
         iconKey: 'payments',
-        colorArgb: 0xFF2E7D32,
+        colorArgb: 0xFFA3D3A8,
         defaultBudgetBucket: null,
       ),
       TransactionCategory(
@@ -30,7 +30,7 @@ void main() {
         name: 'Old',
         type: TransactionType.expense,
         iconKey: 'category',
-        colorArgb: 0xFFE65100,
+        colorArgb: 0xFFF9BE85,
         defaultBudgetBucket: 'needs',
         isArchived: true,
       ),

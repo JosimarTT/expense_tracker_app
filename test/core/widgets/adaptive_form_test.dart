@@ -36,7 +36,7 @@ const categories = [
     name: 'Groceries',
     type: TransactionType.expense,
     iconKey: 'grocery',
-    colorArgb: 0xFF2E7D32,
+    colorArgb: 0xFFA3D3A8,
     defaultBudgetBucket: 'needs',
   ),
 ];

@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none">
+  <g stroke="#4A3E36" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M9 25L8 8.500c0-2 2-3 3.500-1.500L20 13z" fill="#FFFFFF"/>
+    <path d="M39 25l1-16.500c0-2-2-3-3.500-1.500L28 13z" fill="#FFFFFF"/>
+    <path d="M11.500 17L11 11l5 4z" fill="#F9B8AB" stroke="none"/>
+    <path d="M36.500 17l.5-6-5 4z" fill="#F9B8AB" stroke="none"/>
+    <ellipse cx="24" cy="27" rx="18" ry="15.5" fill="#FFFFFF"/>
+    <path d="M19 12.500c1 3 2.500 4.500 5 4.500s4-1.500 5-4.500c-3-1-7-1-10 0z" fill="#F9BE85" stroke="none"/>
+    <ellipse cx="13.5" cy="31" rx="3.2" ry="2.2" fill="#F9B8AB" stroke="none"/>
+    <ellipse cx="34.5" cy="31" rx="3.2" ry="2.2" fill="#F9B8AB" stroke="none"/>
+    <circle cx="17" cy="26.5" r="2.3" fill="#4A3E36" stroke="none"/>
+    <circle cx="31" cy="26.5" r="2.3" fill="#4A3E36" stroke="none"/>
+    <circle cx="17.8" cy="25.7" r="0.7" fill="#FFFFFF" stroke="none"/>
+    <circle cx="31.8" cy="25.7" r="0.7" fill="#FFFFFF" stroke="none"/>
+    <path d="M22.500 30h3L24 31.800z" fill="#F79C8C" stroke-width="1.2"/>
+    <path d="M20.500 33.500c1 2 3.500 1.500 3.500-1.200 0 2.700 2.500 3.200 3.500 1.200" fill="none" stroke-width="1.6"/>
+  </g>
+</svg>

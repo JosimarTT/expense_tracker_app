@@ -4,6 +4,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:intl/intl.dart';
 
 import '../../../app/theme/app_colors.dart';
+import '../../profiles/domain/category_options.dart';
 import '../../profiles/domain/profile.dart';
 import '../../transactions/domain/transaction_filter.dart';
 import '../domain/spending_analytics.dart';
@@ -57,8 +58,9 @@ class SpendingOverview extends StatelessWidget {
     Color color(int index) => entries[index].key == null
         ? (theme.brightness == Brightness.dark
               ? AppColors.darkTextMuted
-              : AppColors.textMuted)
-        : colors[entries[index].key] ?? const Color(0xFF455A64);
+              : AppColors.chartOther)
+        : colors[entries[index].key] ??
+              const Color(CategoryPresentationOptions.neutralColor);
     final otherDescription = grouped
         ? 'Other: ${sorted.length - 4} categories. '
               '${sorted.skip(4).map((entry) => names[entry.key] ?? entry.key).join(', ')}'
@@ -344,9 +346,9 @@ class ExpenseStatsCard extends StatelessWidget {
             const SizedBox(width: 12),
             ExcludeSemantics(
               child: SvgPicture.asset(
-                'assets/images/welcome-mascot.svg',
-                width: 80,
-                height: 80,
+                'assets/images/mascot/piggy_bank.svg',
+                width: 96,
+                height: 72,
               ),
             ),
           ],

@@ -255,28 +255,28 @@ class _Seeder {
       id,
       'Utilities',
       iconKey: 'bolt',
-      colorArgb: 0xFF0277BD,
+      colorArgb: 0xFFF8DC8C,
       bucket: 'needs',
     );
     final pets = await _category(
       id,
       'Pets',
       iconKey: 'pets',
-      colorArgb: 0xFF5D4037,
+      colorArgb: 0xFFCDAE92,
       bucket: 'needs',
     );
     final travel = await _category(
       id,
       'Travel',
       iconKey: 'flight',
-      colorArgb: 0xFFAD1457,
+      colorArgb: 0xFFEBA9C4,
       bucket: 'wants',
     );
     final climbing = await _category(
       id,
       'Climbing gym',
       iconKey: 'fitness_center',
-      colorArgb: 0xFF4527A0,
+      colorArgb: 0xFF8F93DC,
       bucket: 'wants',
     );
     final freelance = await _category(
@@ -284,7 +284,7 @@ class _Seeder {
       'Freelance',
       type: TransactionType.income,
       iconKey: 'work',
-      colorArgb: 0xFF558B2F,
+      colorArgb: 0xFFC5CC7E,
     );
 
     for (var offset = 1 - months; offset <= 0; offset++) {
@@ -468,14 +468,14 @@ class _Seeder {
       id,
       'Überraschungsgeschenke für die ganze Großfamilie',
       iconKey: 'shopping_bag',
-      colorArgb: 0xFFC62828,
+      colorArgb: 0xFFF79C8C,
       bucket: 'wants',
     );
     final accents = await _category(
       id,
       'Éducation 🎓 & niñería',
       iconKey: 'school',
-      colorArgb: 0xFF6A1B9A,
+      colorArgb: 0xFFC5CC7E,
       bucket: 'needs',
     );
     final huge = _month(-2);

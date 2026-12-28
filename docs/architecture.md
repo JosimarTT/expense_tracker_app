@@ -16,7 +16,7 @@ read a remote database.
 | Local SQL | `drift` + `drift_flutter` | SQLite with generated types, reactive queries, transactions, and migration tooling. |
 | IDs | `uuid` v7 | Time-ordered, globally unique IDs generated on the device before saving. |
 | Charts | `fl_chart` | Category pie chart and spending line chart. Budget and savings progress use Flutter progress indicators. |
-| Images | `flutter_svg` | Renders the bundled welcome mascot. |
+| Images | `flutter_svg` | Renders the bundled category, avatar, navigation and mascot artwork. |
 | Formatting | `intl` + `flutter_localizations` | Amounts follow the device locale; input accepts a comma or dot and shows the locale's. The app is in English only: dates and pickers use US order in the US region and day-first (`en_GB`) elsewhere, set in `lib/app/expense_tracker_app.dart`. |
 | Code generation | `drift_dev` + `build_runner` | Generates and statically checks database bindings. |
 

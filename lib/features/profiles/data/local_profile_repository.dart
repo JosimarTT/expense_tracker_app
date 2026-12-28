@@ -105,7 +105,7 @@ class LocalProfileRepository implements ProfileRepository, CategoryRepository {
       name: 'Investments',
       type: TransactionType.savings,
       iconKey: 'work',
-      colorArgb: 0xFF2E7D32,
+      colorArgb: 0xFFA3D3A8,
       defaultBudgetBucket: null,
     ),
     TransactionCategory(
@@ -113,7 +113,7 @@ class LocalProfileRepository implements ProfileRepository, CategoryRepository {
       name: 'Retirement',
       type: TransactionType.savings,
       iconKey: 'home',
-      colorArgb: 0xFF1565C0,
+      colorArgb: 0xFF93B7E0,
       defaultBudgetBucket: null,
     ),
     TransactionCategory(
@@ -121,7 +121,7 @@ class LocalProfileRepository implements ProfileRepository, CategoryRepository {
       name: 'Emergency fund',
       type: TransactionType.savings,
       iconKey: 'health_and_safety',
-      colorArgb: 0xFF00838F,
+      colorArgb: 0xFF8CCFCB,
       defaultBudgetBucket: null,
     ),
     TransactionCategory(
@@ -129,7 +129,7 @@ class LocalProfileRepository implements ProfileRepository, CategoryRepository {
       name: 'Unused money',
       type: TransactionType.savings,
       iconKey: 'payments',
-      colorArgb: 0xFF2E7D32,
+      colorArgb: 0xFFA3D3A8,
       defaultBudgetBucket: null,
     ),
     TransactionCategory(
@@ -137,7 +137,7 @@ class LocalProfileRepository implements ProfileRepository, CategoryRepository {
       name: 'Salary',
       type: TransactionType.income,
       iconKey: 'payments',
-      colorArgb: 0xFF2E7D32,
+      colorArgb: 0xFFA3D3A8,
       defaultBudgetBucket: null,
     ),
     TransactionCategory(
@@ -145,7 +145,7 @@ class LocalProfileRepository implements ProfileRepository, CategoryRepository {
       name: 'Other income',
       type: TransactionType.income,
       iconKey: 'payments',
-      colorArgb: 0xFF388E3C,
+      colorArgb: 0xFFC5CC7E,
       defaultBudgetBucket: null,
     ),
     TransactionCategory(
@@ -153,7 +153,7 @@ class LocalProfileRepository implements ProfileRepository, CategoryRepository {
       name: 'Housing',
       type: TransactionType.expense,
       iconKey: 'home',
-      colorArgb: 0xFF1565C0,
+      colorArgb: 0xFF93B7E0,
       defaultBudgetBucket: 'needs',
     ),
     TransactionCategory(
@@ -161,7 +161,7 @@ class LocalProfileRepository implements ProfileRepository, CategoryRepository {
       name: 'Groceries',
       type: TransactionType.expense,
       iconKey: 'grocery',
-      colorArgb: 0xFF2E7D32,
+      colorArgb: 0xFFA3D3A8,
       defaultBudgetBucket: 'needs',
     ),
     TransactionCategory(
@@ -169,7 +169,7 @@ class LocalProfileRepository implements ProfileRepository, CategoryRepository {
       name: 'Transport',
       type: TransactionType.expense,
       iconKey: 'directions_car',
-      colorArgb: 0xFF00838F,
+      colorArgb: 0xFF8CCFCB,
       defaultBudgetBucket: 'needs',
     ),
     TransactionCategory(
@@ -177,7 +177,7 @@ class LocalProfileRepository implements ProfileRepository, CategoryRepository {
       name: 'Dining out',
       type: TransactionType.expense,
       iconKey: 'restaurant',
-      colorArgb: 0xFFE65100,
+      colorArgb: 0xFFF9BE85,
       defaultBudgetBucket: 'wants',
     ),
     TransactionCategory(
@@ -185,7 +185,7 @@ class LocalProfileRepository implements ProfileRepository, CategoryRepository {
       name: 'Entertainment',
       type: TransactionType.expense,
       iconKey: 'movie',
-      colorArgb: 0xFF6A1B9A,
+      colorArgb: 0xFFCFB3E6,
       defaultBudgetBucket: 'wants',
     ),
     TransactionCategory(
@@ -193,7 +193,7 @@ class LocalProfileRepository implements ProfileRepository, CategoryRepository {
       name: 'Other expense',
       type: TransactionType.expense,
       iconKey: 'category',
-      colorArgb: 0xFF455A64,
+      colorArgb: 0xFFBDBAB6,
       defaultBudgetBucket: 'wants',
     ),
   ];

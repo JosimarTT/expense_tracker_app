@@ -20,25 +20,28 @@ abstract final class AppTheme {
     final border = isDark ? AppColors.darkBorder : AppColors.borderLight;
     final accentText = isDark ? AppColors.primaryLight : AppColors.textBody;
     final semantic = isDark ? AppSemanticColors.dark : AppSemanticColors.light;
+    final focus = isDark ? AppColors.primary : AppColors.borderInputFocused;
+    // Text and icons on the pastel dark-mode accents need to be dark.
+    final onAccent = isDark ? AppColors.textHeadline : Colors.white;
     final scheme =
         ColorScheme.fromSeed(
           seedColor: AppColors.primary,
           brightness: brightness,
         ).copyWith(
           primary: AppColors.primary,
-          onPrimary: Colors.white,
+          onPrimary: AppColors.textHeadline,
           primaryContainer: isDark
               ? AppColors.darkSurfaceWarm
               : AppColors.primaryLight,
           onPrimaryContainer: isDark ? AppColors.darkTextPrimary : text,
-          secondary: AppColors.coral,
-          onSecondary: AppColors.textHeadline,
+          secondary: semantic.expense,
+          onSecondary: onAccent,
           secondaryContainer: isDark
               ? AppColors.darkSurfaceWarm
               : AppColors.coralLight,
           onSecondaryContainer: isDark ? AppColors.darkTextPrimary : text,
-          tertiary: AppColors.sky,
-          onTertiary: AppColors.textHeadline,
+          tertiary: semantic.info,
+          onTertiary: onAccent,
           tertiaryContainer: isDark
               ? AppColors.darkSurfaceWarm
               : AppColors.skyLight,
@@ -55,8 +58,8 @@ abstract final class AppTheme {
           surfaceContainerHighest: warmSurface,
           outline: isDark ? AppColors.darkTextMuted : AppColors.borderInput,
           outlineVariant: border,
-          error: AppColors.coral,
-          onError: AppColors.textHeadline,
+          error: semantic.expense,
+          onError: onAccent,
           errorContainer: isDark
               ? AppColors.darkSurfaceWarm
               : AppColors.coralLight,
@@ -67,7 +70,7 @@ abstract final class AppTheme {
           onInverseSurface: isDark
               ? AppColors.textHeadline
               : AppColors.darkTextPrimary,
-          inversePrimary: AppColors.primaryDark,
+          inversePrimary: isDark ? AppColors.primaryDark : AppColors.primary,
           surfaceTint: Colors.transparent,
         );
     final base = ThemeData(
@@ -190,10 +193,7 @@ abstract final class AppTheme {
         border: inputBorder,
         enabledBorder: inputBorder,
         focusedBorder: inputBorder.copyWith(
-          borderSide: const BorderSide(
-            color: AppColors.borderInputFocused,
-            width: 2,
-          ),
+          borderSide: BorderSide(color: focus, width: 2),
         ),
         errorBorder: inputBorder.copyWith(
           borderSide: BorderSide(color: scheme.error),
@@ -205,9 +205,37 @@ abstract final class AppTheme {
           color: isDark ? AppColors.darkTextMuted : AppColors.textPlaceholder,
         ),
         labelStyle: TextStyle(color: secondaryText),
-        floatingLabelStyle: const TextStyle(
-          color: AppColors.borderInputFocused,
+        floatingLabelStyle: TextStyle(
+          color: isDark ? AppColors.primary : AppColors.primaryDark,
         ),
+      ),
+      // No chip side: it would override the type pills' selected border.
+      chipTheme: ChipThemeData(
+        backgroundColor: warmSurface,
+        selectedColor: isDark
+            ? AppColors.darkChipSelected
+            : AppColors.primaryLight,
+        checkmarkColor: text,
+        elevation: 0,
+        pressElevation: 0,
+      ),
+      switchTheme: SwitchThemeData(
+        thumbColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.selected)
+              ? AppColors.textHeadline
+              : secondaryText,
+        ),
+        trackColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.selected)
+              ? AppColors.primary
+              : warmSurface,
+        ),
+      ),
+      progressIndicatorTheme: ProgressIndicatorThemeData(
+        color: isDark ? AppColors.primary : AppColors.progress,
+        linearTrackColor: isDark
+            ? AppColors.darkBorder
+            : AppColors.primaryLight,
       ),
     );
   }

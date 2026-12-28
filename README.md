@@ -52,6 +52,9 @@ The app follows the device's light or dark setting. Themes are in
 source of truth for visual rules; propose palette changes separately instead of
 changing its colors silently.
 
+Category icons, profile avatars, bottom-bar icons and the cat mascot are SVGs in
+`assets/images`, drawn for this app.
+
 Nunito is bundled in `assets/fonts` with its SIL Open Font License, so text never
 needs a network request.
 

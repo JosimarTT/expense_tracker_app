@@ -1,8 +1,13 @@
+import 'dart:io';
+
 import 'package:expense_tracker_app/features/profiles/domain/category_options.dart';
+import 'package:expense_tracker_app/features/profiles/domain/profile.dart';
 import 'package:expense_tracker_app/features/profiles/presentation/category_avatar.dart';
 import 'package:expense_tracker_app/features/profiles/presentation/category_editor_dialog.dart';
+import 'package:expense_tracker_app/features/profiles/presentation/profile_avatar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -30,28 +35,58 @@ void main() {
     final avatars = tester
         .widgetList<CategoryAvatar>(find.byType(CategoryAvatar))
         .toList();
-    expect(avatars, hasLength(categoryIcons.length + 1));
+    expect(
+      avatars,
+      hasLength(CategoryPresentationOptions.iconKeys.length + 1),
+    );
     expect(avatars.every((avatar) => avatar.colorArgb == color), isTrue);
     expect(avatars.last.iconKey, 'subscriptions');
   });
 
-  testWidgets(
-    'Every predefined category icon uses a colored circle and white icon',
-    (tester) async {
-      expect(categoryIcons.keys.toSet(), CategoryPresentationOptions.iconKeys);
-      for (final key in [...categoryIcons.keys, 'unknown']) {
-        await tester.pumpWidget(
-          MaterialApp(
-            home: CategoryAvatar(iconKey: key, colorArgb: 0xFF1565C0),
+  testWidgets('Every icon key and avatar has bundled artwork that renders', (
+    tester,
+  ) async {
+    final assets = [
+      for (final key in CategoryPresentationOptions.iconKeys)
+        categoryIconAsset(key),
+      for (final avatar in ProfileAvatar.values) avatar.asset,
+      for (final tab in ['home', 'transactions', 'stats', 'profile']) ...[
+        'assets/images/nav/$tab.svg',
+        'assets/images/nav/${tab}_selected.svg',
+      ],
+      for (final scene in ['welcome', 'piggy_bank', 'wave'])
+        'assets/images/mascot/$scene.svg',
+    ];
+    expect(assets.toSet(), hasLength(assets.length));
+    for (final asset in assets) {
+      expect(File(asset).existsSync(), isTrue, reason: asset);
+      await tester.pumpWidget(MaterialApp(home: SvgPicture.asset(asset)));
+      await tester.runAsync(() => SvgAssetLoader(asset).loadBytes(null));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull, reason: asset);
+    }
+  });
+
+  testWidgets('A category tile is tinted with its color', (tester) async {
+    for (final key in ['home', 'unknown']) {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Center(
+            child: CategoryAvatar(iconKey: key, colorArgb: 0xFF93B7E0),
           ),
-        );
-        final circle = tester.widget<CircleAvatar>(find.byType(CircleAvatar));
-        final icon = tester.widget<Icon>(find.byType(Icon));
-        expect(circle.backgroundColor, const Color(0xFF1565C0));
-        expect(circle.radius, 20);
-        expect(icon.color, Colors.white);
-        expect(icon.icon, categoryIcons[key] ?? Icons.category);
-      }
-    },
-  );
+        ),
+      );
+      final tile = tester.widget<Container>(find.byType(Container));
+      expect(
+        (tile.decoration! as BoxDecoration).color,
+        CategoryAvatar.tint(0xFF93B7E0),
+      );
+      expect(
+        tester.widget<CategoryIcon>(find.byType(CategoryIcon)).iconKey,
+        key,
+      );
+      expect(tester.getSize(find.byType(CategoryAvatar)), const Size(40, 40));
+    }
+    expect(categoryIconAsset('unknown'), categoryIconAsset('category'));
+  });
 }

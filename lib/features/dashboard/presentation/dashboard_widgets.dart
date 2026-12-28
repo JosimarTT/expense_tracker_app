@@ -269,7 +269,7 @@ class DashboardEmptyState extends StatelessWidget {
       child: Column(
         children: [
           SvgPicture.asset(
-            'assets/images/welcome-mascot.svg',
+            'assets/images/mascot/welcome.svg',
             width: 140,
             height: 100,
             excludeFromSemantics: true,
@@ -314,16 +314,11 @@ class DashboardBottomBar extends StatelessWidget {
     child: SafeArea(
       top: false,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+        padding: const EdgeInsets.symmetric(vertical: 8),
         child: Row(
           children: [
-            _destination(context, 0, 'Home', Icons.home_outlined),
-            _destination(
-              context,
-              1,
-              'Transactions',
-              Icons.receipt_long_outlined,
-            ),
+            _destination(context, 0, 'Home', 'home'),
+            _destination(context, 1, 'Transactions', 'transactions'),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 4),
               child: SizedBox(
@@ -337,8 +332,8 @@ class DashboardBottomBar extends StatelessWidget {
                 ),
               ),
             ),
-            _destination(context, 2, 'Stats', Icons.bar_chart_outlined),
-            _destination(context, 3, 'Profile', Icons.person_outline),
+            _destination(context, 2, 'Stats', 'stats'),
+            _destination(context, 3, 'Profile', 'profile'),
           ],
         ),
       ),
@@ -349,41 +344,44 @@ class DashboardBottomBar extends StatelessWidget {
     BuildContext context,
     int index,
     String label,
-    IconData icon,
-  ) => Expanded(
-    child: Semantics(
-      selected: selected == index,
-      button: true,
-      label: label,
-      child: InkWell(
-        key: ValueKey('dashboard-tab-$index'),
-        borderRadius: BorderRadius.circular(20),
-        onTap: () => onSelected(index),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 8),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                decoration: BoxDecoration(
-                  color: selected == index
-                      ? Theme.of(context).colorScheme.primaryContainer
-                      : Colors.transparent,
-                  borderRadius: BorderRadius.circular(12),
+    String icon,
+  ) {
+    final theme = Theme.of(context);
+    final active = selected == index;
+    return Expanded(
+      child: Semantics(
+        selected: active,
+        button: true,
+        label: label,
+        child: InkWell(
+          key: ValueKey('dashboard-tab-$index'),
+          borderRadius: BorderRadius.circular(20),
+          onTap: () => onSelected(index),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                SvgPicture.asset(
+                  'assets/images/nav/$icon${active ? '_selected' : ''}.svg',
+                  width: 28,
+                  height: 28,
+                  theme: SvgTheme(currentColor: theme.colorScheme.onSurface),
+                  excludeFromSemantics: true,
                 ),
-                child: Icon(icon),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                label,
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.labelSmall,
-              ),
-            ],
+                const SizedBox(height: 4),
+                Text(
+                  label,
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    fontWeight: active ? FontWeight.w700 : null,
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }

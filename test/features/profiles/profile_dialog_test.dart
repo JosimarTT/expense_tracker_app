@@ -86,12 +86,12 @@ Future<void> tapVisible(WidgetTester tester, Finder finder) async {
 
 void main() {
   test('profile currency and notice colors match the screen reference', () {
-    expect(AppColors.currencyBadgeBackground, const Color(0xFFFEE2E2));
-    expect(AppColors.currencyBadgeBorder, const Color(0xFFFECACA));
-    expect(AppColors.currencyBadgeForeground, const Color(0xFFDC2626));
-    expect(AppColors.securityNoticeBackground, const Color(0xFFFFFBEB));
-    expect(AppColors.securityNoticeBorder, const Color(0xFFFDE68A));
-    expect(AppColors.securityNoticeForeground, const Color(0xFFD97706));
+    expect(AppColors.currencyBadgeBackground, const Color(0xFFFEECE8));
+    expect(AppColors.currencyBadgeBorder, const Color(0xFFFBD0C8));
+    expect(AppColors.currencyBadgeForeground, const Color(0xFFA03A37));
+    expect(AppColors.securityNoticeBackground, const Color(0xFFFFF7E8));
+    expect(AppColors.securityNoticeBorder, const Color(0xFFFCE2AE));
+    expect(AppColors.securityNoticeForeground, const Color(0xFFB5761B));
   });
 
   testWidgets('says once where data is saved', (tester) async {

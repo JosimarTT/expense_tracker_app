@@ -803,8 +803,8 @@ class Categories extends Table with TableInfo<Categories, Category> {
     false,
     type: DriftSqlType.int,
     requiredDuringInsert: false,
-    $customConstraints: 'NOT NULL DEFAULT 4282365204',
-    defaultValue: const CustomExpression('4282365204'),
+    $customConstraints: 'NOT NULL DEFAULT 4290624182',
+    defaultValue: const CustomExpression('4290624182'),
   );
   static const VerificationMeta _defaultBudgetBucketMeta =
       const VerificationMeta('defaultBudgetBucket');

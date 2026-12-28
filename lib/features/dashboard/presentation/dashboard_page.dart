@@ -11,6 +11,7 @@ import '../../../core/widgets/adaptive_form.dart';
 import '../../budgets/domain/budget_calculator.dart';
 import '../../budgets/domain/entities/budget_rule.dart';
 import '../../budgets/presentation/budget_dialog.dart';
+import '../../profiles/domain/category_options.dart';
 import '../../profiles/domain/profile.dart';
 import '../../profiles/presentation/category_avatar.dart';
 import '../../profiles/presentation/category_manager_dialog.dart';
@@ -1013,7 +1014,8 @@ class _ProfileDashboardState extends ConsumerState<_ProfileDashboard> {
       child: ListTile(
         contentPadding: const EdgeInsets.symmetric(horizontal: 16),
         leading: CategoryAvatar(
-          colorArgb: category?.colorArgb ?? 0xFF455A64,
+          colorArgb:
+              category?.colorArgb ?? CategoryPresentationOptions.neutralColor,
           iconKey: category?.iconKey ?? 'category',
         ),
         title: Text(names[transaction.categoryId] ?? transaction.categoryId),

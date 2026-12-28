@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../../app/theme/app_colors.dart';
 import '../../profiles/domain/profile.dart';
@@ -151,7 +152,12 @@ class _StatsAnalyticsPanelState extends ConsumerState<StatsAnalyticsPanel> {
             padding: const EdgeInsets.all(16),
             child: Row(
               children: [
-                const Icon(Icons.spa_outlined),
+                SvgPicture.asset(
+                  'assets/images/mascot/wave.svg',
+                  width: 60,
+                  height: 48,
+                  excludeFromSemantics: true,
+                ),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(

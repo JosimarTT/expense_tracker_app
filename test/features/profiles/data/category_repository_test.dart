@@ -21,7 +21,7 @@ TransactionCategory category({
   TransactionType type = TransactionType.expense,
   String? bucket = 'wants',
   String icon = 'restaurant',
-  int color = 0xFFE65100,
+  int color = 0xFFF9BE85,
 }) => TransactionCategory(
   id: id,
   name: name,
@@ -51,7 +51,7 @@ void main() {
       name: 'Education fund',
       type: TransactionType.savings,
       iconKey: 'school',
-      colorArgb: 0xFF2E7D32,
+      colorArgb: 0xFFA3D3A8,
       defaultBudgetBucket: null,
     );
     await repository.save('a', savings);
@@ -68,7 +68,7 @@ void main() {
           name: 'Savings',
           type: TransactionType.savings,
           iconKey: 'school',
-          colorArgb: 0xFF2E7D32,
+          colorArgb: 0xFFA3D3A8,
           defaultBudgetBucket: 'needs',
         ),
       ),
@@ -82,7 +82,7 @@ void main() {
           name: 'Renamed',
           type: TransactionType.savings,
           iconKey: 'school',
-          colorArgb: 0xFF2E7D32,
+          colorArgb: 0xFFA3D3A8,
           defaultBudgetBucket: null,
         ),
       ),
@@ -305,7 +305,7 @@ void main() {
         category(
           name: 'Cafe',
           icon: 'grocery',
-          color: 0xFF2E7D32,
+          color: 0xFFA3D3A8,
           bucket: 'needs',
         ),
       );
@@ -314,7 +314,7 @@ void main() {
       );
       expect(edited.name, 'Cafe');
       expect(edited.iconKey, 'grocery');
-      expect(edited.colorArgb, 0xFF2E7D32);
+      expect(edited.colorArgb, 0xFFA3D3A8);
       expect(edited.defaultBudgetBucket, 'needs');
       expect(edited.isArchived, isFalse);
 
@@ -361,7 +361,7 @@ void main() {
           type: TransactionType.income,
           bucket: null,
           icon: 'payments',
-          color: 0xFF2E7D32,
+          color: 0xFFA3D3A8,
         ),
       );
       final categories = await repository.watchCategories('a').first;
@@ -371,7 +371,7 @@ void main() {
       expect(coffee.type, TransactionType.expense);
       expect(coffee.defaultBudgetBucket, 'wants');
       expect(coffee.iconKey, 'restaurant');
-      expect(coffee.colorArgb, 0xFFE65100);
+      expect(coffee.colorArgb, 0xFFF9BE85);
       expect(bonus.type, TransactionType.income);
       expect(bonus.defaultBudgetBucket, isNull);
     },
@@ -404,7 +404,7 @@ void main() {
             name: 'Bad income',
             type: TransactionType.income,
             iconKey: 'payments',
-            colorArgb: 0xFF2E7D32,
+            colorArgb: 0xFFA3D3A8,
             defaultBudgetBucket: 'needs',
           ),
         ),
@@ -431,7 +431,7 @@ void main() {
       category(
         name: 'Cafe',
         icon: 'grocery',
-        color: 0xFF2E7D32,
+        color: 0xFFA3D3A8,
         bucket: 'needs',
       ),
     );
@@ -442,7 +442,7 @@ void main() {
         (await transactions.watchTransactions('a').first).single;
     expect(saved.name, 'Cafe');
     expect(saved.iconKey, 'grocery');
-    expect(saved.colorArgb, 0xFF2E7D32);
+    expect(saved.colorArgb, 0xFFA3D3A8);
     expect(saved.defaultBudgetBucket, 'needs');
     expect(transaction.categoryId, 'custom');
     expect(transaction.notes, 'Morning coffee');
@@ -543,5 +543,16 @@ void main() {
       'Coffee',
     );
     expect(CategoryPresentationOptions.iconKeys, contains('restaurant'));
+  });
+
+  test('default categories use allowed icons and colors', () async {
+    final rows = await db.select(db.categories).get();
+    expect(rows, isNotEmpty);
+    for (final row in rows) {
+      expect(CategoryPresentationOptions.iconKeys, contains(row.iconKey));
+      expect(CategoryPresentationOptions.colors, contains(row.colorArgb));
+    }
+    final colors = CategoryPresentationOptions.colors;
+    expect(colors.toSet(), hasLength(12));
   });
 }

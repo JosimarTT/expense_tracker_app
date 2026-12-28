@@ -14,7 +14,7 @@ TransactionCategory category(
   String id, {
   TransactionType type = TransactionType.expense,
   bool archived = false,
-  int color = 0xFF1565C0,
+  int color = 0xFF93B7E0,
 }) => TransactionCategory(
   id: id,
   name: id,

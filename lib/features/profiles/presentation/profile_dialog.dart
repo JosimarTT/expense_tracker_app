@@ -227,9 +227,9 @@ class _ProfileDialogState extends ConsumerState<ProfileDialog> {
                   hintText: 'e.g. Personal',
                   prefixIcon: const Icon(Icons.person_outline),
                   suffixIcon: nameIsValid
-                      ? const Icon(
+                      ? Icon(
                           Icons.check_circle,
-                          color: AppColors.mint,
+                          color: theme.extension<AppSemanticColors>()!.income,
                           semanticLabel: 'Profile name is available',
                         )
                       : null,
@@ -422,14 +422,14 @@ class _ProfileDialogState extends ConsumerState<ProfileDialog> {
             ),
           ),
           if (isSelected)
-            const Positioned(
+            Positioned(
               top: -5,
               right: -5,
               child: CircleAvatar(
-                key: ValueKey('avatar-selected-badge'),
+                key: const ValueKey('avatar-selected-badge'),
                 radius: 10,
                 backgroundColor: AppColors.primary,
-                child: Icon(Icons.check, size: 12, color: Colors.white),
+                child: Icon(Icons.check, size: 12, color: colors.onPrimary),
               ),
             ),
         ],

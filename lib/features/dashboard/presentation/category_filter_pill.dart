@@ -29,11 +29,7 @@ class CategoryFilterPill extends StatelessWidget {
       shape: const StadiumBorder(),
       avatar: selected
           ? null
-          : Icon(
-              categoryIcons[category.iconKey] ?? Icons.category,
-              color: color,
-              size: 18,
-            ),
+          : CategoryIcon(iconKey: category.iconKey, size: 20),
       labelStyle: selected ? TextStyle(color: foreground) : null,
       label: Text(
         category.isArchived ? '${category.name} (archived)' : category.name,

@@ -1,47 +1,53 @@
 import 'package:flutter/material.dart';
 
 abstract final class AppColors {
-  static const primary = Color(0xFFFF9E44);
-  static const primaryLight = Color(0xFFFFE8D2);
-  static const primarySubtle = Color(0xFFFFF3E6);
-  static const primaryDark = Color(0xFFE88523);
+  static const primary = Color(0xFFFDC46A);
+  static const primaryLight = Color(0xFFFEF0D5);
+  static const primarySubtle = Color(0xFFFFF7E8);
+  static const primaryDark = Color(0xFF8A5A14);
 
-  static const coral = Color(0xFFFF7E6B);
-  static const coralLight = Color(0xFFFFEDE9);
-  static const coralForeground = Color(0xFFA63D30);
-  static const currencyBadgeBackground = Color(0xFFFEE2E2);
-  static const currencyBadgeBorder = Color(0xFFFECACA);
-  static const currencyBadgeForeground = Color(0xFFDC2626);
-  static const securityNoticeBackground = Color(0xFFFFFBEB);
-  static const securityNoticeBorder = Color(0xFFFDE68A);
-  static const securityNoticeForeground = Color(0xFFD97706);
-  static const mint = Color(0xFF48D38A);
-  static const mintLight = Color(0xFFE6F9F0);
-  static const mintForeground = Color(0xFF176B42);
-  static const sky = Color(0xFF5AB4FF);
-  static const skyLight = Color(0xFFEBF6FF);
-  static const skyForeground = Color(0xFF1A67A8);
+  /// Progress bars: honey is too pale to read against its track.
+  static const progress = Color(0xFFB5761B);
+
+  static const coral = Color(0xFFB8433F);
+  static const coralLight = Color(0xFFFEECE8);
+  static const coralForeground = Color(0xFFA03A37);
+  static const currencyBadgeBackground = Color(0xFFFEECE8);
+  static const currencyBadgeBorder = Color(0xFFFBD0C8);
+  static const currencyBadgeForeground = Color(0xFFA03A37);
+  static const securityNoticeBackground = Color(0xFFFFF7E8);
+  static const securityNoticeBorder = Color(0xFFFCE2AE);
+  static const securityNoticeForeground = Color(0xFFB5761B);
+  static const mint = Color(0xFF2F7A4D);
+  static const mintLight = Color(0xFFEDF4E6);
+  static const mintForeground = Color(0xFF24653E);
+  static const sky = Color(0xFF3A6EA5);
+  static const skyLight = Color(0xFFE6F1F6);
+  static const skyForeground = Color(0xFF2C5F93);
   static const lavender = Color(0xFFB590F8);
   static const lavenderLight = Color(0xFFF4EEFF);
 
-  static const scaffoldBg = Color(0xFFFFF9F2);
+  static const scaffoldBg = Color(0xFFFEFAF6);
   static const cardSurface = Color(0xFFFFFFFF);
-  static const surfaceWarm = Color(0xFFFFF6ED);
+  static const surfaceWarm = Color(0xFFFEF6EC);
   static const modalSurface = Color(0xFFFFFFFF);
 
   static const borderLight = Color(0xFFF4ECE2);
   static const borderInput = Color(0xFFEDE2D4);
-  static const borderInputFocused = Color(0xFFFF9E44);
+  static const borderInputFocused = Color(0xFFB5761B);
 
   static const textHeadline = Color(0xFF332923);
   static const textBody = Color(0xFF4A3E36);
-  static const textMuted = Color(0xFF9E9188);
-  static const textPlaceholder = Color(0xFFC7BCB3);
+  static const textMuted = Color(0xFF766B64);
+  static const textPlaceholder = Color(0xFF8A7F77);
 
   static const avatarNekoBg = Color(0xFFFFF1DF);
   static const avatarPiggyBg = Color(0xFFFFEAE7);
   static const avatarKumaBg = Color(0xFFF7ECE1);
   static const avatarBobaBg = Color(0xFFEFE9FC);
+
+  /// The donut's grouped "Other" segment; textMuted is too heavy among pastels.
+  static const chartOther = Color(0xFF9E9188);
 
   static const darkScaffoldBg = Color(0xFF1C1917);
   static const darkSurface = Color(0xFF292420);
@@ -49,6 +55,10 @@ abstract final class AppColors {
   static const darkBorder = Color(0xFF423B35);
   static const darkTextPrimary = Color(0xFFFAF4EE);
   static const darkTextMuted = Color(0xFFA89E96);
+  static const darkExpense = Color(0xFFFBAD98);
+  static const darkIncome = Color(0xFFB1D7BF);
+  static const darkInfo = Color(0xFFA0BEDF);
+  static const darkChipSelected = Color(0xFF5A4526);
 }
 
 @immutable
@@ -78,15 +88,15 @@ class AppSemanticColors extends ThemeExtension<AppSemanticColors> {
   );
 
   static const dark = AppSemanticColors(
-    income: AppColors.mint,
+    income: AppColors.darkIncome,
     incomeContainer: AppColors.darkSurfaceWarm,
-    onIncomeContainer: AppColors.mint,
-    expense: AppColors.coral,
+    onIncomeContainer: AppColors.darkIncome,
+    expense: AppColors.darkExpense,
     expenseContainer: AppColors.darkSurfaceWarm,
-    onExpenseContainer: AppColors.coral,
-    info: AppColors.sky,
+    onExpenseContainer: AppColors.darkExpense,
+    info: AppColors.darkInfo,
     infoContainer: AppColors.darkSurfaceWarm,
-    onInfoContainer: AppColors.sky,
+    onInfoContainer: AppColors.darkInfo,
   );
 
   final Color income;

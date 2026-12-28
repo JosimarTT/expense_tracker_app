@@ -29,7 +29,10 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   assets:
-    - assets/images/welcome-mascot.svg
+    - assets/images/avatars/
+    - assets/images/categories/
+    - assets/images/mascot/
+    - assets/images/nav/
   fonts:
     - family: Nunito
       fonts:

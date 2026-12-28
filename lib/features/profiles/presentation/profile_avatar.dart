@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 
 import '../domain/profile.dart';
 
@@ -10,12 +11,7 @@ extension ProfileAvatarPresentation on ProfileAvatar {
     ProfileAvatar.boba => 'Boba',
   };
 
-  String get emoji => switch (this) {
-    ProfileAvatar.neko => '🐱',
-    ProfileAvatar.piggy => '🐷',
-    ProfileAvatar.kuma => '🐻',
-    ProfileAvatar.boba => '☕',
-  };
+  String get asset => 'assets/images/avatars/$name.svg';
 }
 
 class ProfileAvatarIcon extends StatelessWidget {
@@ -24,7 +20,10 @@ class ProfileAvatarIcon extends StatelessWidget {
   final ProfileAvatar avatar;
 
   @override
-  Widget build(BuildContext context) => ExcludeSemantics(
-    child: Text(avatar.emoji, style: const TextStyle(fontSize: 28)),
+  Widget build(BuildContext context) => SvgPicture.asset(
+    avatar.asset,
+    width: 32,
+    height: 32,
+    excludeFromSemantics: true,
   );
 }

@@ -815,7 +815,7 @@ void main() {
           name: 'Pets',
           type: TransactionType.expense,
           iconKey: 'restaurant',
-          colorArgb: 0xFFE65100,
+          colorArgb: 0xFFF9BE85,
           defaultBudgetBucket: bucket,
         ),
       );
@@ -1635,9 +1635,9 @@ void main() {
         await tester.pumpAndSettle();
         final pie = tester.widget<PieChart>(find.byType(PieChart));
         expect(pie.data.sections.map((entry) => entry.color), [
-          const Color(0xFF2E7D32),
-          const Color(0xFF00838F),
-          const Color(0xFF1565C0),
+          const Color(0xFFA3D3A8),
+          const Color(0xFF8CCFCB),
+          const Color(0xFF93B7E0),
         ]);
         final dot = tester.widget<Container>(
           find
@@ -1652,7 +1652,7 @@ void main() {
         );
         expect(
           (dot.decoration! as BoxDecoration).color,
-          const Color(0xFF1565C0),
+          const Color(0xFF93B7E0),
         );
         expect(pie.data.sections.first.value, 50);
         expect(find.text('Groceries'), findsWidgets);
@@ -1737,7 +1737,7 @@ void main() {
             name: 'Category $index',
             type: TransactionType.expense,
             iconKey: 'category',
-            colorArgb: 0xFF2E7D32,
+            colorArgb: 0xFFA3D3A8,
             defaultBudgetBucket: 'needs',
           ),
         );

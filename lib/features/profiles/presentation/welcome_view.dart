@@ -52,7 +52,7 @@ class WelcomeView extends StatelessWidget {
                     child: Column(
                       children: [
                         SvgPicture.asset(
-                          'assets/images/welcome-mascot.svg',
+                          'assets/images/mascot/welcome.svg',
                           width: 200,
                           height: 160,
                           excludeFromSemantics: true,

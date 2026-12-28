@@ -18,18 +18,21 @@ abstract final class CategoryPresentationOptions {
     'work',
   };
 
+  /// Stone, the default for new categories and unknown ones.
+  static const neutralColor = 0xFFBDBAB6;
+
   static const colors = [
-    0xFF455A64,
-    0xFF1565C0,
-    0xFF00838F,
-    0xFF2E7D32,
-    0xFF6A1B9A,
-    0xFFE65100,
-    0xFFC62828,
-    0xFFAD1457,
-    0xFF4527A0,
-    0xFF558B2F,
-    0xFF0277BD,
-    0xFF5D4037,
+    neutralColor,
+    0xFF93B7E0, // blue
+    0xFF8CCFCB, // teal
+    0xFFA3D3A8, // green
+    0xFFCFB3E6, // lavender
+    0xFFF9BE85, // apricot
+    0xFFF79C8C, // coral
+    0xFFEBA9C4, // rose
+    0xFF8F93DC, // periwinkle
+    0xFFC5CC7E, // olive
+    0xFFF8DC8C, // butter
+    0xFFCDAE92, // sand
   ];
 }

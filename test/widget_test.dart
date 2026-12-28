@@ -479,7 +479,7 @@ void main() {
     expect(streaming!.type, 'expense');
     expect(streaming.defaultBudgetBucket, 'wants');
     expect(streaming.iconKey, 'subscriptions');
-    expect(streaming.colorArgb, 0xFF455A64);
+    expect(streaming.colorArgb, 0xFFBDBAB6);
     await tester.tap(find.text('Close'));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('add-transaction')));

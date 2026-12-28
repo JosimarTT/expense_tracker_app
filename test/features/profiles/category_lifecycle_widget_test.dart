@@ -78,7 +78,7 @@ void main() {
             name: 'alpha income',
             type: TransactionType.income,
             iconKey: 'payments',
-            colorArgb: 0xFF1565C0,
+            colorArgb: 0xFF93B7E0,
             defaultBudgetBucket: null,
           ),
         );
