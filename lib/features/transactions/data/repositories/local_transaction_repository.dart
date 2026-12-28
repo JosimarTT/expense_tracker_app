@@ -2,6 +2,7 @@ import 'package:drift/drift.dart';
 
 import '../../../../core/database/app_database.dart';
 import '../../../../core/database/wall_clock.dart';
+import '../../../../core/dates/month_key.dart';
 import '../../domain/entities/financial_transaction.dart';
 import '../../domain/repositories/transaction_repository.dart';
 import '../../domain/transaction_filter.dart';
@@ -398,8 +399,14 @@ class LocalTransactionRepository implements TransactionRepository {
               isSynced: const Value(0),
             ),
           );
-      await LocalSavingsRepository(_database)
-          .process(transaction.profileId, _now());
+      await LocalSavingsRepository(_database).process(
+        transaction.profileId,
+        _now(),
+        changedMonths: {
+          monthKey(transaction.occurredAt.toLocal()),
+          if (existing != null) _storedMonth(existing.occurredAt),
+        },
+      );
     });
   }
 
@@ -445,9 +452,16 @@ class LocalTransactionRepository implements TransactionRepository {
           'No active transaction found in the selected profile.',
         );
       }
-      await LocalSavingsRepository(_database).process(profileId, _now());
+      await LocalSavingsRepository(_database).process(
+        profileId,
+        _now(),
+        changedMonths: {_storedMonth(existing!.occurredAt)},
+      );
     });
   }
+
+  String _storedMonth(int occurredAt) =>
+      monthKey(fromWallClockMillis(occurredAt).toLocal());
 
   void _requireId(String id) {
     if (id.trim().isEmpty) {

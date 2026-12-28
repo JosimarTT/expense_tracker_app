@@ -178,9 +178,10 @@ A profile can also save unused money automatically:
 - Turning it on applies from the current month. Once a month has ended, its
   positive remaining amount becomes one savings transaction in the "Unused money"
   category, dated at the end of that month.
-- Processing runs when the app opens or resumes, and after a transaction is saved
-  or deleted. It recalculates entries for finished months and tombstones an entry
-  when nothing remains.
+- Processing recalculates entries for finished months and tombstones an entry
+  when nothing remains. It covers every month when the app opens or resumes and
+  when the setting changes. Saving or deleting a transaction covers only the
+  months it touched and the previous month, which may have just ended.
 - Generated entries cannot be edited or deleted directly; edit the source
   transactions instead.
 - Turning it off creates no new months, but existing entries are still

@@ -218,6 +218,60 @@ void main() {
     expect(await generated(), hasLength(1));
   });
 
+  test(
+    'Saving or deleting recalculates only the changed and previous months',
+    () async {
+      await savings.setAutomatic('a', true, now);
+      await save('october', 1000, TransactionType.income);
+      await save(
+        'november',
+        2000,
+        TransactionType.income,
+        date: DateTime(2026, 11, 5),
+      );
+      await save(
+        'december',
+        3000,
+        TransactionType.income,
+        date: DateTime(2026, 12, 5),
+      );
+      now = DateTime(2027, 1, 10);
+      await savings.process('a', now);
+      Future<Map<String, int>> amounts() async => {
+        for (final row in await generated()) row.savingsMonth!: row.amountMinor,
+      };
+      Future<void> tamper() => db.customStatement(
+        'UPDATE transactions SET amount_minor = 1 WHERE savings_month IS NOT NULL',
+      );
+
+      await tamper();
+      await save(
+        'today',
+        500,
+        TransactionType.income,
+        date: DateTime(2027, 1, 10),
+      );
+      expect(await amounts(), {'2026-10': 1, '2026-11': 1, '2026-12': 3000});
+
+      await tamper();
+      await save(
+        'october',
+        1000,
+        TransactionType.income,
+        date: DateTime(2026, 11, 20),
+      );
+      expect(await amounts(), {'2026-11': 3000, '2026-12': 3000});
+
+      await tamper();
+      await transactions.delete(profileId: 'a', transactionId: 'november');
+      expect(await amounts(), {'2026-11': 1000, '2026-12': 3000});
+
+      await tamper();
+      await savings.process('a', now);
+      expect(await amounts(), {'2026-11': 1000, '2026-12': 3000});
+    },
+  );
+
   test('Zero and negative remainders do not create savings', () async {
     await savings.setAutomatic('a', true, now);
     await save('salary', 10000, TransactionType.income);
@@ -317,22 +371,27 @@ void main() {
     expect((await generated()).single.amountMinor, 9007199254740992);
   });
 
-  test('Unused money covers both local month edges and is dated in its month', () async {
-    await savings.setAutomatic('a', true, now);
-    await save('first', 1000, TransactionType.income, date: DateTime(2026, 10));
-    await save(
-      'last',
-      300,
-      TransactionType.expense,
-      date: DateTime(2026, 10, 31, 23, 59, 59),
-    );
-    await save('next', 50, TransactionType.expense, date: DateTime(2026, 11));
-    await savings.process('a', DateTime(2026, 11, 1));
-    final row = (await generated()).single;
-    expect(row.amountMinor, 700);
-    expect(
-      row.occurredAt,
-      DateTime.utc(2026, 11).millisecondsSinceEpoch - 1,
-    );
-  });
+  test(
+    'Unused money covers both local month edges and is dated in its month',
+    () async {
+      await savings.setAutomatic('a', true, now);
+      await save(
+        'first',
+        1000,
+        TransactionType.income,
+        date: DateTime(2026, 10),
+      );
+      await save(
+        'last',
+        300,
+        TransactionType.expense,
+        date: DateTime(2026, 10, 31, 23, 59, 59),
+      );
+      await save('next', 50, TransactionType.expense, date: DateTime(2026, 11));
+      await savings.process('a', DateTime(2026, 11, 1));
+      final row = (await generated()).single;
+      expect(row.amountMinor, 700);
+      expect(row.occurredAt, DateTime.utc(2026, 11).millisecondsSinceEpoch - 1);
+    },
+  );
 }
