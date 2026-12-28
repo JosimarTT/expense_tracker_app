@@ -32,6 +32,9 @@ class DashboardSummaryCard extends StatelessWidget {
       icon: Icons.call_made_rounded,
       background: semantic.expenseContainer,
       accent: semantic.onExpenseContainer,
+      incomeShare: summary.incomeMinor > 0
+          ? (summary.expenseMinor, summary.incomeMinor)
+          : null,
     );
     final income = _SummaryMetric(
       label: 'Income',
@@ -89,6 +92,7 @@ class _SummaryMetric extends StatelessWidget {
     required this.icon,
     required this.background,
     required this.accent,
+    this.incomeShare,
   });
   final String label;
   final String amount;
@@ -96,6 +100,9 @@ class _SummaryMetric extends StatelessWidget {
   final IconData icon;
   final Color background;
   final Color accent;
+
+  /// Expenses and a positive income, to compare them. Null hides the comparison.
+  final (int, int)? incomeShare;
 
   static const _padding = 16.0;
   static const _iconSize = 24.0;
@@ -136,11 +143,43 @@ class _SummaryMetric extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 4),
-          Text(amount, style: amountStyle?.copyWith(color: accent)),
+          if (incomeShare case (final spent, final income)) ...[
+            // The percentage moves below the amount when both do not fit.
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 8,
+              children: [
+                Text(amount, style: amountStyle?.copyWith(color: accent)),
+                Text(
+                  '${_percent(spent, income)}% of income',
+                  style: Theme.of(context).textTheme.bodyLarge
+                      ?.copyWith(color: accent),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            // The text above already states the value.
+            ExcludeSemantics(
+              child: LinearProgressIndicator(
+                value: math.min(spent / income, 1),
+                minHeight: 8,
+                borderRadius: BorderRadius.circular(4),
+                color: accent,
+                backgroundColor: Theme.of(context).colorScheme.surface,
+              ),
+            ),
+          ] else
+            Text(amount, style: amountStyle?.copyWith(color: accent)),
         ],
       ),
     ),
   );
+
+  /// Rounded half up. BigInt prevents intermediate overflow.
+  static BigInt _percent(int part, int whole) =>
+      (BigInt.from(part) * BigInt.from(100) + BigInt.from(whole ~/ 2)) ~/
+      BigInt.from(whole);
 }
 
 /// The Stats budget of one month: its actions, then one row per bucket.

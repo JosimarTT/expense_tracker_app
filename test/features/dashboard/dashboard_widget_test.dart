@@ -166,6 +166,39 @@ void main() {
     await close(tester);
   });
 
+  for (final (income, percent, value) in [
+    (0, null, null),
+    (20000, '25%', 0.25),
+    (4000, '125%', 1.0),
+  ]) {
+    testWidgets('Expenses compares with an income of $income', (tester) async {
+      await tester.runAsync(() async {
+        if (income > 0) {
+          await save('Income', TransactionType.income, income);
+        }
+        await save('Spend', TransactionType.expense, 5000);
+      });
+      await open(tester);
+      final card = find.byKey(const ValueKey('summary-expenses'));
+      final text = find.descendant(
+        of: card,
+        matching: find.textContaining('of income'),
+      );
+      final bar = find.descendant(
+        of: card,
+        matching: find.byType(LinearProgressIndicator),
+      );
+      if (percent == null) {
+        expect(text, findsNothing);
+        expect(bar, findsNothing);
+      } else {
+        expect(tester.widget<Text>(text).data, '$percent of income');
+        expect(tester.widget<LinearProgressIndicator>(bar).value, value);
+      }
+      await close(tester);
+    });
+  }
+
   testWidgets('Changing month keeps the content without a spinner', (
     tester,
   ) async {
@@ -283,12 +316,13 @@ void main() {
             ('income', 20.0),
             ('savings', 20.0),
           ]) {
+            // The amount follows the label.
             final amount = find
                 .descendant(
                   of: find.byKey(ValueKey('summary-$key')),
                   matching: find.byType(Text),
                 )
-                .last;
+                .at(1);
             expect(tester.widget<Text>(amount).style?.fontSize, size);
             expect(tester.getSize(amount).height, lessThan(size * 2));
           }
@@ -395,6 +429,8 @@ void main() {
         find.descendant(of: recentHeader, matching: find.text('View all')),
         findsOneWidget,
       );
+      await tester.ensureVisible(find.text('View all'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('View all'));
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Dismiss hint'));
@@ -1954,7 +1990,8 @@ void main() {
             final texts = tester.widgetList<Text>(
               find.descendant(of: card, matching: find.byType(Text)),
             );
-            expect(texts, hasLength(2));
+            // Expenses also compares itself with income.
+            expect(texts, hasLength(label == 'Expenses' ? 3 : 2));
             for (final text in texts) {
               expect(text.style?.color, foreground);
             }

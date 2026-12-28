@@ -270,6 +270,10 @@ components with different intrinsic spacing:
   16px separation; distinct sections use 24px. The Home summary is one group
   with 12px gaps: Expenses spans the full width with a `headlineMedium`
   amount; Income and Savings share the row below with `titleLarge` amounts.
+  When the month has income, Expenses adds "N% of income" (`bodyLarge`) at the
+  end of the amount row, below the amount when both do not fit, and 8px under it
+  an 8px bar with 4px corners: expense accent on a `surface` track, full from
+  100% while the text keeps the real percentage.
   All three use 16px padding, a 24px icon and a `titleMedium` label (no
   FittedBox). Income and Savings stack when a label or amount does not fit
   on one line in half the width. Savings uses `skyForeground` (#2C5F93,
