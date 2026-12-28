@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:drift/drift.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../core/money/minor_units.dart';
 import '../app/providers.dart';
 import '../core/database/app_database.dart'
     hide BudgetBucket, TransactionSchedule;
@@ -405,7 +406,7 @@ class _Seeder {
       endDate: _month(-3),
       automatic: true,
     );
-    await schedules.processDue(id, _now);
+    await schedules.postDueAutomatic(id, _now);
     await _schedule(
       id,
       'Music streaming',
@@ -451,14 +452,13 @@ class _Seeder {
     await schedules.setPaused(profileId: id, scheduleId: paused, paused: true);
 
     final savings = _container.read(savingsRepositoryProvider);
-    await savings.setAutomatic(id, true, _month(1 - months));
-    await savings.process(id, _now);
+    await savings.setAutoSavings(id, true, _month(1 - months));
+    await savings.recalculateUnusedMoney(id, _now);
   }
 
   /// Automatic savings must stay off: unused money above the 64-bit limit is
   /// rejected.
   Future<void> edgeCases() async {
-    const largest = 9223372036854775807;
     final id = await _profile(
       'Edge cases with a very long profile name, accents (Żółć) and emoji 🧾',
       'JPY',
@@ -487,10 +487,10 @@ class _Seeder {
     _entry(id, DateTime(2199, 12, 31, 23, 59), 990000, 'other_expense');
 
     for (var i = 0; i < 3; i++) {
-      _entry(id, huge, largest, 'salary', type: TransactionType.income);
+      _entry(id, huge, maxMinorUnits, 'salary', type: TransactionType.income);
     }
-    _entry(id, huge, largest, 'housing');
-    _entry(id, huge, largest, 'dining');
+    _entry(id, huge, maxMinorUnits, 'housing');
+    _entry(id, huge, maxMinorUnits, 'dining');
     _entry(id, huge, 1, 'groceries', notes: 'Smallest amount');
 
     _entry(id, noIncome, 1000, 'groceries', notes: 'First minute');

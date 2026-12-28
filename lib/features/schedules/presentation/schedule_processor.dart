@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/providers.dart';
@@ -80,14 +80,14 @@ class _ScheduleProcessorState extends ConsumerState<ScheduleProcessor>
       final repository = ref.read(scheduleRepositoryProvider);
       for (final profile in [...widget.profiles]) {
         try {
-          await repository.processDue(profile.id, DateTime.now());
+          await repository.postDueAutomatic(profile.id, DateTime.now());
         } on Object {
           failures.add(profile);
         }
         try {
           await ref
               .read(savingsRepositoryProvider)
-              .process(profile.id, DateTime.now());
+              .recalculateUnusedMoney(profile.id, DateTime.now());
         } on Object {
           savingsFailures.add(profile);
         }

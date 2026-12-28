@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
@@ -63,7 +63,7 @@ class TransactionFilterSheet extends ConsumerWidget {
     final scope = ref.watch(transactionScopeProvider(profileId));
     final notifier = ref.read(transactionScopeProvider(profileId).notifier);
     final count = ref.watch(
-      filteredCountProvider((profileId: profileId, filter: scope.ranged)),
+      filteredCountProvider((profileId: profileId, filter: scope.rangedFilter)),
     );
     final categories = ref.watch(categoriesProvider(profileId));
     final visibleCategories =
@@ -107,7 +107,8 @@ class TransactionFilterSheet extends ConsumerWidget {
                     ),
                   ),
                   TextButton(
-                    onPressed: scope.activeCount == 0 && !scope.showArchived
+                    onPressed:
+                        scope.activeFilterCount == 0 && !scope.showArchived
                         ? null
                         : notifier.reset,
                     child: const Text('Reset'),
@@ -255,7 +256,7 @@ class TransactionFilterSheet extends ConsumerWidget {
                   onPressed: () => ref.invalidate(
                     filteredCountProvider((
                       profileId: profileId,
-                      filter: scope.ranged,
+                      filter: scope.rangedFilter,
                     )),
                   ),
                   child: const Text('Retry count'),

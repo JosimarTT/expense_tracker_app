@@ -15,7 +15,7 @@ import 'package:expense_tracker_app/features/schedules/domain/transaction_schedu
 import 'package:expense_tracker_app/features/transactions/data/repositories/local_transaction_repository.dart';
 import 'package:expense_tracker_app/features/transactions/domain/entities/financial_transaction.dart';
 import 'package:expense_tracker_app/core/widgets/app_dropdown.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -342,7 +342,7 @@ void main() {
             ),
           );
         }
-        await schedules.resolve(
+        await schedules.postOrSkip(
           profileId: 'a',
           scheduleId: 'Finished meal',
           expectedIndex: 0,

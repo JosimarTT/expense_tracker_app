@@ -100,20 +100,22 @@ class TransactionPage {
 
 /// Exact totals; [BigInt] avoids overflowing 64-bit minor units.
 class TransactionTotals {
-  const TransactionTotals({
-    this.incomeMinor,
-    this.expenseMinor,
-    this.savingsMinor,
+  TransactionTotals({
+    BigInt? income,
+    BigInt? expense,
+    BigInt? savings,
     this.incomeCount = 0,
     this.expenseCount = 0,
     this.savingsCount = 0,
     this.firstOccurredAt,
     this.lastOccurredAt,
-  });
+  }) : income = income ?? BigInt.zero,
+       expense = expense ?? BigInt.zero,
+       savings = savings ?? BigInt.zero;
 
-  final BigInt? incomeMinor;
-  final BigInt? expenseMinor;
-  final BigInt? savingsMinor;
+  final BigInt income;
+  final BigInt expense;
+  final BigInt savings;
   final int incomeCount;
   final int expenseCount;
   final int savingsCount;
@@ -122,9 +124,6 @@ class TransactionTotals {
 
   int get count => incomeCount + expenseCount + savingsCount;
 
-  BigInt get income => incomeMinor ?? BigInt.zero;
-  BigInt get expense => expenseMinor ?? BigInt.zero;
-  BigInt get savings => savingsMinor ?? BigInt.zero;
   BigInt get remaining => income - expense - savings;
 }
 

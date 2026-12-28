@@ -1,9 +1,9 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/widgets/error_snack_bar.dart';
 import '../../../app/providers.dart';
 import '../../../app/theme/app_palette.dart';
-import '../../../core/errors/error_message.dart';
 import '../domain/settings_repository.dart';
 
 /// Settings rows for dark mode and the color palette. The choices apply to the
@@ -22,13 +22,7 @@ class AppearanceSettings extends ConsumerWidget {
     try {
       await change;
     } on Object catch (error) {
-      messenger.showSnackBar(
-        SnackBar(
-          content: Text(
-            'Could not change the appearance: ${errorMessage(error)}',
-          ),
-        ),
-      );
+      showErrorSnackBar(messenger, 'change the appearance', error);
     }
   }
 

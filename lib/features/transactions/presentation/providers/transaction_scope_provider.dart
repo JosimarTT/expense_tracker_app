@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart' show DateUtils;
+import 'package:material_ui/material_ui.dart' show DateUtils;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../app/providers.dart';
@@ -78,10 +78,11 @@ class TransactionScope {
   final bool showArchived;
 
   /// [filter] with the date range applied.
-  TransactionFilter get ranged => filter.withRange(dates.start, dates.end);
+  TransactionFilter get rangedFilter =>
+      filter.withRange(dates.start, dates.end);
 
   /// Choices made in the filter sheet. Search is cleared from its own field.
-  int get activeCount =>
+  int get activeFilterCount =>
       (filter.type == null ? 0 : 1) +
       filter.categoryIds.length +
       (sort == TransactionSort.newestFirst ? 0 : 1) +

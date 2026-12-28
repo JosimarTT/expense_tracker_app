@@ -3,7 +3,7 @@ import 'package:expense_tracker_app/core/widgets/app_dropdown.dart';
 import 'package:expense_tracker_app/features/profiles/domain/profile.dart';
 import 'package:expense_tracker_app/features/profiles/presentation/profile_avatar.dart';
 import 'package:expense_tracker_app/features/profiles/presentation/profile_selector.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

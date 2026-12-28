@@ -1,3 +1,4 @@
+import '../../../core/money/minor_units.dart';
 import '../../transactions/domain/entities/financial_transaction.dart';
 import 'entities/budget_rule.dart';
 
@@ -29,12 +30,6 @@ class BudgetSummary {
   final int expenseMinor;
   final int savingsMinor;
   final List<BucketProgress> buckets;
-  int get balanceMinor => incomeMinor - expenseMinor;
-  int get remainingMinor =>
-      (BigInt.from(incomeMinor) -
-              BigInt.from(expenseMinor) -
-              BigInt.from(savingsMinor))
-          .toInt();
 }
 
 class BudgetCalculator {
@@ -42,7 +37,7 @@ class BudgetCalculator {
 
   int _add(int left, int right) {
     final result = BigInt.from(left) + BigInt.from(right);
-    if (result > BigInt.parse('9223372036854775807')) {
+    if (result > maxMinorUnitsBig) {
       throw StateError(
         'Monthly totals exceed the supported 64-bit minor-unit range.',
       );
@@ -79,7 +74,7 @@ class BudgetCalculator {
       }
       final remaining =
           BigInt.from(income) - BigInt.from(expenses) - BigInt.from(savings);
-      if (remaining < BigInt.parse('-9223372036854775808')) {
+      if (remaining < -maxMinorUnitsBig - BigInt.one) {
         throw StateError(
           'Remaining amount exceeds the supported 64-bit minor-unit range.',
         );

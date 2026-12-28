@@ -101,8 +101,11 @@ void main() {
     addTearDown(container.dispose);
     final notifier = container.read(transactionScopeProvider('a').notifier);
     notifier.setDates(all);
-    expect(container.read(transactionScopeProvider('a')).activeCount, 1);
-    expect(container.read(transactionScopeProvider('a')).ranged.start, isNull);
+    expect(container.read(transactionScopeProvider('a')).activeFilterCount, 1);
+    expect(
+      container.read(transactionScopeProvider('a')).rangedFilter.start,
+      isNull,
+    );
     notifier.reset();
     expect(
       container.read(transactionScopeProvider('a')).dates.mode,
@@ -114,20 +117,20 @@ void main() {
     final container = ProviderContainer();
     addTearDown(container.dispose);
     final a = container.read(transactionScopeProvider('a').notifier);
-    expect(container.read(transactionScopeProvider('a')).activeCount, 0);
+    expect(container.read(transactionScopeProvider('a')).activeFilterCount, 0);
 
     a.setType(TransactionType.income);
     a.setCategories({'x', 'y'});
     a.setSort(TransactionSort.oldestFirst);
     a.setQuery('coffee');
     final scope = container.read(transactionScopeProvider('a'));
-    expect(scope.activeCount, 4);
+    expect(scope.activeFilterCount, 4);
     expect(scope.filter.query, 'coffee');
-    expect(container.read(transactionScopeProvider('b')).activeCount, 0);
+    expect(container.read(transactionScopeProvider('b')).activeFilterCount, 0);
 
     a.reset();
     final reset = container.read(transactionScopeProvider('a'));
-    expect(reset.activeCount, 0);
+    expect(reset.activeFilterCount, 0);
     expect(reset.filter.query, 'coffee');
     expect(reset.sort, TransactionSort.newestFirst);
   });

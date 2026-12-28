@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/providers.dart';
@@ -32,8 +32,7 @@ class _CategoryEditorDialogState extends ConsumerState<CategoryEditorDialog> {
   late TransactionType _type = widget.category?.type ?? TransactionType.expense;
   late String _budgetBucket = widget.category?.defaultBudgetBucket ?? 'needs';
   late String _icon = widget.category?.iconKey ?? 'category';
-  late int _color =
-      widget.category?.colorArgb ?? CategoryPresentationOptions.colors.first;
+  late int _color = widget.category?.colorArgb ?? CategoryOptions.colors.first;
   bool _saving = false;
   String? _error;
 
@@ -151,7 +150,7 @@ class _CategoryEditorDialogState extends ConsumerState<CategoryEditorDialog> {
         Wrap(
           spacing: 4,
           children: [
-            for (final key in CategoryPresentationOptions.iconKeys)
+            for (final key in CategoryOptions.iconKeys)
               IconButton(
                 key: ValueKey('category-icon-$key'),
                 tooltip: key.replaceAll('_', ' '),
@@ -176,7 +175,7 @@ class _CategoryEditorDialogState extends ConsumerState<CategoryEditorDialog> {
           spacing: 8,
           runSpacing: 8,
           children: [
-            for (final color in CategoryPresentationOptions.colors)
+            for (final color in CategoryOptions.colors)
               Semantics(
                 label: 'Color ${color.toRadixString(16)}',
                 selected: color == _color,

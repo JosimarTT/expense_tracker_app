@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart';
 
+import '../../../core/ids/require_id.dart';
 import '../../../core/database/app_database.dart';
 import '../../../core/money/currency.dart';
 import '../../transactions/domain/entities/financial_transaction.dart';
@@ -33,7 +34,7 @@ class LocalProfileRepository implements ProfileRepository, CategoryRepository {
 
   @override
   Stream<List<TransactionCategory>> watchCategories(String profileId) {
-    _requireId(profileId);
+    requireId(profileId);
     final query = _database.select(_database.categories)
       ..where((row) => row.profileId.equals(profileId))
       ..orderBy([(row) => OrderingTerm.asc(row.name)]);
@@ -200,19 +201,19 @@ class LocalProfileRepository implements ProfileRepository, CategoryRepository {
 
   @override
   Future<void> save(String profileId, TransactionCategory category) async {
-    _requireId(profileId);
+    requireId(profileId);
     _requireEditableCategory(category.id);
     if (category.id.trim().isEmpty || category.name.trim().isEmpty) {
       throw ArgumentError('Category name and identifier are required.');
     }
-    if (!CategoryPresentationOptions.iconKeys.contains(category.iconKey)) {
+    if (!CategoryOptions.iconKeys.contains(category.iconKey)) {
       throw ArgumentError.value(
         category.iconKey,
         'iconKey',
         'Choose a predefined icon.',
       );
     }
-    if (!CategoryPresentationOptions.colors.contains(category.colorArgb)) {
+    if (!CategoryOptions.colors.contains(category.colorArgb)) {
       throw ArgumentError.value(
         category.colorArgb,
         'colorArgb',
@@ -231,12 +232,7 @@ class LocalProfileRepository implements ProfileRepository, CategoryRepository {
     }
 
     await _database.transaction(() async {
-      final profile =
-          await (_database.select(_database.profiles)..where(
-                (row) =>
-                    row.profileId.equals(profileId) & row.deletedAt.isNull(),
-              ))
-              .getSingleOrNull();
+      final profile = await _database.findActiveProfile(profileId);
       if (profile == null) {
         throw StateError('The selected profile is no longer active.');
       }
@@ -300,8 +296,8 @@ class LocalProfileRepository implements ProfileRepository, CategoryRepository {
     required String profileId,
     required String categoryId,
   }) async {
-    _requireId(profileId);
-    _requireId(categoryId);
+    requireId(profileId);
+    requireId(categoryId);
     if (categoryId == TransactionCategory.unusedMoneyId) return false;
     final references = await _database
         .customSelect(
@@ -328,8 +324,8 @@ class LocalProfileRepository implements ProfileRepository, CategoryRepository {
     required String categoryId,
     required bool archived,
   }) async {
-    _requireId(profileId);
-    _requireId(categoryId);
+    requireId(profileId);
+    requireId(categoryId);
     _requireEditableCategory(categoryId);
     await _database.transaction(() async {
       final category =
@@ -363,8 +359,8 @@ class LocalProfileRepository implements ProfileRepository, CategoryRepository {
     required String profileId,
     required String categoryId,
   }) async {
-    _requireId(profileId);
-    _requireId(categoryId);
+    requireId(profileId);
+    requireId(categoryId);
     _requireEditableCategory(categoryId);
     await _database.transaction(() async {
       final category =
@@ -420,7 +416,7 @@ class LocalProfileRepository implements ProfileRepository, CategoryRepository {
 
   @override
   Future<void> deletePermanently(String profileId) {
-    _requireId(profileId);
+    requireId(profileId);
     return _database.transaction(() async {
       final exists = await (_database.select(
         _database.profiles,
@@ -453,12 +449,6 @@ class LocalProfileRepository implements ProfileRepository, CategoryRepository {
         throw StateError('The profile was not deleted.');
       }
     });
-  }
-
-  void _requireId(String id) {
-    if (id.trim().isEmpty) {
-      throw ArgumentError.value(id, 'id', 'Must not be empty.');
-    }
   }
 
   void _requireEditableCategory(String id) {

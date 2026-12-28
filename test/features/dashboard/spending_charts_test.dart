@@ -4,7 +4,7 @@ import 'package:expense_tracker_app/features/dashboard/presentation/spending_cha
 import 'package:expense_tracker_app/features/profiles/domain/profile.dart';
 import 'package:expense_tracker_app/features/transactions/domain/entities/financial_transaction.dart';
 import 'package:fl_chart/fl_chart.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -76,7 +76,7 @@ void main() {
                             defaultBudgetBucket: null,
                           ),
                       ],
-                      money: (amount) =>
+                      formatAmount: (amount) =>
                           '\$${(amount.toInt() / 100).toStringAsFixed(2)}',
                     ),
                   ),
@@ -192,7 +192,7 @@ void main() {
                   onShowAll: () => opened = true,
                   analytics: analytics,
                   categories: const [],
-                  money: (amount) => '\$$amount',
+                  formatAmount: (amount) => '\$$amount',
                 ),
               ),
             ),
@@ -285,7 +285,7 @@ void main() {
                 ],
               ),
               categories: const [],
-              money: (amount) => '\$$amount',
+              formatAmount: (amount) => '\$$amount',
             ),
           ),
         ),

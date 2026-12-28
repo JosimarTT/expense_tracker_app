@@ -1,6 +1,7 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/widgets/device_locale.dart';
 import '../../../app/providers.dart';
 import '../../../core/errors/error_message.dart';
 import '../../../core/money/amount_input_formatter.dart';
@@ -32,9 +33,7 @@ class TransactionDialog extends ConsumerStatefulWidget {
 
 class _TransactionDialogState extends ConsumerState<TransactionDialog> {
   late final _notes = TextEditingController(text: widget.existing?.notes);
-  late final _decimalSeparator = inputDecimalSeparator(
-    View.of(context).platformDispatcher.locale.toString(),
-  );
+  late final _decimalSeparator = inputDecimalSeparator(deviceLocale(context));
   late final _amount = TextEditingController(
     text: widget.existing == null
         ? ''
@@ -64,7 +63,7 @@ class _TransactionDialogState extends ConsumerState<TransactionDialog> {
           category.id == widget.existing?.categoryId)
         category,
   ];
-  late String _category =
+  late String _categoryId =
       widget.existing?.categoryId ??
       _selectableCategories.firstWhere((category) => category.type == _type).id;
   late DateTime _date = widget.existing?.occurredAt.toLocal() ?? DateTime.now();
@@ -93,7 +92,7 @@ class _TransactionDialogState extends ConsumerState<TransactionDialog> {
           widget.profile.currencyScale,
         ),
         type: _type,
-        categoryId: _category,
+        categoryId: _categoryId,
         occurredAt: _date,
       );
       await ref.read(transactionRepositoryProvider).save(value);
@@ -172,7 +171,7 @@ class _TransactionDialogState extends ConsumerState<TransactionDialog> {
               : (value) => setState(() {
                   if (value == _type) return;
                   _type = value!;
-                  _category = _selectableCategories
+                  _categoryId = _selectableCategories
                       .firstWhere(
                         (category) =>
                             category.type == _type && !category.isArchived,
@@ -182,7 +181,7 @@ class _TransactionDialogState extends ConsumerState<TransactionDialog> {
         ),
         AppDropdown<String>(
           key: ValueKey(_type),
-          value: _category,
+          value: _categoryId,
           decoration: const InputDecoration(labelText: 'Category'),
           options: [
             for (final category in _selectableCategories.where(
@@ -200,7 +199,7 @@ class _TransactionDialogState extends ConsumerState<TransactionDialog> {
           ],
           onChanged: _saving
               ? null
-              : (value) => setState(() => _category = value!),
+              : (value) => setState(() => _categoryId = value!),
         ),
         DateField(
           label: 'Date',

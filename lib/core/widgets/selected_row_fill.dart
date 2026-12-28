@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Fill of the selected row in a picker or dropdown menu, over [rowColor].
 Color selectedRowFill(ColorScheme colors, Color rowColor) =>

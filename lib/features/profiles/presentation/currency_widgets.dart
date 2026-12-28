@@ -1,12 +1,13 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 
+import '../../../core/widgets/device_locale.dart';
 import '../../../app/theme/app_colors.dart';
 import '../../../core/money/currency.dart';
 
 String _currencySymbol(BuildContext context, String code) =>
     NumberFormat.simpleCurrency(
-      locale: View.of(context).platformDispatcher.locale.toString(),
+      locale: deviceLocale(context),
       name: code,
     ).currencySymbol;
 

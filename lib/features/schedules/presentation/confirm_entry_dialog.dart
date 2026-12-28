@@ -1,7 +1,8 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../../../core/widgets/device_locale.dart';
 import '../../../app/providers.dart';
 import '../../../core/errors/error_message.dart';
 import '../../../core/money/amount_input_formatter.dart';
@@ -27,9 +28,7 @@ class ConfirmEntryDialog extends ConsumerStatefulWidget {
 }
 
 class _ConfirmEntryDialogState extends ConsumerState<ConfirmEntryDialog> {
-  late final _decimalSeparator = inputDecimalSeparator(
-    View.of(context).platformDispatcher.locale.toString(),
-  );
+  late final _decimalSeparator = inputDecimalSeparator(deviceLocale(context));
   late final _amount = TextEditingController(
     text: formatScaledDecimal(
       widget.schedule.amountMinor,
@@ -48,7 +47,7 @@ class _ConfirmEntryDialogState extends ConsumerState<ConfirmEntryDialog> {
     super.dispose();
   }
 
-  Future<void> _resolve({required bool skip}) async {
+  Future<void> _postOrSkip({required bool skip}) async {
     setState(() {
       _posting = !skip;
       _skipping = skip;
@@ -57,7 +56,7 @@ class _ConfirmEntryDialogState extends ConsumerState<ConfirmEntryDialog> {
     try {
       await ref
           .read(scheduleRepositoryProvider)
-          .resolve(
+          .postOrSkip(
             profileId: widget.profile.id,
             scheduleId: widget.schedule.id,
             expectedIndex: widget.schedule.nextIndex,
@@ -124,11 +123,11 @@ class _ConfirmEntryDialogState extends ConsumerState<ConfirmEntryDialog> {
         child: const Text('Cancel'),
       ),
       TextButton(
-        onPressed: _busy ? null : () => _resolve(skip: true),
+        onPressed: _busy ? null : () => _postOrSkip(skip: true),
         child: const Text('Skip entry'),
       ),
       FilledButton(
-        onPressed: _busy ? null : () => _resolve(skip: false),
+        onPressed: _busy ? null : () => _postOrSkip(skip: false),
         child: Text(_posting ? 'Posting...' : 'Post entry'),
       ),
     ],

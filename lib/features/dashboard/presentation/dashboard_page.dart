@@ -1,44 +1,36 @@
-import 'package:flutter/material.dart';
-import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 
 import '../../../app/providers.dart';
-import '../../../app/theme/app_colors.dart';
-import '../../../core/widgets/card_header.dart';
-import '../../../core/errors/error_message.dart';
-import '../../../core/money/money_format.dart';
+import '../../../core/money/minor_units.dart';
 import '../../../core/widgets/adaptive_form.dart';
 import '../../../core/widgets/confirm_delete.dart';
+import '../../../core/widgets/error_snack_bar.dart';
 import '../../../core/widgets/message_card.dart';
 import '../../budgets/domain/budget_calculator.dart';
 import '../../budgets/domain/entities/budget_rule.dart';
 import '../../budgets/presentation/budget_dialog.dart';
-import '../../profiles/domain/category_options.dart';
 import '../../profiles/domain/profile.dart';
-import '../../profiles/presentation/category_avatar.dart';
-import '../../profiles/presentation/category_manager_page.dart';
-import '../../profiles/presentation/delete_profile_dialog.dart';
 import '../../profiles/presentation/profile_dialog.dart';
-import '../../profiles/presentation/profile_selector.dart';
+import '../../profiles/presentation/profile_money.dart';
 import '../../profiles/presentation/welcome_view.dart';
-import '../../settings/presentation/appearance_settings.dart';
-import '../../schedules/presentation/due_entries_card.dart';
 import '../../schedules/presentation/schedule_processor.dart';
-import '../../schedules/presentation/schedules_page.dart';
 import '../../transactions/domain/entities/financial_transaction.dart';
 import '../../transactions/domain/transaction_filter.dart';
-import '../../transactions/presentation/providers/transaction_scope_provider.dart';
-import 'transaction_filter_sheet.dart';
-import 'stats_analytics_panel.dart';
-import 'type_filter_pills.dart';
 import '../../transactions/presentation/providers/transaction_providers.dart';
+import '../../transactions/presentation/providers/transaction_scope_provider.dart';
 import '../../transactions/presentation/transaction_dialog.dart';
 import '../domain/spending_analytics.dart';
-import 'dashboard_widgets.dart';
-import 'swipe_to_delete.dart';
-import 'home_transaction_date.dart';
-import 'spending_charts.dart';
+import 'dashboard_bottom_bar.dart';
+import 'dashboard_empty_state.dart';
+import 'dashboard_header.dart';
+import 'home_tab.dart';
+import 'monthly_budget_card.dart';
+import 'profile_tab.dart';
+import 'stats_analytics_panel.dart';
+import 'transaction_filter_sheet.dart';
+import 'transactions_tab.dart';
 
 class DashboardPage extends ConsumerStatefulWidget {
   const DashboardPage({super.key});
@@ -48,7 +40,7 @@ class DashboardPage extends ConsumerStatefulWidget {
 }
 
 class _DashboardPageState extends ConsumerState<DashboardPage> {
-  String? _selectedId;
+  String? _selectedProfileId;
   bool _creatingProfile = false;
 
   Future<void> _createProfile() async {
@@ -56,7 +48,7 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
     setState(() => _creatingProfile = true);
     try {
       final id = await showProfileDialog(context);
-      if (id != null && mounted) setState(() => _selectedId = id);
+      if (id != null && mounted) setState(() => _selectedProfileId = id);
     } finally {
       if (mounted) setState(() => _creatingProfile = false);
     }
@@ -71,14 +63,16 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
         error: (error, stack) => _LoadError(
           message:
               'Could not load local profiles. Your data has not been reset.',
-          retry: () => ref.invalidate(profilesProvider),
+          onRetry: () => ref.invalidate(profilesProvider),
         ),
         data: (items) {
           if (items.isEmpty) {
             return WelcomeView(onCreateProfile: _createProfile);
           }
           final selected =
-              items.where((profile) => profile.id == _selectedId).firstOrNull ??
+              items
+                  .where((profile) => profile.id == _selectedProfileId)
+                  .firstOrNull ??
               items.first;
           return ScheduleProcessor(
             profiles: items,
@@ -86,7 +80,7 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
               key: ValueKey(selected.id),
               profile: selected,
               profiles: items,
-              onSelected: (id) => setState(() => _selectedId = id),
+              onSelected: (id) => setState(() => _selectedProfileId = id),
               onCreateProfile: _creatingProfile ? null : _createProfile,
             ),
           );
@@ -114,10 +108,10 @@ class _ProfileDashboard extends ConsumerStatefulWidget {
 }
 
 class _ProfileDashboardState extends ConsumerState<_ProfileDashboard> {
-  DateTime _month = DateTime(DateTime.now().year, DateTime.now().month);
-  final _deleting = <String>{};
-  bool _savingAutomatic = false;
-  int _tab = 0;
+  /// Home's month, also used by Stats outside the month view.
+  DateTime _homeMonth = DateTime(DateTime.now().year, DateTime.now().month);
+  final _deletingIds = <String>{};
+  DashboardTab _tab = DashboardTab.home;
   bool _searching = false;
   // Shown while the next month's window loads, so month navigation never
   // flashes a spinner.
@@ -144,308 +138,50 @@ class _ProfileDashboardState extends ConsumerState<_ProfileDashboard> {
   TransactionScopeNotifier get _scopeNotifier =>
       ref.read(transactionScopeProvider(widget.profile.id).notifier);
 
-  Future<void> _showFilterSheet() =>
-      showTransactionFilterSheet(context, profileId: widget.profile.id);
-
   @override
   void dispose() {
     _search.dispose();
     super.dispose();
   }
 
-  String _analyticsMoney(BigInt amount) =>
-      amount.abs() > BigInt.from(9223372036854775807)
+  String _formatAmount(int minor) =>
+      formatProfileMoney(context, widget.profile, minor);
+
+  String _formatTotal(BigInt amount) => amount.abs() > maxMinorUnitsBig
       ? 'Total exceeds supported range'
-      : _money(amount.toInt());
+      : _formatAmount(amount.toInt());
 
-  String _dayLabel(DateTime date) {
-    final local = date.toLocal();
-    final today = DateUtils.dateOnly(DateTime.now());
-    if (DateUtils.isSameDay(local, today)) return 'Today';
-    if (DateUtils.isSameDay(
-      local,
-      DateTime(today.year, today.month, today.day - 1),
-    )) {
-      return 'Yesterday';
-    }
-    return DateFormat.yMMMd().format(local);
+  void _showMonth(DateTime month) =>
+      _scopeNotifier.setDates(DateScope.month(month));
+
+  /// Opens [tab] on Home's month.
+  void _openFromHome(DashboardTab tab) {
+    _showMonth(_homeMonth);
+    setState(() => _tab = tab);
   }
 
-  Widget _header() {
-    final scope = ref.watch(transactionScopeProvider(widget.profile.id));
-    final dates = scope.dates;
-    final detailed = _tab == 1 || _tab == 2;
-    final month = detailed && dates.mode == DateRangeMode.month
-        ? dates.month!
-        : _month;
-    void shift(int delta) {
-      final next = DateTime(month.year, month.month + delta);
-      if (detailed) {
-        _scopeNotifier.setDates(DateScope.month(next));
-      } else {
-        setState(() => _month = next);
-      }
-    }
-
-    final theme = Theme.of(context);
-    // Matches the profile selector beside it.
-    final inputBorder = theme.inputDecorationTheme.enabledBorder;
-    final monthPicker = detailed && dates.mode != DateRangeMode.month
-        ? Material(
-            color: theme.colorScheme.surface,
-            shape: inputBorder,
-            child: Row(
-              children: [
-                const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 16),
-                  child: Icon(Icons.date_range),
-                ),
-                Expanded(
-                  child: Text(
-                    dateScopeLabel(dates),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.labelLarge,
-                  ),
-                ),
-                IconButton(
-                  tooltip: 'Back to monthly view',
-                  icon: const Icon(Icons.close),
-                  onPressed: () =>
-                      _scopeNotifier.setDates(DateScope.month(DateTime.now())),
-                ),
-              ],
-            ),
-          )
-        : Material(
-            color: theme.colorScheme.surface,
-            shape: inputBorder,
-            child: Row(
-              mainAxisSize: detailed ? MainAxisSize.max : MainAxisSize.min,
-              children: [
-                IconButton(
-                  tooltip: 'Previous month',
-                  icon: const Icon(Icons.chevron_left),
-                  onPressed: () => shift(-1),
-                ),
-                Flexible(
-                  fit: detailed ? FlexFit.tight : FlexFit.loose,
-                  child: Text(
-                    DateFormat.yMMM().format(month),
-                    textAlign: TextAlign.center,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.labelLarge,
-                  ),
-                ),
-                IconButton(
-                  tooltip: 'Next month',
-                  icon: const Icon(Icons.chevron_right),
-                  onPressed: () => shift(1),
-                ),
-              ],
-            ),
-          );
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(0, 12, 0, 16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          if (detailed && _searching) ...[
-            TextField(
-              controller: _search,
-              autofocus: true,
-              onChanged: (value) {
-                _scopeNotifier.setQuery(value);
-                setState(() {});
-              },
-              decoration: InputDecoration(
-                hintText: 'Category, notes or amount',
-                prefixIcon: IconButton(
-                  tooltip: 'Close search',
-                  icon: const Icon(Icons.arrow_back),
-                  onPressed: () => setState(() {
-                    _searching = false;
-                    _search.clear();
-                    _scopeNotifier.setQuery('');
-                  }),
-                ),
-                suffixIcon: _search.text.isEmpty
-                    ? null
-                    : IconButton(
-                        tooltip: 'Clear search',
-                        icon: const Icon(Icons.clear),
-                        onPressed: () => setState(() {
-                          _search.clear();
-                          _scopeNotifier.setQuery('');
-                        }),
-                      ),
-              ),
-            ),
-            const SizedBox(height: 12),
-          ] else if (_tab != 0) ...[
-            Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(switch (_tab) {
-                        1 => 'Transactions',
-                        2 => 'Stats',
-                        _ => 'Profile & settings',
-                      }, style: Theme.of(context).textTheme.headlineMedium),
-                    ],
-                  ),
-                ),
-                if (detailed) ...[
-                  IconButton(
-                    tooltip: _tab == 2
-                        ? 'Search statistics'
-                        : 'Search transactions',
-                    icon: const Icon(Icons.search),
-                    onPressed: () => setState(() => _searching = true),
-                  ),
-                  Badge.count(
-                    count: ref
-                        .watch(transactionScopeProvider(widget.profile.id))
-                        .activeCount,
-                    isLabelVisible:
-                        ref
-                            .watch(transactionScopeProvider(widget.profile.id))
-                            .activeCount >
-                        0,
-                    alignment: const AlignmentDirectional(28, 8),
-                    child: IconButton(
-                      tooltip: _tab == 2
-                          ? 'Filter statistics'
-                          : 'Filter and sort transactions',
-                      icon: const Icon(Icons.tune),
-                      onPressed: _showFilterSheet,
-                    ),
-                  ),
-                ],
-              ],
-            ),
-            const SizedBox(height: 12),
-          ],
-          LayoutBuilder(
-            builder: (context, constraints) {
-              if (detailed) return monthPicker;
-              final profilePicker = ProfileSelector(
-                compact: true,
-                profiles: widget.profiles,
-                selected: widget.profile,
-                onSelected: widget.onSelected,
-              );
-              if (_tab == 3) return profilePicker;
-              if (constraints.maxWidth < 350 ||
-                  MediaQuery.textScalerOf(context).scale(16) > 22) {
-                return Column(
-                  children: [
-                    profilePicker,
-                    const SizedBox(height: 8),
-                    monthPicker,
-                  ],
-                );
-              }
-              return Row(
-                children: [
-                  Expanded(child: profilePicker),
-                  const SizedBox(width: 8),
-                  monthPicker,
-                ],
-              );
-            },
-          ),
-        ],
-      ),
-    );
-  }
-
-  Future<void> _setAutomaticSavings(bool value) async {
-    setState(() => _savingAutomatic = true);
-    try {
-      await ref
-          .read(savingsRepositoryProvider)
-          .setAutomatic(widget.profile.id, value, DateTime.now());
-    } on Object catch (error) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              'Could not update automatic savings: ${errorMessage(error)}',
-            ),
-          ),
-        );
-      }
-    } finally {
-      if (mounted) setState(() => _savingAutomatic = false);
-    }
-  }
-
-  String _money(int minor) => formatMoney(
-    minor,
-    widget.profile.currencyCode,
-    widget.profile.currencyScale,
-    locale: View.of(context).platformDispatcher.locale.toString(),
-  );
-
-  Future<void> _deleteProfile() async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      barrierDismissible: false,
-      builder: (_) => DeleteProfileDialog(profileName: widget.profile.name),
-    );
-    if (confirmed != true || !mounted) return;
-    try {
-      await ref
-          .read(profileRepositoryProvider)
-          .deletePermanently(widget.profile.id);
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              'Profile "${widget.profile.name}" was permanently deleted.',
-            ),
-          ),
-        );
-      }
-    } on Object catch (error) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Could not delete profile: ${errorMessage(error)}'),
-          ),
-        );
-      }
-    }
-  }
-
-  Future<void> _delete(FinancialTransaction transaction) async {
+  Future<void> _deleteTransaction(FinancialTransaction transaction) async {
     final confirmed = await confirmDelete(
       context,
       title: 'Delete transaction?',
       message: 'The entry will be removed from your totals.',
     );
     if (!confirmed || !mounted) return;
-    setState(() => _deleting.add(transaction.id));
+    setState(() => _deletingIds.add(transaction.id));
     try {
       await ref
           .read(transactionRepositoryProvider)
           .delete(profileId: widget.profile.id, transactionId: transaction.id);
     } on Object catch (error) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              'Could not delete transaction: ${errorMessage(error)}',
-            ),
-          ),
+        showErrorSnackBar(
+          ScaffoldMessenger.of(context),
+          'delete transaction',
+          error,
         );
       }
     } finally {
-      if (mounted) setState(() => _deleting.remove(transaction.id));
+      if (mounted) setState(() => _deletingIds.remove(transaction.id));
     }
   }
 
@@ -464,10 +200,10 @@ class _ProfileDashboardState extends ConsumerState<_ProfileDashboard> {
           .delete(profileId: budget.profileId, budgetId: budget.id);
     } on Object catch (error) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Could not delete budget: ${errorMessage(error)}'),
-          ),
+        showErrorSnackBar(
+          ScaffoldMessenger.of(context),
+          'delete budget',
+          error,
         );
       }
     }
@@ -477,9 +213,10 @@ class _ProfileDashboardState extends ConsumerState<_ProfileDashboard> {
   Widget build(BuildContext context) {
     final id = widget.profile.id;
     final scope = ref.watch(transactionScopeProvider(id));
-    final budgetMonth = _tab == 2 && scope.dates.mode == DateRangeMode.month
+    final budgetMonth =
+        _tab == DashboardTab.stats && scope.dates.mode == DateRangeMode.month
         ? scope.dates.month!
-        : _month;
+        : _homeMonth;
     final categories = ref.watch(categoriesProvider(id));
     final window = (profileId: id, month: budgetMonth);
     final transactions = ref.watch(monthWindowTransactionsProvider(window));
@@ -487,7 +224,7 @@ class _ProfileDashboardState extends ConsumerState<_ProfileDashboard> {
     if (categories.hasError || transactions.hasError || budgets.hasError) {
       return _LoadError(
         message: 'Could not load this profile. Try again.',
-        retry: () {
+        onRetry: () {
           ref.invalidate(categoriesProvider(id));
           ref.invalidate(monthWindowTransactionsProvider(window));
           ref.invalidate(budgetsProvider(id));
@@ -501,7 +238,7 @@ class _ProfileDashboardState extends ConsumerState<_ProfileDashboard> {
     }
     final start = budgetMonth.toUtc();
     final end = DateTime(budgetMonth.year, budgetMonth.month + 1).toUtc();
-    final monthly =
+    final monthTransactions =
         loaded
             .where(
               (row) =>
@@ -549,17 +286,13 @@ class _ProfileDashboardState extends ConsumerState<_ProfileDashboard> {
           for (final category in categories.requireValue)
             category.id: ?category.defaultBudgetBucket,
         },
-        transactions: monthly,
+        transactions: monthTransactions,
       );
     } on StateError {
       // Keep entries editable even when an aggregate cannot be represented.
       summary = null;
     }
     final canEditBudget = rule == null || rule.hasStandardBuckets;
-    final names = {
-      for (final category in categories.requireValue)
-        category.id: category.name,
-    };
     final canAdd = categories.requireValue.any(
       (category) => !category.isArchived && !category.isSystem,
     );
@@ -581,285 +314,151 @@ class _ProfileDashboardState extends ConsumerState<_ProfileDashboard> {
     );
     final analytics = SpendingAnalytics(
       profileId: id,
-      month: _month,
+      month: _homeMonth,
       transactions: loaded,
     );
-    var visible = monthly.take(3).toList();
-    var hasMore = false;
-    var listLoading = false;
-    if (_tab == 1) {
-      final ranged = scope.ranged;
-      if (_pagedFilter != ranged || _pagedSort != scope.sort) {
-        _pagedFilter = ranged;
+    final isMonthScope = scope.dates.mode == DateRangeMode.month;
+    const totalsExceeded = MessageCard(
+      'Monthly totals exceed the supported range. Edit or delete an entry to calculate totals.',
+    );
+
+    List<Widget> transactionItems() {
+      final rangedFilter = scope.rangedFilter;
+      if (_pagedFilter != rangedFilter || _pagedSort != scope.sort) {
+        _pagedFilter = rangedFilter;
         _pagedSort = scope.sort;
         _limit = _pageSize;
       }
       final result = ref.watch(
         filteredTransactionsProvider((
           profileId: id,
-          filter: ranged,
+          filter: rangedFilter,
           sort: scope.sort,
           limit: _limit,
         )),
       );
       if (result.hasValue) _lastFiltered = result.requireValue;
-      listLoading = _lastFiltered == null;
-      visible = _lastFiltered?.items ?? const [];
-      hasMore = _lastFiltered?.hasMore ?? false;
+      final filtered = _lastFiltered;
+      final visible = filtered?.items ?? const <FinancialTransaction>[];
+      Widget? emptyState;
+      if (filtered != null && visible.isEmpty) {
+        final monthIsEmpty =
+            isMonthScope &&
+            ref
+                    .watch(
+                      filteredCountProvider((
+                        profileId: id,
+                        filter: TransactionFilter().withRange(
+                          scope.dates.start,
+                          scope.dates.end,
+                        ),
+                      )),
+                    )
+                    .value ==
+                0;
+        emptyState = monthIsEmpty
+            ? DashboardEmptyState(
+                month: scope.dates.month!,
+                onAdd: canAdd ? addTransaction : null,
+              )
+            : const MessageCard(
+                'No transactions match your filters.',
+                icon: Icons.search_off_rounded,
+              );
+      }
+      return transactionsTabItems(
+        context,
+        profile: widget.profile,
+        categories: categories.requireValue,
+        transactions: visible,
+        selectedType: scope.filter.type,
+        onTypeSelected: _scopeNotifier.setType,
+        showSwipeHint: !_swipeHintDismissed,
+        onDismissSwipeHint: () => setState(() => _swipeHintDismissed = true),
+        deletingIds: _deletingIds,
+        onDelete: _deleteTransaction,
+        emptyState: emptyState,
+        onLoadMore: filtered?.hasMore ?? false
+            ? () => setState(() => _limit += _pageSize)
+            : null,
+      );
     }
-    final content = <Widget>[
-      if ((_tab == 0 ||
-              (_tab == 2 && scope.dates.mode == DateRangeMode.month)) &&
-          summary == null) ...[
-        const MessageCard(
-          'Monthly totals exceed the supported range. Edit or delete an entry to calculate totals.',
-        ),
-        // Home adds its own gap after the summary.
-        if (_tab == 2) const SizedBox(height: 16),
-      ],
-      if (_tab == 0) ...[
-        if (summary != null)
-          DashboardSummaryCard(summary: summary, money: _money),
-        const SizedBox(height: 16),
-        DueEntriesCard(profile: widget.profile),
-        SpendingOverview(
-          compact: true,
-          onShowAll: () {
-            _scopeNotifier.setDates(DateScope.month(_month));
-            setState(() => _tab = 2);
-          },
-          analytics: analytics,
+
+    final content = switch (_tab) {
+      DashboardTab.home => [
+        if (summary == null) totalsExceeded,
+        HomeTab(
+          profile: widget.profile,
           categories: categories.requireValue,
-          money: _analyticsMoney,
-        ),
-        const SizedBox(height: 16),
-      ],
-      if (_tab == 3) ...[
-        Card(
-          margin: EdgeInsets.zero,
-          child: Column(
-            children: [
-              ListTile(
-                key: const Key('create-profile'),
-                contentPadding: const EdgeInsets.symmetric(horizontal: 16),
-                leading: const Icon(Icons.person_add_alt_1),
-                title: const Text('Create profile'),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: widget.onCreateProfile,
-              ),
-              const Divider(height: 1),
-              ListTile(
-                key: const Key('manage-categories'),
-                contentPadding: const EdgeInsets.symmetric(horizontal: 16),
-                leading: const Icon(Icons.category_outlined),
-                title: const Text('Manage categories'),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => Navigator.push<void>(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => CategoryManagerPage(profileId: id),
-                  ),
-                ),
-              ),
-              const Divider(height: 1),
-              ListTile(
-                contentPadding: const EdgeInsets.symmetric(horizontal: 16),
-                leading: const Icon(Icons.event_repeat),
-                title: const Text('Scheduled transactions'),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => Navigator.push<void>(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => SchedulesPage(profile: widget.profile),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 16),
-        Card(
-          margin: EdgeInsets.zero,
-          child: Column(
-            children: [
-              SwitchListTile(
-                contentPadding: const EdgeInsets.symmetric(horizontal: 16),
-                key: const Key('automatic-unused-savings'),
-                secondary: const Icon(Icons.savings_outlined),
-                title: const Text('Automatically save unused money'),
-                subtitle: const Text(
-                  'Starting this month, record any money left over as savings when you next open the app after month-end. '
-                  'No money is moved between accounts.',
-                ),
-                value: widget.profile.autoSavings,
-                onChanged: _savingAutomatic ? null : _setAutomaticSavings,
-              ),
-              const Divider(height: 1),
-              const AppearanceSettings(),
-            ],
-          ),
-        ),
-        const SizedBox(height: 16),
-        OutlinedButton.icon(
-          key: const Key('delete-profile'),
-          onPressed: _deleteProfile,
-          icon: const Icon(Icons.delete_forever_outlined),
-          label: const Text('Delete profile'),
-          style: OutlinedButton.styleFrom(
-            foregroundColor: Theme.of(context).colorScheme.error,
-            side: BorderSide(color: Theme.of(context).colorScheme.error),
-          ),
+          month: _homeMonth,
+          transactions: monthTransactions,
+          summary: summary,
+          analytics: analytics,
+          formatTotal: _formatTotal,
+          onAdd: canAdd ? addTransaction : null,
+          onShowStats: () => _openFromHome(DashboardTab.stats),
+          onShowTransactions: () => _openFromHome(DashboardTab.transactions),
         ),
       ],
-      if (_tab == 2) ...[
+      DashboardTab.transactions => transactionItems(),
+      DashboardTab.stats => [
+        if (isMonthScope && summary == null) ...[
+          totalsExceeded,
+          const SizedBox(height: 16),
+        ],
         StatsAnalyticsPanel(
           key: ValueKey(id),
           profile: widget.profile,
           categories: categories.requireValue,
-          money: _analyticsMoney,
+          formatAmount: _formatTotal,
         ),
-        if (scope.dates.mode == DateRangeMode.month)
+        if (isMonthScope)
           MonthlyBudgetCard(
             rule: rule,
             summary: summary,
-            money: _money,
+            formatAmount: _formatAmount,
             onEdit: canEditBudget ? editBudget : null,
             onDelete: rule == null ? null : () => _deleteBudget(rule),
           ),
       ],
-      if (_tab == 0)
-        Card(
-          key: const Key('recent-transactions'),
-          margin: EdgeInsets.zero,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                CardHeader(
-                  title: 'Recent transactions',
-                  action: monthly.isEmpty
-                      ? null
-                      : TextButton(
-                          onPressed: () {
-                            _scopeNotifier.setDates(DateScope.month(_month));
-                            setState(() => _tab = 1);
-                          },
-                          child: const Text('View all'),
-                        ),
-                ),
-                const SizedBox(height: 4),
-                if (monthly.isEmpty)
-                  DashboardEmptyState(
-                    month: _month,
-                    onAdd: canAdd ? addTransaction : null,
-                  ),
-                for (var index = 0; index < visible.length; index++) ...[
-                  if (index > 0) const SizedBox(height: 8),
-                  _transactionCard(
-                    visible[index],
-                    categories.requireValue,
-                    names,
-                  ),
-                ],
-              ],
-            ),
-          ),
+      DashboardTab.profile => [
+        ProfileTab(
+          profile: widget.profile,
+          onCreateProfile: widget.onCreateProfile,
         ),
-      if (_tab == 1) ...[
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            for (final type in [null, ...TransactionType.values])
-              TransactionTypePill(
-                type: type,
-                selected: scope.filter.type == type,
-                onSelected: () => _scopeNotifier.setType(type),
-              ),
-          ],
-        ),
-        const SizedBox(height: 16),
-        if (!_swipeHintDismissed && visible.any(_isDeletable)) ...[
-          Card(
-            key: const Key('swipe-hint'),
-            margin: EdgeInsets.zero,
-            color: Theme.of(context).colorScheme.primaryContainer,
-            child: ListTile(
-              // The close button's own padding completes the 16px inset.
-              contentPadding: const EdgeInsets.only(left: 16, right: 4),
-              leading: Icon(
-                Icons.swipe_left_rounded,
-                color: Theme.of(context).colorScheme.onPrimaryContainer,
-              ),
-              title: Text(
-                'Swipe left to delete. Tap to edit.',
-                style: TextStyle(
-                  color: Theme.of(context).colorScheme.onPrimaryContainer,
-                ),
-              ),
-              trailing: IconButton(
-                tooltip: 'Dismiss hint',
-                icon: Icon(
-                  Icons.close,
-                  color: Theme.of(context).colorScheme.onPrimaryContainer,
-                ),
-                onPressed: () => setState(() => _swipeHintDismissed = true),
-              ),
-            ),
-          ),
-          const SizedBox(height: 16),
-        ],
-        if (!listLoading && visible.isEmpty)
-          if (scope.dates.mode == DateRangeMode.month &&
-              ref
-                      .watch(
-                        filteredCountProvider((
-                          profileId: id,
-                          filter: TransactionFilter().withRange(
-                            scope.dates.start,
-                            scope.dates.end,
-                          ),
-                        )),
-                      )
-                      .value ==
-                  0)
-            DashboardEmptyState(
-              month: scope.dates.month!,
-              onAdd: canAdd ? addTransaction : null,
-            )
-          else
-            const MessageCard(
-              'No transactions match your filters.',
-              icon: Icons.search_off_rounded,
-            ),
-        for (var index = 0; index < visible.length; index++) ...[
-          if (_tab == 1 &&
-              (index == 0 ||
-                  !DateUtils.isSameDay(
-                    visible[index - 1].occurredAt.toLocal(),
-                    visible[index].occurredAt.toLocal(),
-                  )))
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
-              child: Text(
-                _dayLabel(visible[index].occurredAt),
-                style: Theme.of(context).textTheme.labelLarge,
-              ),
-            ),
-          _transactionCard(visible[index], categories.requireValue, names),
-        ],
-        if (hasMore) ...[
-          const SizedBox(height: 16),
-          Center(
-            child: OutlinedButton(
-              onPressed: () => setState(() => _limit += _pageSize),
-              child: const Text('Load more'),
-            ),
-          ),
-        ],
       ],
-    ];
+    };
+
+    final header = DashboardHeader(
+      tab: _tab,
+      scope: scope,
+      profile: widget.profile,
+      profiles: widget.profiles,
+      onProfileSelected: widget.onSelected,
+      homeMonth: _homeMonth,
+      onShiftMonth: (delta) {
+        if (_tab == DashboardTab.home) {
+          setState(() {
+            _homeMonth = DateTime(_homeMonth.year, _homeMonth.month + delta);
+          });
+        } else {
+          final month = scope.dates.month!;
+          _showMonth(DateTime(month.year, month.month + delta));
+        }
+      },
+      onResetDates: () => _showMonth(DateTime.now()),
+      searching: _searching,
+      search: _search,
+      onSearchOpened: () => setState(() => _searching = true),
+      onSearchClosed: () => setState(() {
+        _searching = false;
+        _search.clear();
+        _scopeNotifier.setQuery('');
+      }),
+      onQueryChanged: (query) => setState(() => _scopeNotifier.setQuery(query)),
+      onShowFilters: () => showTransactionFilterSheet(context, profileId: id),
+    );
+
     return Scaffold(
       body: SafeArea(
         bottom: false,
@@ -868,151 +467,34 @@ class _ProfileDashboardState extends ConsumerState<_ProfileDashboard> {
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 760),
             child: ListView(
-              key: ValueKey('dashboard-content-$_tab'),
+              key: ValueKey('dashboard-content-${_tab.index}'),
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-              children: [_header(), ...content],
+              children: [header, ...content],
             ),
           ),
         ),
       ),
       bottomNavigationBar: DashboardBottomBar(
         selected: _tab,
-        onSelected: (value) {
-          if (value == 1 &&
-              _tab == 0 &&
-              scope.dates.mode == DateRangeMode.month) {
-            _scopeNotifier.setDates(DateScope.month(_month));
+        onSelected: (tab) {
+          if (tab == DashboardTab.transactions &&
+              _tab == DashboardTab.home &&
+              isMonthScope) {
+            _openFromHome(tab);
+          } else {
+            setState(() => _tab = tab);
           }
-          setState(() => _tab = value);
         },
         onAdd: canAdd ? addTransaction : null,
       ),
     );
   }
-
-  Widget _transactionCard(
-    FinancialTransaction transaction,
-    List<TransactionCategory> categories,
-    Map<String, String> names,
-  ) {
-    final category = categories
-        .where((row) => row.id == transaction.categoryId)
-        .firstOrNull;
-    final semantic = Theme.of(context).extension<AppSemanticColors>()!;
-    final color = switch (transaction.type) {
-      TransactionType.income => semantic.income,
-      TransactionType.expense => semantic.expense,
-      TransactionType.savings => semantic.info,
-    };
-    final title = transaction.notes.isEmpty
-        ? names[transaction.categoryId] ?? transaction.categoryId
-        : transaction.notes;
-    final sign = switch (transaction.type) {
-      TransactionType.income => '+',
-      TransactionType.expense => '-',
-      TransactionType.savings => '',
-    };
-    final amountText = '$sign${_money(transaction.amountMinor)}';
-    final amountLabel = Text(
-      amountText,
-      key: ValueKey('transaction-amount-${transaction.id}'),
-      style: Theme.of(context).textTheme.titleMedium?.copyWith(color: color),
-    );
-    final dateLabel = Tooltip(
-      message: DateFormat.yMMMd().add_jm().format(
-        transaction.occurredAt.toLocal(),
-      ),
-      child: Text(
-        _tab == 0
-            ? homeTransactionDate(
-                occurredAt: transaction.occurredAt,
-                selectedMonth: _month,
-                now: DateTime.now(),
-              )
-            : DateFormat.jm().format(transaction.occurredAt.toLocal()),
-        key: ValueKey('transaction-date-${transaction.id}'),
-        textAlign: TextAlign.right,
-        style: Theme.of(context).textTheme.labelSmall,
-      ),
-    );
-    final sideAmount =
-        MediaQuery.sizeOf(context).width >= 390 &&
-        MediaQuery.textScalerOf(context).scale(16) <= 20 &&
-        amountText.length <= 16;
-    final deletable = _tab == 1 && _isDeletable(transaction);
-    final details = [
-      if (transaction.notes.isNotEmpty) Text(transaction.notes),
-      if (!sideAmount) ...[amountLabel, dateLabel],
-      if (transaction.savingsMonth != null)
-        const Text('Automatic; edit source transactions to recalculate'),
-    ];
-    final card = Card(
-      margin: EdgeInsets.zero,
-      child: ListTile(
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16),
-        // A row with only the category stays as tall as the others.
-        minTileHeight: 72,
-        leading: CategoryAvatar(
-          colorArgb:
-              category?.colorArgb ?? CategoryPresentationOptions.neutralColor,
-          iconKey: category?.iconKey ?? 'category',
-        ),
-        title: Text(names[transaction.categoryId] ?? transaction.categoryId),
-        // Null, not empty, so that the category alone is centered.
-        subtitle: details.isEmpty
-            ? null
-            : Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: details,
-              ),
-        onTap:
-            _deleting.contains(transaction.id) ||
-                transaction.savingsMonth != null
-            ? null
-            : () => showAdaptiveForm<void>(
-                context: context,
-                builder: (_) => TransactionDialog(
-                  profile: widget.profile,
-                  categories: categories,
-                  existing: transaction,
-                ),
-              ),
-        trailing: sideAmount
-            ? Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [amountLabel, dateLabel],
-              )
-            : null,
-      ),
-    );
-    if (_tab != 1) return card;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: deletable
-          ? Semantics(
-              customSemanticsActions: {
-                CustomSemanticsAction(label: 'Delete $title'): () =>
-                    _delete(transaction),
-              },
-              child: SwipeToDelete(
-                dismissibleKey: ValueKey('swipe-${transaction.id}'),
-                onDelete: () => _delete(transaction),
-                child: card,
-              ),
-            )
-          : card,
-    );
-  }
-
-  bool _isDeletable(FinancialTransaction transaction) =>
-      !_deleting.contains(transaction.id) && transaction.savingsMonth == null;
 }
 
 class _LoadError extends StatelessWidget {
-  const _LoadError({required this.message, required this.retry});
+  const _LoadError({required this.message, required this.onRetry});
   final String message;
-  final VoidCallback retry;
+  final VoidCallback onRetry;
 
   @override
   Widget build(BuildContext context) => Center(
@@ -1020,7 +502,7 @@ class _LoadError extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         Text(message, textAlign: TextAlign.center),
-        TextButton(onPressed: retry, child: const Text('Retry')),
+        TextButton(onPressed: onRetry, child: const Text('Retry')),
       ],
     ),
   );

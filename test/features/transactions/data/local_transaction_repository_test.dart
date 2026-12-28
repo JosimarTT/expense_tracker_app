@@ -7,6 +7,8 @@ import 'package:expense_tracker_app/features/transactions/data/repositories/loca
 import 'package:expense_tracker_app/features/transactions/domain/entities/financial_transaction.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../../support/transactions.dart';
+
 FinancialTransaction transaction({
   String profileId = 'a',
   String id = 'transaction',
@@ -64,7 +66,7 @@ void main() {
   test('Persists exact minor units and UTC timestamps', () async {
     final original = transaction();
     await repository.save(original);
-    final saved = (await repository.watchTransactions('a').first).single;
+    final saved = (await repository.watchAll('a').first).single;
     expect(saved.amountMinor, 1250);
     expect(saved.notes, 'Lunch');
     expect(saved.occurredAt, original.occurredAt);
@@ -94,7 +96,7 @@ void main() {
         amountMinor: 500000,
       ),
     );
-    final saved = (await repository.watchTransactions('a').first).single;
+    final saved = (await repository.watchAll('a').first).single;
     expect(saved.type, TransactionType.income);
     expect(saved.amountMinor, 500000);
   });
@@ -111,10 +113,7 @@ void main() {
         occurredAt: entry.occurredAt,
       ),
     );
-    expect(
-      (await repository.watchTransactions('a').first).single.notes,
-      isEmpty,
-    );
+    expect((await repository.watchAll('a').first).single.notes, isEmpty);
   });
 
   test(
@@ -122,10 +121,7 @@ void main() {
     () async {
       const amount = 9007199254740993;
       await repository.save(transaction(amountMinor: amount));
-      expect(
-        (await repository.watchTransactions('a').first).single.amountMinor,
-        amount,
-      );
+      expect((await repository.watchAll('a').first).single.amountMinor, amount);
     },
   );
 
@@ -133,13 +129,10 @@ void main() {
     await repository.save(transaction());
     await repository.save(transaction(profileId: 'b', amountMinor: 2500));
     await repository.save(transaction(amountMinor: 999));
-    expect(
-      (await repository.watchTransactions('b').first).single.amountMinor,
-      2500,
-    );
+    expect((await repository.watchAll('b').first).single.amountMinor, 2500);
     await repository.delete(profileId: 'a', transactionId: 'transaction');
-    expect(await repository.watchTransactions('a').first, isEmpty);
-    expect(await repository.watchTransactions('b').first, hasLength(1));
+    expect(await repository.watchAll('a').first, isEmpty);
+    expect(await repository.watchAll('b').first, hasLength(1));
   });
 
   test('Local edits reset sync state and increment the revision', () async {
@@ -166,7 +159,7 @@ void main() {
     expect(row.deletedAt, isNotNull);
     expect(row.localRevision, 2);
     expect(row.isSynced, 0);
-    expect(await repository.watchTransactions('a').first, isEmpty);
+    expect(await repository.watchAll('a').first, isEmpty);
   });
 
   test(
@@ -181,10 +174,7 @@ void main() {
       expect(restored.createdAt, before.createdAt);
       expect(restored.localRevision, 3);
       expect(restored.isSynced, 0);
-      expect(
-        (await repository.watchTransactions('a').first).single.amountMinor,
-        2000,
-      );
+      expect((await repository.watchAll('a').first).single.amountMinor, 2000);
     },
   );
 
@@ -193,7 +183,7 @@ void main() {
       repository.delete(profileId: 'a', transactionId: 'missing'),
       throwsStateError,
     );
-    expect(() => repository.watchTransactions(' '), throwsArgumentError);
+    expect(() => repository.watchAll(' '), throwsArgumentError);
   });
 
   test(
@@ -228,7 +218,7 @@ void main() {
   );
 
   test('Watch stream emits changes in descending occurrence order', () async {
-    final changes = StreamIterator(repository.watchTransactions('a'));
+    final changes = StreamIterator(repository.watchAll('a'));
     addTearDown(changes.cancel);
     expect(await changes.moveNext(), isTrue);
     expect(changes.current, isEmpty);
@@ -244,10 +234,10 @@ void main() {
     await repository.save(
       transaction(id: 'old', occurredAt: DateTime.utc(2026, 10)),
     );
-    expect(
-      (await repository.watchTransactions('a').first).map((row) => row.id),
-      ['new', 'old'],
-    );
+    expect((await repository.watchAll('a').first).map((row) => row.id), [
+      'new',
+      'old',
+    ]);
   });
 
   test('Domain rejects invalid amounts and blank transaction identifiers', () {

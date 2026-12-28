@@ -12,6 +12,8 @@ import 'package:expense_tracker_app/features/transactions/data/repositories/loca
 import 'package:expense_tracker_app/features/transactions/domain/entities/financial_transaction.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../support/transactions.dart';
+
 TransactionSchedule entry({
   String id = 'schedule',
   String profileId = 'a',
@@ -69,7 +71,7 @@ void main() {
           automatic: true,
         ),
       );
-      await repo.processDue('a', DateTime(2026, 11, 1));
+      await repo.postDueAutomatic('a', DateTime(2026, 11, 1));
       final entries = await db.select(db.transactions).get();
       expect(entries, hasLength(2));
       expect(
@@ -110,9 +112,9 @@ void main() {
     'Canceled schedules never post again and retain already posted history',
     () async {
       await repo.save(entry());
-      await repo.processDue('a', DateTime(2026, 1, 31));
+      await repo.postDueAutomatic('a', DateTime(2026, 1, 31));
       await repo.delete(profileId: 'a', scheduleId: 'schedule');
-      await repo.processDue('a', DateTime(2026, 5));
+      await repo.postDueAutomatic('a', DateTime(2026, 5));
       expect(await repo.watchSchedules('a').first, isEmpty);
       expect(await db.select(db.transactions).get(), hasLength(1));
       await expectLater(repo.save(entry()), throwsStateError);
@@ -122,11 +124,11 @@ void main() {
   test('Automatic catch-up posts each due date exactly once under concurrent processing', () async {
     await repo.save(entry());
     await Future.wait([
-      repo.processDue('a', DateTime(2026, 3, 31)),
-      repo.processDue('a', DateTime(2026, 3, 31)),
+      repo.postDueAutomatic('a', DateTime(2026, 3, 31)),
+      repo.postDueAutomatic('a', DateTime(2026, 3, 31)),
     ]);
     final transactions = await LocalTransactionRepository(db)
-        .watchTransactions('a')
+        .watchAll('a')
         .first;
     expect(transactions, hasLength(3));
     expect(transactions.map((row) => row.occurredAt.toLocal().day).toList(), [
@@ -151,18 +153,18 @@ void main() {
     );
     await LocalTransactionRepository(db)
         .delete(profileId: 'a', transactionId: transactions.first.id);
-    await repo.processDue('a', DateTime(2026, 3, 31));
+    await repo.postDueAutomatic('a', DateTime(2026, 3, 31));
     expect(
-      await LocalTransactionRepository(db).watchTransactions('a').first,
+      await LocalTransactionRepository(db).watchAll('a').first,
       hasLength(2),
     );
   });
 
   test('Planned entries do not affect totals until confirmed and skips are durable', () async {
     await repo.save(entry(automatic: false));
-    await repo.processDue('a', DateTime(2026, 3, 31));
+    await repo.postDueAutomatic('a', DateTime(2026, 3, 31));
     expect(await db.select(db.transactions).get(), isEmpty);
-    await repo.resolve(
+    await repo.postOrSkip(
       profileId: 'a',
       scheduleId: 'schedule',
       expectedIndex: 0,
@@ -170,7 +172,7 @@ void main() {
       skip: false,
     );
     await expectLater(
-      repo.resolve(
+      repo.postOrSkip(
         profileId: 'a',
         scheduleId: 'schedule',
         expectedIndex: 0,
@@ -179,7 +181,7 @@ void main() {
       ),
       throwsStateError,
     );
-    await repo.resolve(
+    await repo.postOrSkip(
       profileId: 'a',
       scheduleId: 'schedule',
       expectedIndex: 1,
@@ -201,17 +203,17 @@ void main() {
         scheduleId: 'schedule',
         paused: true,
       );
-      await repo.processDue('a', DateTime(2026, 5));
+      await repo.postDueAutomatic('a', DateTime(2026, 5));
       expect(await db.select(db.transactions).get(), isEmpty);
       await repo.setPaused(
         profileId: 'a',
         scheduleId: 'schedule',
         paused: false,
       );
-      await repo.processDue('a', DateTime(2026, 5));
+      await repo.postDueAutomatic('a', DateTime(2026, 5));
       expect((await repo.watchSchedules('a').first).single.nextDate, isNull);
       await repo.save(entry(id: 'ended', end: DateTime(2026, 2, 28)));
-      await repo.processDue('a', DateTime(2026, 5));
+      await repo.postDueAutomatic('a', DateTime(2026, 5));
       expect(await db.select(db.transactions).get(), hasLength(3));
       expect(
         (await repo.watchSchedules('a').first).every(
@@ -225,7 +227,7 @@ void main() {
   test('Future dates cannot be confirmed early', () async {
     await repo.save(entry(automatic: false));
     await expectLater(
-      repo.resolve(
+      repo.postOrSkip(
         profileId: 'a',
         scheduleId: 'schedule',
         expectedIndex: 0,
@@ -239,10 +241,10 @@ void main() {
 
   test('Editing affects unposted entries only and cannot reset the recurrence cursor', () async {
     await repo.save(entry());
-    await repo.processDue('a', DateTime(2026, 1, 31));
+    await repo.postDueAutomatic('a', DateTime(2026, 1, 31));
     await repo.save(entry(amount: 20000));
     expect((await repo.watchSchedules('a').first).single.nextIndex, 1);
-    await repo.processDue('a', DateTime(2026, 2, 28));
+    await repo.postDueAutomatic('a', DateTime(2026, 2, 28));
     final amounts =
         (await db.select(db.transactions).get())
             .map((row) => row.amountMinor)
@@ -260,13 +262,13 @@ void main() {
       archived: true,
     );
     await expectLater(
-      repo.processDue('a', DateTime(2026, 2, 28)),
+      repo.postDueAutomatic('a', DateTime(2026, 2, 28)),
       throwsStateError,
     );
     expect(await db.select(db.transactions).get(), isEmpty);
     expect((await repo.watchSchedules('a').first).single.nextIndex, 0);
     await repo.save(entry(category: 'groceries'));
-    await repo.processDue('a', DateTime(2026, 2, 28));
+    await repo.postDueAutomatic('a', DateTime(2026, 2, 28));
     expect(await db.select(db.transactions).get(), hasLength(2));
   });
 
@@ -279,7 +281,7 @@ void main() {
       BEGIN SELECT RAISE(ABORT, 'Test failure'); END
     ''');
       await expectLater(
-        repo.processDue('a', DateTime(2026, 2, 28)),
+        repo.postDueAutomatic('a', DateTime(2026, 2, 28)),
         throwsStateError,
       );
       expect(await db.select(db.transactions).get(), isEmpty);
@@ -297,7 +299,7 @@ void main() {
       archived: true,
     );
     await expectLater(
-      repo.processDue('a', DateTime(2026, 1, 31)),
+      repo.postDueAutomatic('a', DateTime(2026, 1, 31)),
       throwsStateError,
     );
     expect(
@@ -309,11 +311,8 @@ void main() {
   test('Profile isolation, cancellation and category/profile deletion include schedules', () async {
     await repo.save(entry());
     await repo.save(entry(profileId: 'b'));
-    await repo.processDue('a', DateTime(2026, 1, 31));
-    expect(
-      await LocalTransactionRepository(db).watchTransactions('b').first,
-      isEmpty,
-    );
+    await repo.postDueAutomatic('a', DateTime(2026, 1, 31));
+    expect(await LocalTransactionRepository(db).watchAll('b').first, isEmpty);
     await expectLater(
       repo.delete(profileId: 'missing', scheduleId: 'schedule'),
       throwsStateError,
@@ -347,11 +346,11 @@ void main() {
       );
       var schedules = LocalScheduleRepository(persistent, UuidV7IdGenerator());
       await schedules.save(entry());
-      await schedules.processDue('a', DateTime(2026, 1, 31));
+      await schedules.postDueAutomatic('a', DateTime(2026, 1, 31));
       await persistent.close();
       persistent = AppDatabase.forTesting(NativeDatabase(file));
       schedules = LocalScheduleRepository(persistent, UuidV7IdGenerator());
-      await schedules.processDue('a', DateTime(2026, 2, 28));
+      await schedules.postDueAutomatic('a', DateTime(2026, 2, 28));
       expect(
         await persistent.select(persistent.transactions).get(),
         hasLength(2),
@@ -368,7 +367,7 @@ void main() {
 
   test('Posted entries store their calendar date in every timezone', () async {
     await repo.save(entry(unit: RepeatUnit.once));
-    await repo.processDue('a', DateTime(2026, 1, 31));
+    await repo.postDueAutomatic('a', DateTime(2026, 1, 31));
     expect(
       (await db.select(db.transactions).get()).single.occurredAt,
       DateTime.utc(2026, 1, 31).millisecondsSinceEpoch,
@@ -377,7 +376,7 @@ void main() {
 
   test('An adjusted amount changes one entry and not the schedule', () async {
     await repo.save(entry(automatic: false));
-    Future<void> confirm(int index, int? amount) => repo.resolve(
+    Future<void> confirm(int index, int? amount) => repo.postOrSkip(
       profileId: 'a',
       scheduleId: 'schedule',
       expectedIndex: index,
@@ -427,7 +426,7 @@ void main() {
       final other = (await repo.watchSchedules('b').first).single;
       expect(other.paused, isTrue);
       expect(other.nextIndex, 0);
-      await repo.processDue('a', now);
+      await repo.postDueAutomatic('a', now);
       expect(await db.select(db.transactions).get(), hasLength(1));
     },
   );

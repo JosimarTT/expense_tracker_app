@@ -1,3 +1,5 @@
+import 'minor_units.dart';
+
 /// Parses minor units from a decimal written with a dot or a comma.
 int parseScaledDecimal(String input, int scale) {
   if (scale < 0 || scale > 4) {
@@ -15,7 +17,7 @@ int parseScaledDecimal(String input, int scale) {
   final result =
       whole * BigInt.from(10).pow(scale) +
       (fraction.isEmpty ? BigInt.zero : BigInt.parse(fraction));
-  if (result > BigInt.parse('9223372036854775807')) {
+  if (result > maxMinorUnitsBig) {
     throw const FormatException('The amount is too large.');
   }
   return result.toInt();

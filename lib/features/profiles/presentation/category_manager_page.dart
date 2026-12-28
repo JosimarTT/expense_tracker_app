@@ -1,6 +1,7 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/widgets/error_snack_bar.dart';
 import '../../../app/providers.dart';
 import '../../../core/errors/error_message.dart';
 import '../../../core/widgets/adaptive_form.dart';
@@ -40,12 +41,10 @@ class _CategoryManagerPageState extends ConsumerState<CategoryManagerPage> {
         ];
       } on Object catch (error) {
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(
-                'Could not check schedules: ${errorMessage(error)}',
-              ),
-            ),
+          showErrorSnackBar(
+            ScaffoldMessenger.of(context),
+            'check schedules',
+            error,
           );
         }
         return;
@@ -87,22 +86,16 @@ class _CategoryManagerPageState extends ConsumerState<CategoryManagerPage> {
           );
     } on Object catch (error) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              'Could not ${archived ? 'archive' : 'restore'} category: ${errorMessage(error)}',
-            ),
-          ),
+        showErrorSnackBar(
+          ScaffoldMessenger.of(context),
+          '${archived ? 'archive' : 'restore'} category',
+          error,
         );
       }
     }
   }
 
-  Future<void> _edit(
-    BuildContext context,
-    WidgetRef ref,
-    TransactionCategory? category,
-  ) async {
+  Future<void> _edit(TransactionCategory? category) async {
     await showAdaptiveForm<void>(
       context: context,
       builder: (_) =>
@@ -111,11 +104,7 @@ class _CategoryManagerPageState extends ConsumerState<CategoryManagerPage> {
     ref.invalidate(categoriesProvider(profileId));
   }
 
-  Future<void> _delete(
-    BuildContext context,
-    WidgetRef ref,
-    TransactionCategory category,
-  ) async {
+  Future<void> _delete(TransactionCategory category) async {
     final confirmed = await confirmDelete(
       context,
       title: 'Delete category permanently?',
@@ -125,18 +114,18 @@ class _CategoryManagerPageState extends ConsumerState<CategoryManagerPage> {
           'Previously deleted records linked to this category will also be permanently removed.',
       confirmLabel: 'Delete permanently',
     );
-    if (!confirmed || !context.mounted) return;
+    if (!confirmed || !mounted) return;
     try {
       await ref
           .read(categoryRepositoryProvider)
           .delete(profileId: profileId, categoryId: category.id);
       ref.invalidate(categoriesProvider(profileId));
     } on Object catch (error) {
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Could not delete category: ${errorMessage(error)}'),
-          ),
+      if (mounted) {
+        showErrorSnackBar(
+          ScaffoldMessenger.of(context),
+          'delete category',
+          error,
         );
       }
     }
@@ -178,7 +167,7 @@ class _CategoryManagerPageState extends ConsumerState<CategoryManagerPage> {
                 Padding(
                   padding: const EdgeInsets.all(16),
                   child: FilledButton.icon(
-                    onPressed: () => _edit(context, ref, null),
+                    onPressed: () => _edit(null),
                     icon: const Icon(Icons.add),
                     label: const Text('Add category'),
                   ),
@@ -271,7 +260,7 @@ class _CategoryManagerPageState extends ConsumerState<CategoryManagerPage> {
           tooltip: 'Edit ${category.name}',
           onPressed: category.isArchived || category.isSystem
               ? null
-              : () => _edit(context, ref, category),
+              : () => _edit(category),
           icon: const Icon(Icons.edit_outlined),
         ),
         IconButton(
@@ -300,7 +289,7 @@ class _CategoryManagerPageState extends ConsumerState<CategoryManagerPage> {
                         ? 'Delete ${category.name} permanently'
                         : 'Active transactions or schedules prevent permanent deletion',
                     onPressed: snapshot.data == true
-                        ? () => _delete(context, ref, category)
+                        ? () => _delete(category)
                         : null,
                     icon: const Icon(Icons.delete_forever_outlined),
                   ),

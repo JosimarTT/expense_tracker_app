@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart';
 
+import '../../../../core/ids/require_id.dart';
 import '../../../../core/database/app_database.dart';
 import '../../../../core/database/wall_clock.dart';
 import '../../../../core/dates/month_key.dart';
@@ -17,39 +18,13 @@ class LocalTransactionRepository implements TransactionRepository {
   final DateTime Function() _now;
 
   @override
-  Stream<List<FinancialTransaction>> watchTransactions(String profileId) {
-    _requireId(profileId);
-    final query = _database.select(_database.transactions)
-      ..where((row) => row.profileId.equals(profileId) & row.deletedAt.isNull())
-      ..orderBy([
-        (row) => OrderingTerm.desc(row.occurredAt),
-        (row) => OrderingTerm.asc(row.transactionId),
-      ]);
-    return query.watch().map(
-      (rows) => [
-        for (final row in rows)
-          FinancialTransaction(
-            id: row.transactionId,
-            profileId: row.profileId,
-            notes: row.notes,
-            amountMinor: row.amountMinor,
-            type: TransactionType.values.byName(row.type),
-            categoryId: row.categoryId,
-            savingsMonth: row.savingsMonth,
-            occurredAt: fromWallClockMillis(row.occurredAt),
-          ),
-      ],
-    );
-  }
-
-  @override
   Stream<TransactionPage> watchPage(
     String profileId,
     TransactionFilter filter, {
     TransactionSort sort = TransactionSort.newestFirst,
     int? limit,
   }) {
-    _requireId(profileId);
+    requireId(profileId);
     if (limit != null && limit < 1) {
       throw ArgumentError.value(limit, 'limit', 'Must be positive.');
     }
@@ -88,7 +63,7 @@ class LocalTransactionRepository implements TransactionRepository {
     String profileId,
     TransactionFilter filter,
   ) {
-    _requireId(profileId);
+    requireId(profileId);
     final where = _where(profileId, filter);
     return _database
         .customSelect(
@@ -109,7 +84,7 @@ class LocalTransactionRepository implements TransactionRepository {
     String profileId,
     TransactionFilter filter,
   ) {
-    _requireId(profileId);
+    requireId(profileId);
     final where = _where(profileId, filter);
     return _database
         .customSelect(
@@ -136,7 +111,7 @@ class LocalTransactionRepository implements TransactionRepository {
     TransactionFilter filter,
     PeriodGranularity granularity,
   ) {
-    _requireId(profileId);
+    requireId(profileId);
     final where = _where(profileId, filter);
     // The probe also carries a change token so edits re-run the bucket query.
     return _database
@@ -204,7 +179,7 @@ class LocalTransactionRepository implements TransactionRepository {
 
   static const _maxPeriods = 1000;
 
-  Set<TableInfo> get _tables => {
+  Set<TableInfo<Table, Object?>> get _tables => {
     _database.transactions,
     _database.categories,
     _database.profiles,
@@ -233,9 +208,9 @@ class LocalTransactionRepository implements TransactionRepository {
       }
     }
     return TransactionTotals(
-      incomeMinor: income,
-      expenseMinor: expense,
-      savingsMinor: savings,
+      income: income,
+      expense: expense,
+      savings: savings,
       incomeCount: incomeN,
       expenseCount: expenseN,
       savingsCount: savingsN,
@@ -345,13 +320,7 @@ class LocalTransactionRepository implements TransactionRepository {
   @override
   Future<void> save(FinancialTransaction transaction) {
     return _database.transaction(() async {
-      final profile =
-          await (_database.select(_database.profiles)..where(
-                (row) =>
-                    row.profileId.equals(transaction.profileId) &
-                    row.deletedAt.isNull(),
-              ))
-              .getSingleOrNull();
+      final profile = await _database.findActiveProfile(transaction.profileId);
       final category =
           await (_database.select(_database.categories)..where(
                 (row) =>
@@ -380,7 +349,7 @@ class LocalTransactionRepository implements TransactionRepository {
           (existing == null || existing.categoryId != transaction.categoryId)) {
         throw StateError('The selected category is no longer active.');
       }
-      final now = DateTime.now().toUtc().millisecondsSinceEpoch;
+      final now = _now().toUtc().millisecondsSinceEpoch;
       await _database
           .into(_database.transactions)
           .insertOnConflictUpdate(
@@ -399,7 +368,7 @@ class LocalTransactionRepository implements TransactionRepository {
               isSynced: const Value(0),
             ),
           );
-      await LocalSavingsRepository(_database).process(
+      await LocalSavingsRepository(_database).recalculateUnusedMoney(
         transaction.profileId,
         _now(),
         changedMonths: {
@@ -415,8 +384,8 @@ class LocalTransactionRepository implements TransactionRepository {
     required String profileId,
     required String transactionId,
   }) async {
-    _requireId(profileId);
-    _requireId(transactionId);
+    requireId(profileId);
+    requireId(transactionId);
     await _database.transaction(() async {
       final existing =
           await (_database.select(_database.transactions)..where(
@@ -452,7 +421,7 @@ class LocalTransactionRepository implements TransactionRepository {
           'No active transaction found in the selected profile.',
         );
       }
-      await LocalSavingsRepository(_database).process(
+      await LocalSavingsRepository(_database).recalculateUnusedMoney(
         profileId,
         _now(),
         changedMonths: {_storedMonth(existing!.occurredAt)},
@@ -462,10 +431,4 @@ class LocalTransactionRepository implements TransactionRepository {
 
   String _storedMonth(int occurredAt) =>
       monthKey(fromWallClockMillis(occurredAt).toLocal());
-
-  void _requireId(String id) {
-    if (id.trim().isEmpty) {
-      throw ArgumentError.value(id, 'id', 'Must not be empty.');
-    }
-  }
 }

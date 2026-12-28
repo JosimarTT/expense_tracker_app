@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart';
 
+import '../../../core/money/minor_units.dart';
 import '../../../core/database/app_database.dart';
 import '../../../core/database/wall_clock.dart';
 import '../../../core/dates/month_key.dart';
@@ -15,14 +16,9 @@ class LocalSavingsRepository implements SavingsRepository {
   final IdGenerator _ids;
 
   @override
-  Future<void> setAutomatic(String profileId, bool enabled, DateTime now) =>
+  Future<void> setAutoSavings(String profileId, bool enabled, DateTime now) =>
       _database.transaction(() async {
-        final profile =
-            await (_database.select(_database.profiles)..where(
-                  (row) =>
-                      row.profileId.equals(profileId) & row.deletedAt.isNull(),
-                ))
-                .getSingleOrNull();
+        final profile = await _database.findActiveProfile(profileId);
         if (profile == null) {
           throw StateError('The selected profile no longer exists.');
         }
@@ -38,23 +34,19 @@ class LocalSavingsRepository implements SavingsRepository {
             isSynced: const Value(0),
           ),
         );
-        await process(profileId, now);
+        await recalculateUnusedMoney(profileId, now);
       });
 
   /// Creates, corrects or removes the unused-money entry of finished months.
   /// [changedMonths] limits this to those months and the previous one, which may
   /// have ended since the last full run; null covers every month.
   @override
-  Future<void> process(
+  Future<void> recalculateUnusedMoney(
     String profileId,
     DateTime now, {
     Set<String>? changedMonths,
   }) => _database.transaction(() async {
-    final profile =
-        await (_database.select(_database.profiles)..where(
-              (row) => row.profileId.equals(profileId) & row.deletedAt.isNull(),
-            ))
-            .getSingleOrNull();
+    final profile = await _database.findActiveProfile(profileId);
     if (profile == null) {
       throw StateError('The selected profile no longer exists.');
     }
@@ -99,7 +91,7 @@ class LocalSavingsRepository implements SavingsRepository {
         final amount = BigInt.from(entry.amountMinor);
         remaining += entry.type == 'income' ? amount : -amount;
       }
-      if (remaining > BigInt.parse('9223372036854775807')) {
+      if (remaining > maxMinorUnitsBig) {
         throw StateError('Unused money exceeds the supported amount range.');
       }
       final existing = generated

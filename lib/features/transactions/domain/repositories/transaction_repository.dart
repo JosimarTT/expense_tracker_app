@@ -2,8 +2,6 @@ import '../entities/financial_transaction.dart';
 import '../transaction_filter.dart';
 
 abstract interface class TransactionRepository {
-  Stream<List<FinancialTransaction>> watchTransactions(String profileId);
-
   /// Filtered rows, newest first unless [sort] says otherwise. A null [limit]
   /// returns every match; otherwise [TransactionPage.hasMore] flags extra rows.
   Stream<TransactionPage> watchPage(

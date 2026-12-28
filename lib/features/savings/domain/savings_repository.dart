@@ -1,4 +1,4 @@
 abstract interface class SavingsRepository {
-  Future<void> setAutomatic(String profileId, bool enabled, DateTime now);
-  Future<void> process(String profileId, DateTime now);
+  Future<void> setAutoSavings(String profileId, bool enabled, DateTime now);
+  Future<void> recalculateUnusedMoney(String profileId, DateTime now);
 }

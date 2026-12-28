@@ -19,11 +19,7 @@ BudgetRule budget(String profileId) => BudgetRule(
   name: 'Monthly',
   month: DateTime(2026, 10),
   buckets: [
-    BudgetBucket(
-      id: 'needs',
-      name: 'Needs',
-      allocationBps: 5000,
-    ),
+    BudgetBucket(id: 'needs', name: 'Needs', allocationBps: 5000),
     BudgetBucket(id: 'wants', name: 'Wants', allocationBps: 3000),
     BudgetBucket(id: 'savings', name: 'Savings', allocationBps: 2000),
   ],

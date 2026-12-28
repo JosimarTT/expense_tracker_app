@@ -8,6 +8,8 @@ import 'package:expense_tracker_app/features/transactions/domain/entities/financ
 import 'package:expense_tracker_app/features/transactions/data/repositories/local_transaction_repository.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../../support/transactions.dart';
+
 const profile = LocalProfile(
   id: 'a',
   name: 'Personal',
@@ -153,7 +155,7 @@ void main() {
         )..where((row) => row.profileId.equals('a'))).get(),
         isEmpty,
       );
-      expect(await transactions.watchTransactions('b').first, hasLength(2));
+      expect(await transactions.watchAll('b').first, hasLength(2));
       expect(
         (await repository.watchCategories('b').first).any(
           (row) => row.id == 'custom',
@@ -269,10 +271,7 @@ void main() {
       archived: true,
     );
     await transactions.save(transaction('existing', 600));
-    expect(
-      (await transactions.watchTransactions('a').first).single.amountMinor,
-      600,
-    );
+    expect((await transactions.watchAll('a').first).single.amountMinor, 600);
     await expectLater(
       transactions.save(transaction('new', 500)),
       throwsStateError,
@@ -343,7 +342,7 @@ void main() {
       expect(archived.name, 'Cafe');
       expect(archived.type, TransactionType.expense);
       expect(archived.isArchived, isTrue);
-      final history = await transactions.watchTransactions('a').first;
+      final history = await transactions.watchAll('a').first;
       expect(history, hasLength(2));
       expect(history.every((row) => row.categoryId == 'custom'), isTrue);
     },
@@ -438,8 +437,7 @@ void main() {
     final saved = (await repository.watchCategories('a').first).singleWhere(
       (item) => item.id == 'custom',
     );
-    final transaction =
-        (await transactions.watchTransactions('a').first).single;
+    final transaction = (await transactions.watchAll('a').first).single;
     expect(saved.name, 'Cafe');
     expect(saved.iconKey, 'grocery');
     expect(saved.colorArgb, 0xFFA3D3A8);
@@ -505,7 +503,7 @@ void main() {
           .singleWhere((item) => item.id == 'custom');
       expect(archived.isArchived, isTrue);
       expect(
-        (await transactions.watchTransactions('a').first).single.categoryId,
+        (await transactions.watchAll('a').first).single.categoryId,
         'custom',
       );
 
@@ -542,17 +540,17 @@ void main() {
           .name,
       'Coffee',
     );
-    expect(CategoryPresentationOptions.iconKeys, contains('restaurant'));
+    expect(CategoryOptions.iconKeys, contains('restaurant'));
   });
 
   test('default categories use allowed icons and colors', () async {
     final rows = await db.select(db.categories).get();
     expect(rows, isNotEmpty);
     for (final row in rows) {
-      expect(CategoryPresentationOptions.iconKeys, contains(row.iconKey));
-      expect(CategoryPresentationOptions.colors, contains(row.colorArgb));
+      expect(CategoryOptions.iconKeys, contains(row.iconKey));
+      expect(CategoryOptions.colors, contains(row.colorArgb));
     }
-    final colors = CategoryPresentationOptions.colors;
+    final colors = CategoryOptions.colors;
     expect(colors.toSet(), hasLength(12));
   });
 }

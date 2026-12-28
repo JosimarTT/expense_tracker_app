@@ -1,7 +1,8 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
+import '../../../core/money/minor_units.dart';
 import '../../../app/theme/app_colors.dart';
 import '../../../core/widgets/message_card.dart';
 import '../../profiles/domain/profile.dart';
@@ -17,12 +18,12 @@ class StatsAnalyticsPanel extends ConsumerStatefulWidget {
     super.key,
     required this.profile,
     required this.categories,
-    required this.money,
+    required this.formatAmount,
   });
 
   final LocalProfile profile;
   final List<TransactionCategory> categories;
-  final String Function(BigInt) money;
+  final String Function(BigInt) formatAmount;
 
   @override
   ConsumerState<StatsAnalyticsPanel> createState() =>
@@ -34,12 +35,12 @@ class _StatsAnalyticsPanelState extends ConsumerState<StatsAnalyticsPanel> {
   TransactionTotals? _lastTotals;
   LocalProfile get profile => widget.profile;
   List<TransactionCategory> get categories => widget.categories;
-  String Function(BigInt) get money => widget.money;
+  String Function(BigInt) get formatAmount => widget.formatAmount;
 
   @override
   Widget build(BuildContext context) {
     final scope = ref.watch(transactionScopeProvider(profile.id));
-    final filter = scope.ranged;
+    final filter = scope.rangedFilter;
     final key = (profileId: profile.id, filter: filter);
     final totals = ref.watch(statsTotalsProvider(key));
     final rangeStart = filter.start ?? totals.asData?.value.firstOccurredAt;
@@ -112,39 +113,38 @@ class _StatsAnalyticsPanelState extends ConsumerState<StatsAnalyticsPanel> {
       comparePreviousMonth: isMonth,
       previousExpense: previous?.requireValue.expense,
     );
-    final summary = totals.requireValue;
+    final rangeTotals = totals.requireValue;
     _lastAnalytics = analytics;
-    _lastTotals = summary;
-    return _content(context, analytics, summary, isMonth);
+    _lastTotals = rangeTotals;
+    return _content(context, analytics, rangeTotals, isMonth);
   }
 
   Widget _content(
     BuildContext context,
     SpendingAnalytics analytics,
-    TransactionTotals summary,
+    TransactionTotals rangeTotals,
     bool isMonth,
   ) {
     final semantic = Theme.of(context).extension<AppSemanticColors>()!;
-    final limit = BigInt.from(9223372036854775807);
     final canShowSummary = [
-      summary.income,
-      summary.expense,
-      summary.savings,
-      summary.remaining,
-    ].every((amount) => amount.abs() <= limit);
+      rangeTotals.income,
+      rangeTotals.expense,
+      rangeTotals.savings,
+      rangeTotals.remaining,
+    ].every((amount) => amount.abs() <= maxMinorUnitsBig);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        ExpenseStatsCard(analytics: analytics, money: money),
+        ExpenseStatsCard(analytics: analytics, formatAmount: formatAmount),
         const SizedBox(height: 16),
         SpendingOverview(
           title: 'Expenses by category',
           analytics: analytics,
           categories: categories,
-          money: money,
+          formatAmount: formatAmount,
         ),
         const SizedBox(height: 16),
-        DailySpendingChart(analytics: analytics, money: money),
+        SpendingTrendChart(analytics: analytics, formatAmount: formatAmount),
         const SizedBox(height: 16),
         Card(
           color: semantic.incomeContainer,
@@ -186,13 +186,13 @@ class _StatsAnalyticsPanelState extends ConsumerState<StatsAnalyticsPanel> {
                     style: Theme.of(context).textTheme.titleMedium,
                   ),
                   const SizedBox(height: 12),
-                  Text('Income: ${money(summary.income)}'),
-                  Text('Expenses: ${money(summary.expense)}'),
-                  Text('Savings: ${money(summary.savings)}'),
+                  Text('Income: ${formatAmount(rangeTotals.income)}'),
+                  Text('Expenses: ${formatAmount(rangeTotals.expense)}'),
+                  Text('Savings: ${formatAmount(rangeTotals.savings)}'),
                   const SizedBox(height: 8),
                   const Text('Remaining to allocate'),
                   Text(
-                    money(summary.remaining),
+                    formatAmount(rangeTotals.remaining),
                     key: const Key('remaining-amount'),
                     style: Theme.of(context).textTheme.titleLarge,
                   ),

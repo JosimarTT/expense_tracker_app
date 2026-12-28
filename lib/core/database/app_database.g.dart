@@ -1063,8 +1063,8 @@ class Categories extends Table with TableInfo<Categories, Category> {
 
   @override
   List<String> get customConstraints => const [
-    'PRIMARY KEY(profile_id, category_id)',
-    'UNIQUE(profile_id, category_id, type)',
+    'PRIMARY KEY (profile_id, category_id)',
+    'UNIQUE (profile_id, category_id, type)',
   ];
   @override
   bool get dontWriteConstraints => true;
@@ -1824,9 +1824,9 @@ class Transactions extends Table with TableInfo<Transactions, Transaction> {
 
   @override
   List<String> get customConstraints => const [
-    'PRIMARY KEY(profile_id, transaction_id)',
-    'UNIQUE(profile_id, savings_month)',
-    'FOREIGN KEY(profile_id, category_id, type)REFERENCES categories(profile_id, category_id, type)',
+    'PRIMARY KEY (profile_id, transaction_id)',
+    'UNIQUE (profile_id, savings_month)',
+    'FOREIGN KEY (profile_id, category_id, type) REFERENCES categories(profile_id, category_id, type)',
   ];
   @override
   bool get dontWriteConstraints => true;
@@ -2503,7 +2503,7 @@ class Budgets extends Table with TableInfo<Budgets, Budget> {
 
   @override
   List<String> get customConstraints => const [
-    'PRIMARY KEY(profile_id, budget_id)',
+    'PRIMARY KEY (profile_id, budget_id)',
   ];
   @override
   bool get dontWriteConstraints => true;
@@ -3101,8 +3101,8 @@ class BudgetBuckets extends Table with TableInfo<BudgetBuckets, BudgetBucket> {
 
   @override
   List<String> get customConstraints => const [
-    'PRIMARY KEY(profile_id, budget_id, bucket_id)',
-    'FOREIGN KEY(profile_id, budget_id)REFERENCES budgets(profile_id, budget_id)',
+    'PRIMARY KEY (profile_id, budget_id, bucket_id)',
+    'FOREIGN KEY (profile_id, budget_id) REFERENCES budgets(profile_id, budget_id)',
   ];
   @override
   bool get dontWriteConstraints => true;
@@ -3936,8 +3936,8 @@ class TransactionSchedules extends Table
 
   @override
   List<String> get customConstraints => const [
-    'PRIMARY KEY(profile_id, schedule_id)',
-    'FOREIGN KEY(profile_id, category_id, type)REFERENCES categories(profile_id, category_id, type)',
+    'PRIMARY KEY (profile_id, schedule_id)',
+    'FOREIGN KEY (profile_id, category_id, type) REFERENCES categories(profile_id, category_id, type)',
   ];
   @override
   bool get dontWriteConstraints => true;
@@ -4700,8 +4700,8 @@ class ScheduleOccurrences extends Table
 
   @override
   List<String> get customConstraints => const [
-    'PRIMARY KEY(profile_id, schedule_id, occurrence_index)',
-    'FOREIGN KEY(profile_id, schedule_id)REFERENCES transaction_schedules(profile_id, schedule_id)',
+    'PRIMARY KEY (profile_id, schedule_id, occurrence_index)',
+    'FOREIGN KEY (profile_id, schedule_id) REFERENCES transaction_schedules(profile_id, schedule_id)',
   ];
   @override
   bool get dontWriteConstraints => true;
@@ -5877,23 +5877,27 @@ class $ProfilesTableManager
                   getPrefetchedDataCallback: (items) async {
                     return [
                       if (categoriesRefs)
-                        await $_getPrefetchedData<Profile, Profiles, Category>(
+                        await $_getPrefetchedDataByColumns<
+                          Profile,
+                          Profiles,
+                          Category,
+                          Categories
+                        >(
                           currentTable: table,
                           referencedTable: $ProfilesReferences
                               ._categoriesRefsTable(db),
                           managerFromTypedResult: (p0) =>
                               $ProfilesReferences(db, table, p0).categoriesRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.profileId == item.profileId,
-                              ),
+                          currentColumn: 'profile_id',
+                          referencedColumn: 'profile_id',
                           typedResults: items,
                         ),
                       if (transactionsRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           Profile,
                           Profiles,
-                          Transaction
+                          Transaction,
+                          Transactions
                         >(
                           currentTable: table,
                           referencedTable: $ProfilesReferences
@@ -5903,30 +5907,32 @@ class $ProfilesTableManager
                             table,
                             p0,
                           ).transactionsRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.profileId == item.profileId,
-                              ),
+                          currentColumn: 'profile_id',
+                          referencedColumn: 'profile_id',
                           typedResults: items,
                         ),
                       if (budgetsRefs)
-                        await $_getPrefetchedData<Profile, Profiles, Budget>(
+                        await $_getPrefetchedDataByColumns<
+                          Profile,
+                          Profiles,
+                          Budget,
+                          Budgets
+                        >(
                           currentTable: table,
                           referencedTable: $ProfilesReferences
                               ._budgetsRefsTable(db),
                           managerFromTypedResult: (p0) =>
                               $ProfilesReferences(db, table, p0).budgetsRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.profileId == item.profileId,
-                              ),
+                          currentColumn: 'profile_id',
+                          referencedColumn: 'profile_id',
                           typedResults: items,
                         ),
                       if (transactionSchedulesRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           Profile,
                           Profiles,
-                          TransactionSchedule
+                          TransactionSchedule,
+                          TransactionSchedules
                         >(
                           currentTable: table,
                           referencedTable: $ProfilesReferences
@@ -5936,10 +5942,8 @@ class $ProfilesTableManager
                             table,
                             p0,
                           ).transactionSchedulesRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.profileId == item.profileId,
-                              ),
+                          currentColumn: 'profile_id',
+                          referencedColumn: 'profile_id',
                           typedResults: items,
                         ),
                     ];

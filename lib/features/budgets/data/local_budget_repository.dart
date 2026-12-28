@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart';
 
+import '../../../core/ids/require_id.dart';
 import '../../../core/database/app_database.dart' hide BudgetBucket;
 import '../../../core/dates/month_key.dart';
 import '../domain/entities/budget_rule.dart';
@@ -12,7 +13,7 @@ class LocalBudgetRepository implements BudgetRepository {
 
   @override
   Stream<List<BudgetRule>> watchBudgets(String profileId) {
-    _requireId(profileId);
+    requireId(profileId);
     return _database
         .customSelect(
           '''
@@ -67,13 +68,7 @@ class LocalBudgetRepository implements BudgetRepository {
 
   @override
   Future<void> save(BudgetRule budget) => _database.transaction(() async {
-    final profile =
-        await (_database.select(_database.profiles)..where(
-              (row) =>
-                  row.profileId.equals(budget.profileId) &
-                  row.deletedAt.isNull(),
-            ))
-            .getSingleOrNull();
+    final profile = await _database.findActiveProfile(budget.profileId);
     if (profile == null) {
       throw StateError('The selected profile is no longer active.');
     }
@@ -156,8 +151,8 @@ class LocalBudgetRepository implements BudgetRepository {
 
   @override
   Future<void> delete({required String profileId, required String budgetId}) {
-    _requireId(profileId);
-    _requireId(budgetId);
+    requireId(profileId);
+    requireId(budgetId);
     return _database.transaction(() async {
       final now = DateTime.now().toUtc().millisecondsSinceEpoch;
       final count = await _database.customUpdate(
@@ -177,9 +172,5 @@ class LocalBudgetRepository implements BudgetRepository {
       }
       await _tombstoneBuckets(profileId, budgetId, now);
     });
-  }
-
-  void _requireId(String id) {
-    if (id.trim().isEmpty) throw ArgumentError('An identifier is required.');
   }
 }

@@ -20,29 +20,30 @@ class LocalScheduleRepository implements ScheduleRepository {
   final AppDatabase _database;
   final IdGenerator _ids;
 
-  TransactionSchedule _map(rows.TransactionSchedule row) => TransactionSchedule(
-    id: row.scheduleId,
-    profileId: row.profileId,
-    name: row.name,
-    notes: row.notes,
-    amountMinor: row.amountMinor,
-    type: TransactionType.values.byName(row.type),
-    categoryId: row.categoryId,
-    startDate: DateTime.parse(row.startDate),
-    endDate: row.endDate == null ? null : DateTime.parse(row.endDate!),
-    repeatUnit: RepeatUnit.values.byName(row.repeatUnit),
-    interval: row.repeatInterval,
-    automatic: row.automatic == 1,
-    paused: row.paused == 1,
-    nextIndex: row.nextIndex,
-  );
+  TransactionSchedule _toSchedule(rows.TransactionSchedule row) =>
+      TransactionSchedule(
+        id: row.scheduleId,
+        profileId: row.profileId,
+        name: row.name,
+        notes: row.notes,
+        amountMinor: row.amountMinor,
+        type: TransactionType.values.byName(row.type),
+        categoryId: row.categoryId,
+        startDate: DateTime.parse(row.startDate),
+        endDate: row.endDate == null ? null : DateTime.parse(row.endDate!),
+        repeatUnit: RepeatUnit.values.byName(row.repeatUnit),
+        interval: row.repeatInterval,
+        automatic: row.automatic == 1,
+        paused: row.paused == 1,
+        nextIndex: row.nextIndex,
+      );
 
   @override
   Stream<List<TransactionSchedule>> watchSchedules(String profileId) {
     final query = _database.select(_database.transactionSchedules)
       ..where((row) => row.profileId.equals(profileId) & row.deletedAt.isNull())
       ..orderBy([(row) => OrderingTerm.asc(row.name)]);
-    return query.watch().map((rows) => rows.map(_map).toList());
+    return query.watch().map((rows) => rows.map(_toSchedule).toList());
   }
 
   Future<rows.TransactionSchedule> _find(
@@ -69,13 +70,7 @@ class LocalScheduleRepository implements ScheduleRepository {
             'Unused money is reserved for automatic month-end savings.',
           );
         }
-        final profile =
-            await (_database.select(_database.profiles)..where(
-                  (row) =>
-                      row.profileId.equals(schedule.profileId) &
-                      row.deletedAt.isNull(),
-                ))
-                .getSingleOrNull();
+        final profile = await _database.findActiveProfile(schedule.profileId);
         final category =
             await (_database.select(_database.categories)..where(
                   (row) =>
@@ -140,13 +135,13 @@ class LocalScheduleRepository implements ScheduleRepository {
             );
       });
 
-  Future<void> _resolve(
+  Future<void> _postOrSkip(
     rows.TransactionSchedule row,
     DateTime now, {
     required bool skip,
     int? amountMinor,
   }) async {
-    final schedule = _map(row);
+    final schedule = _toSchedule(row);
     final due = schedule.nextDate;
     if (due == null || !schedule.isDue(now)) {
       throw StateError('This occurrence is not due or the schedule is paused.');
@@ -195,7 +190,7 @@ class LocalScheduleRepository implements ScheduleRepository {
   }
 
   @override
-  Future<void> resolve({
+  Future<void> postOrSkip({
     required String profileId,
     required String scheduleId,
     required int expectedIndex,
@@ -210,11 +205,11 @@ class LocalScheduleRepository implements ScheduleRepository {
         'This occurrence was already processed. Refresh and try again.',
       );
     }
-    await _resolve(row, now, skip: skip, amountMinor: amountMinor);
+    await _postOrSkip(row, now, skip: skip, amountMinor: amountMinor);
   });
 
   @override
-  Future<void> processDue(String profileId, DateTime now) async {
+  Future<void> postDueAutomatic(String profileId, DateTime now) async {
     final rows =
         await (_database.select(_database.transactionSchedules)..where(
               (row) =>
@@ -229,8 +224,8 @@ class LocalScheduleRepository implements ScheduleRepository {
       try {
         await _database.transaction(() async {
           var row = await _find(profileId, candidate.scheduleId);
-          while (row.automatic == 1 && _map(row).isDue(now)) {
-            await _resolve(row, now, skip: false);
+          while (row.automatic == 1 && _toSchedule(row).isDue(now)) {
+            await _postOrSkip(row, now, skip: false);
             row = await _find(profileId, row.scheduleId);
           }
         });
@@ -264,8 +259,8 @@ class LocalScheduleRepository implements ScheduleRepository {
         );
     if (paused || skipBefore == null) return;
     var current = await _find(profileId, scheduleId);
-    for (var i = _map(current).missedBefore(skipBefore); i > 0; i--) {
-      await _resolve(current, skipBefore, skip: true);
+    for (var i = _toSchedule(current).missedBefore(skipBefore); i > 0; i--) {
+      await _postOrSkip(current, skipBefore, skip: true);
       current = await _find(profileId, scheduleId);
     }
   });

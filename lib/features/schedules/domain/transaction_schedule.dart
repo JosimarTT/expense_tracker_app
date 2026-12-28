@@ -116,10 +116,11 @@ class TransactionSchedule {
 abstract interface class ScheduleRepository {
   Stream<List<TransactionSchedule>> watchSchedules(String profileId);
   Future<void> save(TransactionSchedule schedule);
-  Future<void> processDue(String profileId, DateTime now);
+  Future<void> postDueAutomatic(String profileId, DateTime now);
+
   /// Posts or skips one due occurrence. [amountMinor] replaces the scheduled
   /// amount for this occurrence only.
-  Future<void> resolve({
+  Future<void> postOrSkip({
     required String profileId,
     required String scheduleId,
     required int expectedIndex,
@@ -127,6 +128,7 @@ abstract interface class ScheduleRepository {
     required bool skip,
     int? amountMinor,
   });
+
   /// When resuming, [skipBefore] logs every occurrence before that calendar day
   /// as skipped.
   Future<void> setPaused({

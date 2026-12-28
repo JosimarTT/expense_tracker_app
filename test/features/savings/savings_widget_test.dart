@@ -8,7 +8,7 @@ import 'package:expense_tracker_app/features/profiles/presentation/category_avat
 import 'package:expense_tracker_app/features/savings/data/local_savings_repository.dart';
 import 'package:expense_tracker_app/features/transactions/data/repositories/local_transaction_repository.dart';
 import 'package:expense_tracker_app/features/transactions/domain/entities/financial_transaction.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -110,7 +110,7 @@ void main() {
       final priorMonth = DateTime(today.year, today.month - 1, 15);
       await tester.runAsync(() async {
         final repo = LocalTransactionRepository(db, now: () => priorMonth);
-        await LocalSavingsRepository(db).setAutomatic('a', true, priorMonth);
+        await LocalSavingsRepository(db).setAutoSavings('a', true, priorMonth);
         await repo.save(
           FinancialTransaction(
             id: 'salary',

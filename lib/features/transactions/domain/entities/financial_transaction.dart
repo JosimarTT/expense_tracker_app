@@ -27,7 +27,7 @@ class FinancialTransaction {
         categoryId.trim().isEmpty) {
       throw ArgumentError('Transaction identifiers must not be empty.');
     }
-    if (amountMinor <= 0 || amountMinor > 9223372036854775807) {
+    if (amountMinor <= 0) {
       throw ArgumentError.value(
         amountMinor,
         'amountMinor',

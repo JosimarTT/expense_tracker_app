@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Red confirm button for actions that remove data.
 ButtonStyle destructiveButtonStyle(BuildContext context) {

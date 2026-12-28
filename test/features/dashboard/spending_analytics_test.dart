@@ -46,12 +46,12 @@ void main() {
       'food': BigInt.from(2000),
       'transport': BigInt.from(500),
     });
-    expect(analytics.dailyMinor, hasLength(31));
-    expect(analytics.dailyMinor[0], BigInt.from(2000));
-    expect(analytics.dailyMinor[1], BigInt.zero);
-    expect(analytics.dailyMinor[2], BigInt.from(500));
+    expect(analytics.periodMinor, hasLength(31));
+    expect(analytics.periodMinor[0], BigInt.from(2000));
+    expect(analytics.periodMinor[1], BigInt.zero);
+    expect(analytics.periodMinor[2], BigInt.from(500));
     expect(
-      analytics.dailyMinor.fold(BigInt.zero, (a, b) => a + b),
+      analytics.periodMinor.fold(BigInt.zero, (a, b) => a + b),
       analytics.expenseMinor,
     );
     expect(analytics.changePercent, isNull);
@@ -72,7 +72,7 @@ void main() {
     expect(analytics.expenseMinor, BigInt.from(1500));
     expect(analytics.previousExpenseMinor, BigInt.from(2000));
     expect(analytics.changePercent, -25);
-    expect(analytics.dailyMinor.last, BigInt.from(500));
+    expect(analytics.periodMinor.last, BigInt.from(500));
   });
 
   test(
@@ -94,8 +94,8 @@ void main() {
             ),
           ],
         );
-        expect(analytics.dailyMinor, hasLength(length));
-        expect(analytics.dailyMinor.last, BigInt.one);
+        expect(analytics.periodMinor, hasLength(length));
+        expect(analytics.periodMinor.last, BigInt.one);
       }
     },
   );
@@ -112,7 +112,7 @@ void main() {
         ],
       );
       expect(analytics.expenseMinor, BigInt.parse('18446744073709551614'));
-      expect(analytics.dailyMinor.first, analytics.expenseMinor);
+      expect(analytics.periodMinor.first, analytics.expenseMinor);
       expect(analytics.categoryMinor['food'], analytics.expenseMinor);
     },
   );

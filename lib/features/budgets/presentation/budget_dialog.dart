@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -30,14 +30,14 @@ class BudgetDialog extends ConsumerStatefulWidget {
 }
 
 class _BudgetDialogState extends ConsumerState<BudgetDialog> {
-  static const _ids = ['needs', 'wants', 'savings'];
-  static const _names = ['Needs', 'Wants', 'Savings'];
+  static const _bucketIds = ['needs', 'wants', 'savings'];
+  static const _bucketNames = ['Needs', 'Wants', 'Savings'];
   late final BudgetRule? _source = widget.existing ?? widget.template;
   late final List<TextEditingController> _percentages = List.generate(3, (
     index,
   ) {
     final source = _source?.buckets
-        .where((bucket) => bucket.id == _ids[index])
+        .where((bucket) => bucket.id == _bucketIds[index])
         .firstOrNull;
     final bps = source?.allocationBps ?? [5000, 3000, 2000][index];
     return TextEditingController(text: '${bps ~/ 100}');
@@ -67,13 +67,13 @@ class _BudgetDialogState extends ConsumerState<BudgetDialog> {
         buckets: [
           for (var index = 0; index < 3; index++)
             BudgetBucket(
-              id: _ids[index],
+              id: _bucketIds[index],
               name:
                   widget.existing?.buckets
-                      .where((bucket) => bucket.id == _ids[index])
+                      .where((bucket) => bucket.id == _bucketIds[index])
                       .firstOrNull
                       ?.name ??
-                  _names[index],
+                  _bucketNames[index],
               allocationBps:
                   parseScaledDecimal(_percentages[index].text, 0) * 100,
             ),
@@ -113,7 +113,9 @@ class _BudgetDialogState extends ConsumerState<BudgetDialog> {
             inputFormatters: [FilteringTextInputFormatter.digitsOnly],
             enabled: !_saving,
             keyboardType: TextInputType.number,
-            decoration: InputDecoration(labelText: '${_names[index]} (%)'),
+            decoration: InputDecoration(
+              labelText: '${_bucketNames[index]} (%)',
+            ),
           ),
         if (_error != null)
           Text(

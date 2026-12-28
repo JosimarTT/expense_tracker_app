@@ -1,13 +1,11 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 import '../domain/category_options.dart';
 
 /// The bundled artwork for a category icon key; unknown keys use the generic one.
 String categoryIconAsset(String iconKey) {
-  final key = CategoryPresentationOptions.iconKeys.contains(iconKey)
-      ? iconKey
-      : 'category';
+  final key = CategoryOptions.iconKeys.contains(iconKey) ? iconKey : 'category';
   return 'assets/images/categories/$key.svg';
 }
 

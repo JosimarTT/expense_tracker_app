@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// A short notice or empty message, in the same card as the content around it.
 class MessageCard extends StatelessWidget {

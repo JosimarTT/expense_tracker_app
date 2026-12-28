@@ -21,7 +21,7 @@ import 'package:expense_tracker_app/features/schedules/presentation/schedules_pa
 import 'package:expense_tracker_app/features/transactions/data/repositories/local_transaction_repository.dart';
 import 'package:expense_tracker_app/features/transactions/domain/entities/financial_transaction.dart';
 import 'package:expense_tracker_app/features/transactions/presentation/transaction_dialog.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -289,7 +289,7 @@ void main() {
       24,
     );
     final swatches = [
-      for (final color in CategoryPresentationOptions.colors)
+      for (final color in CategoryOptions.colors)
         tester.getRect(find.byKey(ValueKey('category-color-$color'))),
     ];
     final secondRow = swatches.firstWhere((r) => r.top > swatches.first.top);

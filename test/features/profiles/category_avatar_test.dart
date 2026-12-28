@@ -6,7 +6,7 @@ import 'package:expense_tracker_app/features/profiles/domain/profile.dart';
 import 'package:expense_tracker_app/features/profiles/presentation/category_avatar.dart';
 import 'package:expense_tracker_app/features/profiles/presentation/category_editor_dialog.dart';
 import 'package:expense_tracker_app/features/profiles/presentation/profile_avatar.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -29,7 +29,7 @@ void main() {
       await tester.ensureVisible(iconOption);
       await tester.tap(iconOption);
       await tester.pumpAndSettle();
-      final color = CategoryPresentationOptions.colors[1];
+      final color = CategoryOptions.colors[1];
       final colorOption = find.byKey(ValueKey('category-color-$color'));
       await tester.ensureVisible(colorOption);
       await tester.tap(colorOption);
@@ -37,10 +37,7 @@ void main() {
       final avatars = tester
           .widgetList<CategoryAvatar>(find.byType(CategoryAvatar))
           .toList();
-      expect(
-        avatars,
-        hasLength(CategoryPresentationOptions.iconKeys.length + 1),
-      );
+      expect(avatars, hasLength(CategoryOptions.iconKeys.length + 1));
       expect(avatars.every((avatar) => avatar.colorArgb == color), isTrue);
       final fieldAvatar = tester.widget<CategoryAvatar>(
         find.descendant(
@@ -56,8 +53,7 @@ void main() {
     tester,
   ) async {
     final assets = [
-      for (final key in CategoryPresentationOptions.iconKeys)
-        categoryIconAsset(key),
+      for (final key in CategoryOptions.iconKeys) categoryIconAsset(key),
       for (final avatar in ProfileAvatar.values) avatar.asset,
       for (final tab in ['home', 'transactions', 'stats', 'profile']) ...[
         'assets/images/nav/$tab.svg',

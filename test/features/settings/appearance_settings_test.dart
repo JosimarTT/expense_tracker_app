@@ -8,9 +8,11 @@ import 'package:expense_tracker_app/features/profiles/domain/profile.dart';
 import 'package:expense_tracker_app/features/settings/data/local_settings_repository.dart';
 import 'package:expense_tracker_app/features/settings/domain/settings_repository.dart';
 import 'package:expense_tracker_app/features/settings/presentation/appearance_settings.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import '../../support/finders.dart';
 
 Future<void> settle(WidgetTester tester) async {
   await tester.runAsync(
@@ -82,7 +84,7 @@ void main() {
         ),
       );
       await settle(tester);
-      await tester.tap(find.byTooltip('Profile'));
+      await tester.tap(findTooltip('Profile'));
       await settle(tester);
 
       final settings = find.byType(AppearanceSettings);

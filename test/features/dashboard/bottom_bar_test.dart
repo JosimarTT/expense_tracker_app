@@ -2,10 +2,12 @@ import 'dart:io';
 
 import 'package:expense_tracker_app/app/theme/app_palette.dart';
 import 'package:expense_tracker_app/app/theme/app_theme.dart';
-import 'package:expense_tracker_app/features/dashboard/presentation/dashboard_widgets.dart';
-import 'package:flutter/material.dart';
+import 'package:expense_tracker_app/features/dashboard/presentation/dashboard_bottom_bar.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import '../../support/finders.dart';
 
 void main() {
   testWidgets('The selected icon is filled with the palette color', (
@@ -19,7 +21,7 @@ void main() {
           theme: AppTheme.build(palette, Brightness.light),
           home: Scaffold(
             bottomNavigationBar: DashboardBottomBar(
-              selected: 0,
+              selected: DashboardTab.home,
               onSelected: (_) {},
               onAdd: () {},
             ),
@@ -49,7 +51,7 @@ void main() {
       MaterialApp(
         home: Scaffold(
           bottomNavigationBar: DashboardBottomBar(
-            selected: 2,
+            selected: DashboardTab.stats,
             onSelected: (_) {},
             onAdd: () {},
           ),
@@ -83,7 +85,7 @@ void main() {
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
       final semantics = tester.ensureSemantics();
-      var selected = 0;
+      var selected = DashboardTab.home;
       await tester.pumpWidget(
         MaterialApp(
           builder: (context, child) => MediaQuery(
@@ -93,7 +95,7 @@ void main() {
           ),
           home: Scaffold(
             bottomNavigationBar: DashboardBottomBar(
-              selected: 0,
+              selected: DashboardTab.home,
               onSelected: (value) => selected = value,
               onAdd: () {},
             ),
@@ -102,11 +104,11 @@ void main() {
       );
       for (final label in ['Home', 'Transactions', 'Stats', 'Profile']) {
         expect(find.text(label), labelled ? findsOneWidget : findsNothing);
-        expect(find.byTooltip(label), labelled ? findsNothing : findsOneWidget);
+        expect(findTooltip(label), labelled ? findsNothing : findsOneWidget);
         expect(find.bySemanticsLabel(RegExp(label)), findsOneWidget);
       }
       await tester.tap(find.byKey(const ValueKey('dashboard-tab-1')));
-      expect(selected, 1);
+      expect(selected, DashboardTab.transactions);
       expect(tester.takeException(), isNull);
       semantics.dispose();
     });

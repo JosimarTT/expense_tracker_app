@@ -6,7 +6,7 @@ import 'package:expense_tracker_app/features/profiles/domain/category_options.da
 import 'package:expense_tracker_app/features/profiles/domain/profile.dart';
 import 'package:expense_tracker_app/features/transactions/domain/entities/financial_transaction.dart';
 import 'package:expense_tracker_app/features/transactions/presentation/providers/transaction_scope_provider.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -128,7 +128,7 @@ void main() {
             body: SingleChildScrollView(
               child: Wrap(
                 children: [
-                  for (final color in CategoryPresentationOptions.colors)
+                  for (final color in CategoryOptions.colors)
                     CategoryFilterPill(
                       category: category('$color', color: color),
                       selected: true,
@@ -140,7 +140,7 @@ void main() {
           ),
         ),
       );
-      for (final color in CategoryPresentationOptions.colors) {
+      for (final color in CategoryOptions.colors) {
         final chip = tester.widget<FilterChip>(
           find.widgetWithText(FilterChip, '$color'),
         );

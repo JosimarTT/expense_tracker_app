@@ -9,16 +9,8 @@ BudgetRule monthlyRule() => BudgetRule(
   name: 'October',
   month: DateTime(2026, 10),
   buckets: [
-    BudgetBucket(
-      id: 'needs',
-      name: 'Needs',
-      allocationBps: 5000,
-    ),
-    BudgetBucket(
-      id: 'wants',
-      name: 'Wants',
-      allocationBps: 3000,
-    ),
+    BudgetBucket(id: 'needs', name: 'Needs', allocationBps: 5000),
+    BudgetBucket(id: 'wants', name: 'Wants', allocationBps: 3000),
     BudgetBucket(id: 'savings', name: 'Savings', allocationBps: 2000),
   ],
 );
@@ -113,7 +105,6 @@ void main() {
     expect(result.incomeMinor, 100000);
     expect(result.expenseMinor, 50000);
     expect(result.savingsMinor, 20000);
-    expect(result.remainingMinor, 30000);
     final savings = result.buckets.singleWhere(
       (row) => row.bucket.id == 'savings',
     );
@@ -147,7 +138,6 @@ void main() {
     );
     expect(result.incomeMinor, 100000);
     expect(result.expenseMinor, 67000);
-    expect(result.balanceMinor, 33000);
     expect(result.buckets[1].spentMinor, 10000);
     final needs = result.buckets.first;
     expect(needs.targetMinor, 50000);
@@ -169,12 +159,7 @@ void main() {
           TransactionType.income,
           date: DateTime(2026, 10),
         ),
-        entry(
-          'at-end',
-          200,
-          TransactionType.income,
-          date: DateTime(2026, 11),
-        ),
+        entry('at-end', 200, TransactionType.income, date: DateTime(2026, 11)),
         entry(
           'before',
           300,

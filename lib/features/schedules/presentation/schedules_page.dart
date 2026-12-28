@@ -1,11 +1,11 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../../profiles/presentation/profile_money.dart';
 import '../../../app/providers.dart';
 import '../../../app/theme/app_colors.dart';
 import '../../../core/errors/error_message.dart';
-import '../../../core/money/money_format.dart';
 import '../../../core/widgets/adaptive_form.dart';
 import '../../../core/widgets/confirm_delete.dart';
 import '../../../core/widgets/message_card.dart';
@@ -104,7 +104,7 @@ class _SchedulesPageState extends ConsumerState<SchedulesPage>
       await _run(
         () => ref
             .read(scheduleRepositoryProvider)
-            .processDue(widget.profile.id, DateTime.now()),
+            .postDueAutomatic(widget.profile.id, DateTime.now()),
       );
     }
   }
@@ -153,7 +153,7 @@ class _SchedulesPageState extends ConsumerState<SchedulesPage>
         paused: false,
         skipBefore: skip ? now : null,
       );
-      await repo.processDue(widget.profile.id, now);
+      await repo.postDueAutomatic(widget.profile.id, now);
     });
   }
 
@@ -189,7 +189,7 @@ class _SchedulesPageState extends ConsumerState<SchedulesPage>
                 : () => _run(
                     () => ref
                         .read(scheduleRepositoryProvider)
-                        .processDue(widget.profile.id, DateTime.now()),
+                        .postDueAutomatic(widget.profile.id, DateTime.now()),
                   ),
             icon: const Icon(Icons.refresh),
           ),
@@ -323,11 +323,10 @@ class _SchedulesPageState extends ConsumerState<SchedulesPage>
     List<TransactionCategory>? categories,
   ) {
     final theme = Theme.of(context);
-    final money = formatMoney(
+    final formattedAmount = formatProfileMoney(
+      context,
+      widget.profile,
       schedule.amountMinor,
-      widget.profile.currencyCode,
-      widget.profile.currencyScale,
-      locale: View.of(context).platformDispatcher.locale.toString(),
     );
     final category = categories
         ?.where((category) => category.id == schedule.categoryId)
@@ -349,8 +348,7 @@ class _SchedulesPageState extends ConsumerState<SchedulesPage>
               children: [
                 CategoryAvatar(
                   colorArgb:
-                      category?.colorArgb ??
-                      CategoryPresentationOptions.neutralColor,
+                      category?.colorArgb ?? CategoryOptions.neutralColor,
                   iconKey: category?.iconKey ?? 'category',
                 ),
                 const SizedBox(width: 12),
@@ -367,7 +365,7 @@ class _SchedulesPageState extends ConsumerState<SchedulesPage>
                         ),
                       ),
                       Text(
-                        '${schedule.type.amountSign}$money',
+                        '${schedule.type.amountSign}$formattedAmount',
                         style: theme.textTheme.titleMedium?.copyWith(
                           color: schedule.type.amountColor(
                             theme.extension<AppSemanticColors>()!,
@@ -444,7 +442,7 @@ class _SchedulesPageState extends ConsumerState<SchedulesPage>
         if (due)
           PopupMenuItem(
             value: () => _run(
-              () => repository.resolve(
+              () => repository.postOrSkip(
                 profileId: widget.profile.id,
                 scheduleId: schedule.id,
                 expectedIndex: schedule.nextIndex,

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Opens a form as a bottom sheet on narrow screens and as a dialog otherwise.
 /// Only the form's own actions or system back close it, so input is not lost.

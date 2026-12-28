@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Swipes [child] left to ask for deletion, over a rounded error background.
 ///

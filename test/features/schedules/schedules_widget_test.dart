@@ -13,7 +13,7 @@ import 'package:expense_tracker_app/features/schedules/domain/transaction_schedu
 import 'package:expense_tracker_app/features/schedules/presentation/due_entries_card.dart';
 import 'package:expense_tracker_app/features/schedules/presentation/schedules_page.dart';
 import 'package:expense_tracker_app/features/transactions/domain/entities/financial_transaction.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -520,7 +520,9 @@ void main() {
     // Posting moves the monthly entry ahead and completes the one-time one.
     await add(tester, 'Music', automatic: true, unit: RepeatUnit.month);
     await add(tester, 'Course', days: 1, automatic: true);
-    await tester.runAsync(() => schedules.processDue('a', DateTime.now()));
+    await tester.runAsync(
+      () => schedules.postDueAutomatic('a', DateTime.now()),
+    );
     await open(tester);
     final tops = [
       for (final finder in [

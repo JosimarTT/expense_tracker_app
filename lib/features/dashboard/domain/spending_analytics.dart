@@ -9,7 +9,7 @@ class SpendingAnalytics {
   }) : month = DateTime(month.year, month.month) {
     final end = DateTime(month.year, month.month + 1);
     final previous = DateTime(month.year, month.month - 1);
-    dailyMinor = List.filled(
+    periodMinor = List.filled(
       DateTime(month.year, month.month + 1, 0).day,
       BigInt.zero,
     );
@@ -28,7 +28,7 @@ class SpendingAnalytics {
           (value) => value + amount,
           ifAbsent: () => amount,
         );
-        dailyMinor[date.day - 1] += amount;
+        periodMinor[date.day - 1] += amount;
       } else if (!date.isBefore(previous) && date.isBefore(this.month)) {
         previousExpenseMinor += amount;
       }
@@ -49,7 +49,7 @@ class SpendingAnalytics {
     expenseCount = totals.expenseCount;
     previousExpenseMinor = previousExpense ?? BigInt.zero;
     categoryMinor.addAll(categories);
-    dailyMinor = [for (final period in periods) period.totals.expense];
+    periodMinor = [for (final period in periods) period.totals.expense];
     periodStarts = [for (final period in periods) period.start];
   }
 
@@ -62,7 +62,7 @@ class SpendingAnalytics {
   BigInt previousExpenseMinor = BigInt.zero;
   int expenseCount = 0;
   final Map<String, BigInt> categoryMinor = {};
-  late final List<BigInt> dailyMinor;
+  late final List<BigInt> periodMinor;
 
   DateTime periodStart(int index) =>
       periodStarts?[index] ?? DateTime(month.year, month.month, index + 1);

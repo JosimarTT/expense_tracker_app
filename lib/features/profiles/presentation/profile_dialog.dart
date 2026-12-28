@@ -1,6 +1,7 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/widgets/device_locale.dart';
 import '../../../app/providers.dart';
 import '../../../app/theme/app_colors.dart';
 import '../../../app/theme/app_palette.dart';
@@ -139,7 +140,7 @@ class _ProfileDialogState extends ConsumerState<ProfileDialog> {
     final nameError = _validateName(_name.text, profiles);
     final nameIsValid = profilesState.asData != null && nameError == null;
     final currency = Currency.fromCode(_currency);
-    final locale = View.of(context).platformDispatcher.locale.toString();
+    final locale = deviceLocale(context);
     final content = ConstrainedBox(
       constraints: BoxConstraints(
         maxWidth: 520,
@@ -287,9 +288,7 @@ class _ProfileDialogState extends ConsumerState<ProfileDialog> {
                 decoration: BoxDecoration(
                   color: theme.brightness == Brightness.dark
                       ? colors.surfaceContainerLow
-                      : palette.primarySubtle.withValues(
-                          alpha: 0.7,
-                        ),
+                      : palette.primarySubtle.withValues(alpha: 0.7),
                   borderRadius: BorderRadius.circular(18),
                   border: Border.all(
                     color: theme.brightness == Brightness.dark
@@ -301,11 +300,7 @@ class _ProfileDialogState extends ConsumerState<ProfileDialog> {
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Icon(
-                      Icons.lock_outline,
-                      size: 18,
-                      color: palette.progress,
-                    ),
+                    Icon(Icons.lock_outline, size: 18, color: palette.progress),
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
@@ -396,18 +391,12 @@ class _ProfileDialogState extends ConsumerState<ProfileDialog> {
                     ? (isDark
                           ? colors.surfaceContainerLow
                           : palette.primarySubtle)
-                    : (isDark
-                          ? colors.surface
-                          : colors.surfaceContainerLow),
+                    : (isDark ? colors.surface : colors.surfaceContainerLow),
                 foregroundColor: isSelected
-                    ? (isDark
-                          ? AppColors.darkTextPrimary
-                          : palette.primaryDark)
+                    ? (isDark ? AppColors.darkTextPrimary : palette.primaryDark)
                     : colors.onSurfaceVariant,
                 side: BorderSide(
-                  color: isSelected
-                      ? colors.primary
-                      : colors.outlineVariant,
+                  color: isSelected ? colors.primary : colors.outlineVariant,
                   width: isSelected ? 2 : 1,
                 ),
                 shape: RoundedRectangleBorder(

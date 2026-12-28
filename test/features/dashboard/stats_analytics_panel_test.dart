@@ -7,7 +7,7 @@ import 'package:expense_tracker_app/features/profiles/domain/profile.dart';
 import 'package:expense_tracker_app/features/transactions/domain/transaction_filter.dart';
 import 'package:expense_tracker_app/features/transactions/presentation/providers/transaction_scope_provider.dart';
 import 'package:fl_chart/fl_chart.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -37,10 +37,7 @@ void main() {
             overrides: [
               statsTotalsProvider.overrideWith(
                 (ref, key) => Stream.value(
-                  TransactionTotals(
-                    expenseMinor: BigInt.from(300),
-                    expenseCount: 2,
-                  ),
+                  TransactionTotals(expense: BigInt.from(300), expenseCount: 2),
                 ),
               ),
               statsCategoriesProvider.overrideWith(
@@ -53,7 +50,7 @@ void main() {
                       start: DateTime(2026, month),
                       end: DateTime(2026, month + 1),
                       totals: TransactionTotals(
-                        expenseMinor: BigInt.from(month * 100),
+                        expense: BigInt.from(month * 100),
                       ),
                     ),
                 ]),
@@ -73,7 +70,7 @@ void main() {
                     StatsAnalyticsPanel(
                       profile: profile,
                       categories: const [],
-                      money: (amount) => '\$$amount',
+                      formatAmount: (amount) => '\$$amount',
                     ),
                   ],
                 ),
@@ -89,7 +86,7 @@ void main() {
             .setDates(const DateScope.allTime());
         await tester.pumpAndSettle();
         expect(find.textContaining('vs previous month'), findsNothing);
-        await tester.scrollUntilVisible(find.byType(DailySpendingChart), 150);
+        await tester.scrollUntilVisible(find.byType(SpendingTrendChart), 150);
         expect(find.text('Monthly trend'), findsOneWidget);
         final chart = tester.widget<LineChart>(find.byType(LineChart));
         expect(chart.data.lineBarsData.single.spots.map((spot) => spot.y), [
@@ -128,7 +125,7 @@ void main() {
             body: StatsAnalyticsPanel(
               profile: profile,
               categories: const [],
-              money: (amount) => '\$$amount',
+              formatAmount: (amount) => '\$$amount',
             ),
           ),
         ),
@@ -152,7 +149,7 @@ void main() {
           statsTotalsProvider.overrideWith(
             (ref, key) => Stream.value(
               TransactionTotals(
-                incomeMinor: BigInt.parse('9223372036854775808'),
+                income: BigInt.parse('9223372036854775808'),
                 incomeCount: 2,
               ),
             ),
@@ -167,7 +164,7 @@ void main() {
               child: StatsAnalyticsPanel(
                 profile: profile,
                 categories: const [],
-                money: (amount) => '\$$amount',
+                formatAmount: (amount) => '\$$amount',
               ),
             ),
           ),
@@ -190,20 +187,18 @@ void main() {
       MaterialApp(
         theme: AppTheme.light,
         home: Scaffold(
-          body: DailySpendingChart(
-            money: (amount) => '\$$amount',
+          body: SpendingTrendChart(
+            formatAmount: (amount) => '\$$amount',
             analytics: SpendingAnalytics.aggregated(
               month: DateTime(2026),
-              totals: TransactionTotals(expenseMinor: BigInt.from(300)),
+              totals: TransactionTotals(expense: BigInt.from(300)),
               categories: const {},
               periods: [
                 for (final (year, amount) in [(1925, 100), (1926, 200)])
                   PeriodTotal(
                     start: DateTime(year),
                     end: DateTime(year + 1),
-                    totals: TransactionTotals(
-                      expenseMinor: BigInt.from(amount),
-                    ),
+                    totals: TransactionTotals(expense: BigInt.from(amount)),
                   ),
               ],
               granularity: PeriodGranularity.year,
@@ -238,7 +233,7 @@ void main() {
             body: StatsAnalyticsPanel(
               profile: profile,
               categories: const [],
-              money: (amount) => '\$$amount',
+              formatAmount: (amount) => '\$$amount',
             ),
           ),
         ),
@@ -270,7 +265,7 @@ void main() {
             statsTotalsProvider.overrideWith(
               (ref, key) => Stream.value(
                 TransactionTotals(
-                  expenseMinor: BigInt.from(100),
+                  expense: BigInt.from(100),
                   expenseCount: 1,
                   firstOccurredAt: first.toUtc(),
                   lastOccurredAt: last.toUtc(),
@@ -285,7 +280,7 @@ void main() {
                 PeriodTotal(
                   start: key.granularity.floor(first),
                   end: key.granularity.next(key.granularity.floor(first)),
-                  totals: TransactionTotals(expenseMinor: BigInt.from(100)),
+                  totals: TransactionTotals(expense: BigInt.from(100)),
                 ),
               ]),
             ),
@@ -297,7 +292,7 @@ void main() {
                 child: StatsAnalyticsPanel(
                   profile: profile,
                   categories: const [],
-                  money: (amount) => '\$$amount',
+                  formatAmount: (amount) => '\$$amount',
                 ),
               ),
             ),
@@ -311,8 +306,8 @@ void main() {
           .read(transactionScopeProvider('a').notifier)
           .setDates(const DateScope.allTime());
       await tester.pumpAndSettle();
-      final chart = tester.widget<DailySpendingChart>(
-        find.byType(DailySpendingChart),
+      final chart = tester.widget<SpendingTrendChart>(
+        find.byType(SpendingTrendChart),
       );
       expect(chart.analytics.granularity, expected);
       expect(chart.analytics.comparePreviousMonth, isFalse);

@@ -1,4 +1,4 @@
-abstract final class CategoryPresentationOptions {
+abstract final class CategoryOptions {
   static const iconKeys = {
     'category',
     'payments',

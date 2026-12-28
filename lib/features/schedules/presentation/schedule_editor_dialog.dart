@@ -1,6 +1,7 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/widgets/device_locale.dart';
 import '../../../app/providers.dart';
 import '../../../core/errors/error_message.dart';
 import '../../../core/money/amount_input_formatter.dart';
@@ -34,9 +35,7 @@ class ScheduleEditorDialog extends ConsumerStatefulWidget {
 class _ScheduleEditorDialogState extends ConsumerState<ScheduleEditorDialog> {
   late final _name = TextEditingController(text: widget.existing?.name);
   late final _notes = TextEditingController(text: widget.existing?.notes);
-  late final _decimalSeparator = inputDecimalSeparator(
-    View.of(context).platformDispatcher.locale.toString(),
-  );
+  late final _decimalSeparator = inputDecimalSeparator(deviceLocale(context));
   late final _amount = TextEditingController(
     text: widget.existing == null
         ? ''

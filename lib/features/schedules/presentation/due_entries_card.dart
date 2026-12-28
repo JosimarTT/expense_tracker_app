@@ -1,11 +1,12 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../../../core/widgets/amount_placement.dart';
+import '../../profiles/presentation/profile_money.dart';
 import '../../../core/widgets/card_header.dart';
 import '../../../app/providers.dart';
 import '../../../app/theme/app_colors.dart';
-import '../../../core/money/money_format.dart';
 import '../../../core/widgets/adaptive_form.dart';
 import '../../profiles/domain/category_options.dart';
 import '../../profiles/domain/profile.dart';
@@ -50,13 +51,12 @@ class _DueEntriesCardState extends ConsumerState<DueEntriesCard>
     final theme = Theme.of(context);
     final semantic = theme.extension<AppSemanticColors>()!;
     final color = schedule.type.amountColor(semantic);
-    final money = formatMoney(
+    final formattedAmount = formatProfileMoney(
+      context,
+      widget.profile,
       schedule.amountMinor,
-      widget.profile.currencyCode,
-      widget.profile.currencyScale,
-      locale: View.of(context).platformDispatcher.locale.toString(),
     );
-    final amountText = '${schedule.type.amountSign}$money';
+    final amountText = '${schedule.type.amountSign}$formattedAmount';
     final amount = Text(
       amountText,
       style: theme.textTheme.titleMedium?.copyWith(color: color),
@@ -67,18 +67,13 @@ class _DueEntriesCardState extends ConsumerState<DueEntriesCard>
         color: theme.textButtonTheme.style?.foregroundColor?.resolve({}),
       ),
     );
-    // Same rule as the transaction rows.
-    final sideAmount =
-        MediaQuery.sizeOf(context).width >= 390 &&
-        MediaQuery.textScalerOf(context).scale(16) <= 20 &&
-        amountText.length <= 16;
+    final sideAmount = fitsAmountBeside(context, amountText);
     return Card(
       margin: EdgeInsets.zero,
       child: ListTile(
         contentPadding: const EdgeInsets.symmetric(horizontal: 16),
         leading: CategoryAvatar(
-          colorArgb:
-              category?.colorArgb ?? CategoryPresentationOptions.neutralColor,
+          colorArgb: category?.colorArgb ?? CategoryOptions.neutralColor,
           iconKey: category?.iconKey ?? 'category',
         ),
         title: Text(schedule.name),

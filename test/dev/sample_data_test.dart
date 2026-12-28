@@ -6,6 +6,8 @@ import 'package:expense_tracker_app/features/transactions/domain/entities/financ
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../support/transactions.dart';
+
 void main() {
   final now = DateTime(2026, 7, 15, 12);
 
@@ -28,10 +30,7 @@ void main() {
   Future<List<FinancialTransaction>> entries(
     ProviderContainer container,
     String profileId,
-  ) => container
-      .read(transactionRepositoryProvider)
-      .watchTransactions(profileId)
-      .first;
+  ) => container.read(transactionRepositoryProvider).watchAll(profileId).first;
 
   test('rejects unknown names and lists the valid ones', () {
     expect(DebugData.parse('data'), DebugData.data);
@@ -99,8 +98,12 @@ void main() {
       );
       for (final profile in await database.select(database.profiles).get()) {
         final id = profile.profileId;
-        await container.read(scheduleRepositoryProvider).processDue(id, at);
-        await container.read(savingsRepositoryProvider).process(id, at);
+        await container
+            .read(scheduleRepositoryProvider)
+            .postDueAutomatic(id, at);
+        await container
+            .read(savingsRepositoryProvider)
+            .recalculateUnusedMoney(id, at);
       }
     });
   }

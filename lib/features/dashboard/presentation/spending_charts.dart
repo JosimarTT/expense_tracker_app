@@ -1,5 +1,5 @@
 import 'package:fl_chart/fl_chart.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:intl/intl.dart';
 
@@ -14,7 +14,7 @@ class SpendingOverview extends StatelessWidget {
   const SpendingOverview({
     required this.analytics,
     required this.categories,
-    required this.money,
+    required this.formatAmount,
     this.title = 'Spending overview',
     this.compact = false,
     this.onShowAll,
@@ -23,7 +23,7 @@ class SpendingOverview extends StatelessWidget {
 
   final SpendingAnalytics analytics;
   final List<TransactionCategory> categories;
-  final String Function(BigInt) money;
+  final String Function(BigInt) formatAmount;
   final String title;
   final bool compact;
   final VoidCallback? onShowAll;
@@ -61,7 +61,7 @@ class SpendingOverview extends StatelessWidget {
               ? AppColors.darkTextMuted
               : AppColors.chartOther)
         : colors[entries[index].key] ??
-              const Color(CategoryPresentationOptions.neutralColor);
+              const Color(CategoryOptions.neutralColor);
     final otherDescription = grouped
         ? 'Other: ${sorted.length - 4} categories. '
               '${sorted.skip(4).map((entry) => names[entry.key] ?? entry.key).join(', ')}'
@@ -71,7 +71,11 @@ class SpendingOverview extends StatelessWidget {
     );
     final percentageWidth = textWidth(context, '100%', legendStyle) + 4;
     final amountWidth = entries.fold<double>(0, (width, entry) {
-      final measured = textWidth(context, money(entry.value), legendStyle);
+      final measured = textWidth(
+        context,
+        formatAmount(entry.value),
+        legendStyle,
+      );
       return measured > width ? measured : width;
     });
     bool amountsFitColumn(double legendWidth) =>
@@ -115,7 +119,7 @@ class SpendingOverview extends StatelessWidget {
       ],
     );
     Widget amountCell(int index, TextAlign align) => Text(
-      money(entries[index].value),
+      formatAmount(entries[index].value),
       key: ValueKey('legend-amount-${entries[index].key}'),
       textAlign: align,
       style: legendStyle,
@@ -189,7 +193,7 @@ class SpendingOverview extends StatelessWidget {
     final centerWidth = compact ? 60.0 : 80.0;
     final totalStyle = theme.textTheme.labelLarge;
     final totalFits =
-        textWidth(context, money(analytics.expenseMinor), totalStyle) <=
+        textWidth(context, formatAmount(analytics.expenseMinor), totalStyle) <=
             centerWidth &&
         MediaQuery.textScalerOf(context).scale(16) <= 20;
     final chart = SizedBox(
@@ -198,7 +202,7 @@ class SpendingOverview extends StatelessWidget {
       child: Semantics(
         container: true,
         label:
-            'Total expenses: ${money(analytics.expenseMinor)}. Category breakdown follows.',
+            'Total expenses: ${formatAmount(analytics.expenseMinor)}. Category breakdown follows.',
         child: ExcludeSemantics(
           child: Stack(
             alignment: Alignment.center,
@@ -228,7 +232,7 @@ class SpendingOverview extends StatelessWidget {
                   children: [
                     if (totalFits) ...[
                       Text(
-                        money(analytics.expenseMinor),
+                        formatAmount(analytics.expenseMinor),
                         textAlign: TextAlign.center,
                         style: totalStyle,
                       ),
@@ -257,7 +261,7 @@ class SpendingOverview extends StatelessWidget {
                     DateFormat.yMMMM().format(analytics.month),
               ),
             if (!compact || !totalFits || entries.isEmpty)
-              Text('Total expenses: ${money(analytics.expenseMinor)}'),
+              Text('Total expenses: ${formatAmount(analytics.expenseMinor)}'),
             const SizedBox(height: 16),
             if (entries.isEmpty)
               Padding(
@@ -310,11 +314,11 @@ class SpendingOverview extends StatelessWidget {
 class ExpenseStatsCard extends StatelessWidget {
   const ExpenseStatsCard({
     required this.analytics,
-    required this.money,
+    required this.formatAmount,
     super.key,
   });
   final SpendingAnalytics analytics;
-  final String Function(BigInt) money;
+  final String Function(BigInt) formatAmount;
 
   @override
   Widget build(BuildContext context) {
@@ -334,7 +338,7 @@ class ExpenseStatsCard extends StatelessWidget {
                   Text('Total expenses', style: theme.textTheme.titleMedium),
                   const SizedBox(height: 8),
                   Text(
-                    money(analytics.expenseMinor),
+                    formatAmount(analytics.expenseMinor),
                     style: theme.textTheme.headlineMedium,
                   ),
                   const SizedBox(height: 8),
@@ -371,14 +375,14 @@ class ExpenseStatsCard extends StatelessWidget {
   }
 }
 
-class DailySpendingChart extends StatelessWidget {
-  const DailySpendingChart({
+class SpendingTrendChart extends StatelessWidget {
+  const SpendingTrendChart({
     required this.analytics,
-    required this.money,
+    required this.formatAmount,
     super.key,
   });
   final SpendingAnalytics analytics;
-  final String Function(BigInt) money;
+  final String Function(BigInt) formatAmount;
 
   @override
   Widget build(BuildContext context) {
@@ -393,14 +397,17 @@ class DailySpendingChart extends StatelessWidget {
     final periodFormat = analytics.granularity == PeriodGranularity.year
         ? DateFormat.y()
         : DateFormat.yMMMd();
-    final max = analytics.dailyMinor.fold(BigInt.zero, (a, b) => a > b ? a : b);
+    final max = analytics.periodMinor.fold(
+      BigInt.zero,
+      (a, b) => a > b ? a : b,
+    );
     final descriptions = [
-      for (var index = 0; index < analytics.dailyMinor.length; index++)
-        if (analytics.dailyMinor[index] > BigInt.zero)
-          '${periodFormat.format(analytics.periodStart(index))}: ${money(analytics.dailyMinor[index])}',
+      for (var index = 0; index < analytics.periodMinor.length; index++)
+        if (analytics.periodMinor[index] > BigInt.zero)
+          '${periodFormat.format(analytics.periodStart(index))}: ${formatAmount(analytics.periodMinor[index])}',
     ];
     return Card(
-      key: const Key('daily-spending'),
+      key: const Key('spending-trend'),
       margin: EdgeInsets.zero,
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -421,7 +428,7 @@ class DailySpendingChart extends StatelessWidget {
               )
             else ...[
               Text(
-                'Highest ${frequency.toLowerCase()} spending: ${money(max)}',
+                'Highest ${frequency.toLowerCase()} spending: ${formatAmount(max)}',
               ),
               const SizedBox(height: 12),
               Semantics(
@@ -434,9 +441,9 @@ class DailySpendingChart extends StatelessWidget {
                       duration: Duration.zero,
                       LineChartData(
                         minX: 1,
-                        maxX: analytics.dailyMinor.length < 2
+                        maxX: analytics.periodMinor.length < 2
                             ? 2
-                            : analytics.dailyMinor.length.toDouble(),
+                            : analytics.periodMinor.length.toDouble(),
                         minY: 0,
                         maxY: 1,
                         clipData: const FlClipData.all(),
@@ -458,14 +465,15 @@ class DailySpendingChart extends StatelessWidget {
                               interval:
                                   analytics.granularity == PeriodGranularity.day
                                   ? 7
-                                  : (analytics.dailyMinor.length / 4)
+                                  : (analytics.periodMinor.length / 4)
                                         .ceilToDouble()
                                         .clamp(1, double.infinity),
                               reservedSize:
                                   MediaQuery.textScalerOf(context).scale(20) +
                                   8,
                               getTitlesWidget: (value, meta) => Text(
-                                value < 1 || value > analytics.dailyMinor.length
+                                value < 1 ||
+                                        value > analytics.periodMinor.length
                                     ? ''
                                     : analytics.granularity ==
                                           PeriodGranularity.day
@@ -491,7 +499,7 @@ class DailySpendingChart extends StatelessWidget {
                             getTooltipItems: (spots) => [
                               for (final spot in spots)
                                 LineTooltipItem(
-                                  '${periodFormat.format(analytics.periodStart(spot.x.toInt() - 1))}\n${money(analytics.dailyMinor[spot.x.toInt() - 1])}',
+                                  '${periodFormat.format(analytics.periodStart(spot.x.toInt() - 1))}\n${formatAmount(analytics.periodMinor[spot.x.toInt() - 1])}',
                                   TextStyle(color: theme.colorScheme.onSurface),
                                 ),
                             ],
@@ -503,12 +511,12 @@ class DailySpendingChart extends StatelessWidget {
                             spots: [
                               for (
                                 var index = 0;
-                                index < analytics.dailyMinor.length;
+                                index < analytics.periodMinor.length;
                                 index++
                               )
                                 FlSpot(
                                   index + 1.0,
-                                  analytics.dailyMinor[index] / max,
+                                  analytics.periodMinor[index] / max,
                                 ),
                             ],
                             color: semantic.expense,

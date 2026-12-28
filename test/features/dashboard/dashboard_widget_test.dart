@@ -8,7 +8,9 @@ import 'package:expense_tracker_app/core/database/app_database.dart'
 import 'package:expense_tracker_app/features/budgets/data/local_budget_repository.dart';
 import 'package:expense_tracker_app/features/budgets/domain/entities/budget_rule.dart';
 import 'package:expense_tracker_app/features/dashboard/presentation/dashboard_page.dart';
-import 'package:expense_tracker_app/features/dashboard/presentation/dashboard_widgets.dart';
+import 'package:expense_tracker_app/features/dashboard/presentation/dashboard_empty_state.dart';
+import 'package:expense_tracker_app/features/dashboard/presentation/dashboard_summary_card.dart';
+import 'package:expense_tracker_app/features/dashboard/presentation/monthly_budget_card.dart';
 import 'package:expense_tracker_app/features/dashboard/presentation/spending_charts.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:expense_tracker_app/features/profiles/data/local_profile_repository.dart';
@@ -18,11 +20,13 @@ import 'package:expense_tracker_app/features/profiles/presentation/profile_selec
 import 'package:expense_tracker_app/features/transactions/data/repositories/local_transaction_repository.dart';
 import 'package:expense_tracker_app/features/transactions/domain/entities/financial_transaction.dart';
 import 'package:expense_tracker_app/features/transactions/presentation/providers/transaction_scope_provider.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/intl.dart';
+
+import '../../support/transactions.dart';
 
 Future<void> settle(WidgetTester tester) async {
   await tester.runAsync(
@@ -729,7 +733,7 @@ void main() {
       await settle(tester);
       expect(find.text('Coffee'), findsNothing);
       final rows = await tester.runAsync(
-        () => LocalTransactionRepository(db).watchTransactions('a').first,
+        () => LocalTransactionRepository(db).watchAll('a').first,
       );
       expect(rows, isEmpty);
       await close(tester);
@@ -1627,7 +1631,7 @@ void main() {
     );
     notifier.setQuery('');
     await settle(tester);
-    await tester.scrollUntilVisible(find.byType(DailySpendingChart), 200);
+    await tester.scrollUntilVisible(find.byType(SpendingTrendChart), 200);
     expect(find.text('Monthly trend'), findsOneWidget);
     await tester.scrollUntilVisible(
       find.byKey(const Key('monthly-summary')),
@@ -1647,7 +1651,7 @@ void main() {
       ),
     );
     await settle(tester);
-    await tester.scrollUntilVisible(find.byType(DailySpendingChart), -200);
+    await tester.scrollUntilVisible(find.byType(SpendingTrendChart), -200);
     expect(find.text('Weekly trend'), findsOneWidget);
     notifier.setDates(DateScope.month(today));
     notifier.setCategories(const []);
@@ -1785,7 +1789,7 @@ void main() {
         find.text('No expenses recorded in the previous month to compare.'),
         findsOneWidget,
       );
-      await tester.scrollUntilVisible(find.byType(DailySpendingChart), 200);
+      await tester.scrollUntilVisible(find.byType(SpendingTrendChart), 200);
       expect(
         find.text('Record an expense to see your daily trend.'),
         findsOneWidget,

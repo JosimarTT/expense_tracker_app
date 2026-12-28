@@ -13,6 +13,13 @@ class AppDatabase extends _$AppDatabase {
   @override
   int get schemaVersion => 1;
 
+  /// The profile with [profileId], or null if it does not exist or is deleted.
+  Future<Profile?> findActiveProfile(String profileId) =>
+      (select(profiles)..where(
+            (row) => row.profileId.equals(profileId) & row.deletedAt.isNull(),
+          ))
+          .getSingleOrNull();
+
   @override
   MigrationStrategy get migration => MigrationStrategy(
     onCreate: (migrator) => migrator.createAll(),

@@ -8,7 +8,7 @@ import 'package:expense_tracker_app/features/profiles/presentation/profile_avata
 import 'package:expense_tracker_app/features/profiles/presentation/profile_selector.dart';
 import 'package:expense_tracker_app/features/transactions/data/repositories/local_transaction_repository.dart';
 import 'package:expense_tracker_app/features/transactions/domain/entities/financial_transaction.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -277,6 +277,7 @@ void main() {
         find.byKey(const Key('delete-profile')),
         200,
       );
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('delete-profile')));
       await tester.pumpAndSettle();
       await tester.enterText(
@@ -344,6 +345,7 @@ void main() {
         find.byKey(const Key('delete-profile')),
         200,
       );
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('delete-profile')));
       await tester.pumpAndSettle();
       expect(find.text('Permanently delete profile?'), findsOneWidget);
