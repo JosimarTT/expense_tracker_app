@@ -405,10 +405,14 @@ user data.
   shown only when schedules of the selected profile wait for confirmation,
   whatever month is viewed. The header shows "Due entries (N)", where N is the
   number of schedules with something due, and View all, which opens the Schedules
-  page. List at most three, oldest due date first, each with name, amount, due
-  date, a Skip text button and a Confirm filled button. Confirm opens a dialog
-  with the amount prefilled. Use a standard 24px flat card with 16px padding and
-  8px gaps; names, amounts and actions wrap and are never truncated. A loading
+  page. List at most three, oldest due date first, as outlined rows that match
+  Home's Recent transactions: category tile, name, due date, and on the right the
+  signed amount in its transaction color above a "Confirm" label in the text
+  button color. The amount and label move below the date under the same
+  conditions as in transaction rows. Rows have no buttons: tapping one opens the
+  Confirm entry form with the amount prefilled and Cancel, Skip entry and Post
+  entry actions. Use a standard 24px flat card with 16px padding and 8px gaps;
+  names and amounts wrap and are never truncated. A loading
   failure shows a retry action. Automatic entries that fail keep their banner.
 - Home savings uses actual savings transactions, not income minus expenses,
   scoped to the selected profile and month. Show the saved amount only, in the

@@ -11,7 +11,8 @@ import '../../../core/widgets/adaptive_form.dart';
 import '../../profiles/domain/profile.dart';
 import '../domain/transaction_schedule.dart';
 
-/// Posts the next due entry of [schedule], optionally with another amount.
+/// Posts the next due entry of [schedule], optionally with another amount, or
+/// skips it.
 class ConfirmEntryDialog extends ConsumerStatefulWidget {
   const ConfirmEntryDialog({
     required this.profile,
@@ -37,6 +38,8 @@ class _ConfirmEntryDialogState extends ConsumerState<ConfirmEntryDialog> {
     ),
   );
   bool _posting = false;
+  bool _skipping = false;
+  bool get _busy => _posting || _skipping;
   String? _error;
 
   @override
@@ -45,9 +48,10 @@ class _ConfirmEntryDialogState extends ConsumerState<ConfirmEntryDialog> {
     super.dispose();
   }
 
-  Future<void> _post() async {
+  Future<void> _resolve({required bool skip}) async {
     setState(() {
-      _posting = true;
+      _posting = !skip;
+      _skipping = skip;
       _error = null;
     });
     try {
@@ -58,18 +62,21 @@ class _ConfirmEntryDialogState extends ConsumerState<ConfirmEntryDialog> {
             scheduleId: widget.schedule.id,
             expectedIndex: widget.schedule.nextIndex,
             now: DateTime.now(),
-            skip: false,
-            amountMinor: parseScaledDecimal(
-              _amount.text,
-              widget.profile.currencyScale,
-            ),
+            skip: skip,
+            amountMinor: skip
+                ? null
+                : parseScaledDecimal(
+                    _amount.text,
+                    widget.profile.currencyScale,
+                  ),
           );
       if (mounted) Navigator.pop(context);
     } on Object catch (error) {
       if (mounted) {
         setState(() {
-          _posting = false;
-          _error = 'Could not post entry: ${errorMessage(error)}';
+          _posting = _skipping = false;
+          _error =
+              'Could not ${skip ? 'skip' : 'post'} entry: ${errorMessage(error)}';
         });
       }
     }
@@ -77,7 +84,7 @@ class _ConfirmEntryDialogState extends ConsumerState<ConfirmEntryDialog> {
 
   @override
   Widget build(BuildContext context) => AdaptiveForm(
-    saving: _posting,
+    saving: _busy,
     title: 'Confirm entry',
     content: Column(
       mainAxisSize: MainAxisSize.min,
@@ -97,7 +104,7 @@ class _ConfirmEntryDialogState extends ConsumerState<ConfirmEntryDialog> {
               decimalSeparator: _decimalSeparator,
             ),
           ],
-          enabled: !_posting,
+          enabled: !_busy,
           keyboardType: TextInputType.numberWithOptions(
             decimal: widget.profile.currencyScale > 0,
           ),
@@ -113,11 +120,15 @@ class _ConfirmEntryDialogState extends ConsumerState<ConfirmEntryDialog> {
     ),
     actions: [
       TextButton(
-        onPressed: _posting ? null : () => Navigator.pop(context),
+        onPressed: _busy ? null : () => Navigator.pop(context),
         child: const Text('Cancel'),
       ),
+      TextButton(
+        onPressed: _busy ? null : () => _resolve(skip: true),
+        child: const Text('Skip entry'),
+      ),
       FilledButton(
-        onPressed: _posting ? null : _post,
+        onPressed: _busy ? null : () => _resolve(skip: false),
         child: Text(_posting ? 'Posting...' : 'Post entry'),
       ),
     ],

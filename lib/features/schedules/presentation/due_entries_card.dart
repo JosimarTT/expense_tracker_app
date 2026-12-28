@@ -4,10 +4,13 @@ import 'package:intl/intl.dart';
 
 import '../../../core/widgets/card_header.dart';
 import '../../../app/providers.dart';
-import '../../../core/errors/error_message.dart';
+import '../../../app/theme/app_colors.dart';
 import '../../../core/money/money_format.dart';
 import '../../../core/widgets/adaptive_form.dart';
+import '../../profiles/domain/category_options.dart';
 import '../../profiles/domain/profile.dart';
+import '../../profiles/presentation/category_avatar.dart';
+import '../../transactions/domain/entities/financial_transaction.dart';
 import '../domain/transaction_schedule.dart';
 import 'confirm_entry_dialog.dart';
 import 'schedules_page.dart';
@@ -24,8 +27,6 @@ class DueEntriesCard extends ConsumerStatefulWidget {
 class _DueEntriesCardState extends ConsumerState<DueEntriesCard>
     with WidgetsBindingObserver {
   static const _maxShown = 3;
-  bool _busy = false;
-  String? _error;
 
   @override
   void initState() {
@@ -45,73 +46,68 @@ class _DueEntriesCardState extends ConsumerState<DueEntriesCard>
     if (state == AppLifecycleState.resumed) setState(() {});
   }
 
-  Future<void> _skip(TransactionSchedule schedule) async {
-    setState(() {
-      _busy = true;
-      _error = null;
-    });
-    try {
-      await ref
-          .read(scheduleRepositoryProvider)
-          .resolve(
-            profileId: widget.profile.id,
-            scheduleId: schedule.id,
-            expectedIndex: schedule.nextIndex,
-            now: DateTime.now(),
-            skip: true,
-          );
-    } on Object catch (error) {
-      if (mounted) {
-        setState(() => _error = 'Could not skip entry: ${errorMessage(error)}');
-      }
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
+  Widget _entry(TransactionSchedule schedule, TransactionCategory? category) {
+    final theme = Theme.of(context);
+    final semantic = theme.extension<AppSemanticColors>()!;
+    final (sign, color) = switch (schedule.type) {
+      TransactionType.income => ('+', semantic.income),
+      TransactionType.expense => ('-', semantic.expense),
+      TransactionType.savings => ('', semantic.info),
+    };
+    final money = formatMoney(
+      schedule.amountMinor,
+      widget.profile.currencyCode,
+      widget.profile.currencyScale,
+      locale: View.of(context).platformDispatcher.locale.toString(),
+    );
+    final amountText = '$sign$money';
+    final amount = Text(
+      amountText,
+      style: theme.textTheme.titleMedium?.copyWith(color: color),
+    );
+    final confirm = Text(
+      'Confirm',
+      style: theme.textTheme.labelLarge?.copyWith(
+        color: theme.textButtonTheme.style?.foregroundColor?.resolve({}),
+      ),
+    );
+    // Same rule as the transaction rows.
+    final sideAmount =
+        MediaQuery.sizeOf(context).width >= 390 &&
+        MediaQuery.textScalerOf(context).scale(16) <= 20 &&
+        amountText.length <= 16;
+    return Card(
+      margin: EdgeInsets.zero,
+      child: ListTile(
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+        leading: CategoryAvatar(
+          colorArgb:
+              category?.colorArgb ?? CategoryPresentationOptions.neutralColor,
+          iconKey: category?.iconKey ?? 'category',
+        ),
+        title: Text(schedule.name),
+        subtitle: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Due ${DateFormat.yMMMd().format(schedule.nextDate!)}'),
+            if (!sideAmount) ...[amount, confirm],
+          ],
+        ),
+        trailing: sideAmount
+            ? Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [amount, confirm],
+              )
+            : null,
+        onTap: () => showAdaptiveForm<void>(
+          context: context,
+          builder: (_) =>
+              ConfirmEntryDialog(profile: widget.profile, schedule: schedule),
+        ),
+      ),
+    );
   }
-
-  Widget _entry(TransactionSchedule schedule) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      Wrap(
-        alignment: WrapAlignment.spaceBetween,
-        spacing: 8,
-        children: [
-          Text(schedule.name, style: Theme.of(context).textTheme.titleSmall),
-          Text(
-            formatMoney(
-              schedule.amountMinor,
-              widget.profile.currencyCode,
-              widget.profile.currencyScale,
-              locale: View.of(context).platformDispatcher.locale.toString(),
-            ),
-          ),
-        ],
-      ),
-      Text('Due ${DateFormat.yMMMd().format(schedule.nextDate!)}'),
-      Wrap(
-        alignment: WrapAlignment.end,
-        spacing: 8,
-        children: [
-          TextButton(
-            onPressed: _busy ? null : () => _skip(schedule),
-            child: Text('Skip', semanticsLabel: 'Skip ${schedule.name}'),
-          ),
-          FilledButton(
-            onPressed: _busy
-                ? null
-                : () => showAdaptiveForm<void>(
-                    context: context,
-                    builder: (_) => ConfirmEntryDialog(
-                      profile: widget.profile,
-                      schedule: schedule,
-                    ),
-                  ),
-            child: Text('Confirm', semanticsLabel: 'Confirm ${schedule.name}'),
-          ),
-        ],
-      ),
-    ],
-  );
 
   @override
   Widget build(BuildContext context) {
@@ -131,6 +127,12 @@ class _DueEntriesCardState extends ConsumerState<DueEntriesCard>
         if (!schedule.automatic && schedule.isDue(now)) schedule,
     ]..sort((a, b) => a.nextDate!.compareTo(b.nextDate!));
     if (due.isEmpty) return const SizedBox.shrink();
+    final categories = {
+      for (final category
+          in ref.watch(categoriesProvider(widget.profile.id)).value ??
+              const <TransactionCategory>[])
+        category.id: category,
+    };
     return Card(
       key: const Key('due-entries'),
       margin: const EdgeInsets.only(bottom: 16),
@@ -156,13 +158,8 @@ class _DueEntriesCardState extends ConsumerState<DueEntriesCard>
             ),
             for (final (index, schedule) in due.take(_maxShown).indexed) ...[
               SizedBox(height: index == 0 ? 4 : 8),
-              _entry(schedule),
+              _entry(schedule, categories[schedule.categoryId]),
             ],
-            if (_error != null)
-              Text(
-                _error!,
-                style: TextStyle(color: Theme.of(context).colorScheme.error),
-              ),
           ],
         ),
       ),

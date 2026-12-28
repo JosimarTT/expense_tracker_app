@@ -1,6 +1,7 @@
 import 'package:drift/native.dart';
 import 'package:expense_tracker_app/app/expense_tracker_app.dart';
 import 'package:expense_tracker_app/app/providers.dart';
+import 'package:expense_tracker_app/app/theme/app_theme.dart';
 import 'package:expense_tracker_app/core/database/app_database.dart'
     hide TransactionSchedule;
 import 'package:expense_tracker_app/core/ids/id_generator.dart';
@@ -320,8 +321,13 @@ void main() {
           tester.getTopLeft(card).dy,
       closeTo(16, 1),
     );
-    await tester.ensureVisible(inCard('Confirm').first);
-    await tester.tap(inCard('Confirm').first);
+    expect(inCard('-\$100.00'), findsNWidgets(2));
+    expect(
+      find.descendant(of: card, matching: find.byType(FilledButton)),
+      findsNothing,
+    );
+    await tester.ensureVisible(inCard('Rent'));
+    await tester.tap(inCard('Rent'));
     await tester.pumpAndSettle();
     final amount = find.widgetWithText(TextField, 'Amount (USD)');
     expect(tester.widget<TextField>(amount).controller!.text, '100.00');
@@ -334,9 +340,12 @@ void main() {
     await settle(tester);
     expect(inCard('Due entries (1)'), findsOneWidget);
     expect(inCard('Rent'), findsNothing);
-    await tester.ensureVisible(inCard('Skip'));
-    await tester.tap(inCard('Skip'));
+    await tester.ensureVisible(inCard('Water'));
+    await tester.tap(inCard('Water'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Skip entry'));
     await settle(tester);
+    expect(find.text('Confirm entry'), findsNothing);
     expect(card, findsNothing);
     final posted = await tester.runAsync(
       () => db.select(db.transactions).get(),
@@ -386,6 +395,50 @@ void main() {
     await close(tester);
   });
 
+  testWidgets('Home rows show the amount beside the name when it fits', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(411, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await add(tester, 'Rent', days: 1);
+    await open(tester, dashboard: true);
+    final amount = inCard('-\$100.00');
+    expect(
+      tester.getTopLeft(amount).dx,
+      greaterThan(tester.getTopRight(inCard('Rent')).dx),
+    );
+    expect(
+      tester.getTopLeft(inCard('Confirm')).dy,
+      greaterThanOrEqualTo(tester.getBottomLeft(amount).dy),
+    );
+    tester.view.physicalSize = const Size(340, 900);
+    await tester.pumpAndSettle();
+    expect(
+      tester.getTopLeft(amount).dy,
+      greaterThan(tester.getBottomLeft(inCard('Rent')).dy),
+    );
+    await close(tester);
+  });
+
+  testWidgets('A failed skip keeps the form open with the reason', (
+    tester,
+  ) async {
+    await add(tester, 'Rent', days: 1);
+    await open(tester, dashboard: true);
+    await tester.ensureVisible(inCard('Rent'));
+    await tester.tap(inCard('Rent'));
+    await tester.pumpAndSettle();
+    await tester.runAsync(
+      () => schedules.delete(profileId: 'a', scheduleId: 'Rent'),
+    );
+    await tester.tap(find.text('Skip entry'));
+    await settle(tester);
+    expect(find.textContaining('Could not skip entry'), findsOneWidget);
+    expect(find.text('Confirm entry'), findsOneWidget);
+    await close(tester);
+  });
+
   testWidgets('Home card fits a 320px screen with 2x text', (tester) async {
     tester.view.physicalSize = const Size(320, 900);
     tester.view.devicePixelRatio = 1;
@@ -396,8 +449,9 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [databaseProvider.overrideWithValue(db)],
-        child: const MaterialApp(
-          home: Scaffold(
+        child: MaterialApp(
+          theme: AppTheme.light,
+          home: const Scaffold(
             body: SingleChildScrollView(
               child: DueEntriesCard(profile: personal),
             ),
