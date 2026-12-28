@@ -111,7 +111,7 @@ void main() {
       expect(find.text('Hi, Personal!'), findsNothing);
       expect(find.text("Let's manage your money"), findsNothing);
       expect(find.byTooltip('Settings and tracker management'), findsNothing);
-      expect(find.text('Personal (USD)'), findsOneWidget);
+      expect(find.text('Personal'), findsOneWidget);
       expect(find.byKey(const Key('monthly-summary')), findsNothing);
       expect(find.byKey(const Key('remaining-amount')), findsNothing);
       expect(find.text('Set monthly budget'), findsNothing);
@@ -269,7 +269,7 @@ void main() {
     );
     await tester.tap(find.byTooltip('Next month'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Personal (USD)').first);
+    await tester.tap(find.text('Personal').first);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Other profile (USD)').last);
     await settle(tester);
@@ -1487,7 +1487,7 @@ void main() {
         tester.getRect(searchButton).right,
         lessThan(tester.getRect(sortButton).left + 1),
       );
-      expect(find.text('Personal (USD)'), findsNothing);
+      expect(find.byType(ProfileSelector), findsNothing);
       final month = tester.getRect(find.byTooltip('Previous month'));
       final pills = [
         for (final label in ['All', 'Income', 'Expense', 'Savings'])
@@ -1975,6 +1975,22 @@ void main() {
     ),
   );
 
+  testWidgets('Only Home leaves the currency out of the closed selector', (
+    tester,
+  ) async {
+    await open(tester);
+    expect(selected('Personal'), findsOneWidget);
+    expect(find.byTooltip('Personal (USD) - Neko'), findsOneWidget);
+    await tester.tap(find.byType(ProfileSelector));
+    await tester.pumpAndSettle();
+    expect(find.text('Personal (USD)'), findsOneWidget);
+    await tester.tap(find.text('Personal (USD)'));
+    await tester.pumpAndSettle();
+    await openProfileTab(tester);
+    expect(selected('Personal (USD)'), findsOneWidget);
+    await close(tester);
+  });
+
   testWidgets('Editing from the Profile tab updates the selector', (
     tester,
   ) async {
@@ -1996,7 +2012,7 @@ void main() {
   ) async {
     await addOtherProfile(tester);
     await open(tester);
-    expect(selected('Personal (USD)'), findsOneWidget);
+    expect(selected('Personal'), findsOneWidget);
     await tester.tap(find.byType(ProfileSelector));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Other (EUR)').last);
@@ -2004,7 +2020,7 @@ void main() {
     await close(tester);
 
     await open(tester);
-    expect(selected('Other (EUR)'), findsOneWidget);
+    expect(selected('Other'), findsOneWidget);
     await openProfileTab(tester);
     await tester.scrollUntilVisible(
       find.byKey(const Key('delete-profile')),
@@ -2021,7 +2037,7 @@ void main() {
     await close(tester);
 
     await open(tester);
-    expect(selected('Personal (USD)'), findsOneWidget);
+    expect(selected('Personal'), findsOneWidget);
     await close(tester);
   });
 
@@ -2038,7 +2054,7 @@ void main() {
     await close(tester);
 
     await open(tester);
-    expect(selected('Trip (USD)'), findsOneWidget);
+    expect(selected('Trip'), findsOneWidget);
     await close(tester);
   });
 

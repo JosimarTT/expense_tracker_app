@@ -194,6 +194,7 @@ class DashboardHeader extends StatelessWidget {
               if (_detailed) return _monthPicker(theme);
               final profilePicker = ProfileSelector(
                 compact: true,
+                nameOnly: tab == DashboardTab.home,
                 profiles: profiles,
                 selected: profile,
                 onSelected: onProfileSelected,

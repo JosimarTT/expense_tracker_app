@@ -8,10 +8,14 @@ class DropdownOption<T> {
     required this.label,
     this.leading,
     this.tooltip,
+    this.fieldLabel,
   });
 
   final T value;
   final String label;
+
+  /// Replaces [label] in the closed field, where there is less room.
+  final String? fieldLabel;
 
   /// Shown before the label in the menu and, while selected, in the field.
   final Widget? leading;
@@ -150,7 +154,7 @@ class _AppDropdownState<T> extends State<AppDropdown<T>> {
     final leading = selected?.leading;
     Widget label = Text(
       // Empty text keeps the height of a field with a value.
-      selected?.label ?? '',
+      selected?.fieldLabel ?? selected?.label ?? '',
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
       style: _style.copyWith(color: enabled ? null : theme.disabledColor),

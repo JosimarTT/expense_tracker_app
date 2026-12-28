@@ -10,6 +10,7 @@ class ProfileSelector extends StatelessWidget {
     required this.selected,
     required this.onSelected,
     this.compact = false,
+    this.nameOnly = false,
     super.key,
   });
 
@@ -17,6 +18,9 @@ class ProfileSelector extends StatelessWidget {
   final LocalProfile selected;
   final ValueChanged<String> onSelected;
   final bool compact;
+
+  /// Leaves the currency code out of the closed field.
+  final bool nameOnly;
 
   String _label(LocalProfile profile) =>
       '${profile.name} (${profile.currencyCode})';
@@ -38,6 +42,7 @@ class ProfileSelector extends StatelessWidget {
         DropdownOption(
           value: profile.id,
           label: _label(profile),
+          fieldLabel: nameOnly ? profile.name : null,
           tooltip: '${_label(profile)} - ${profile.avatar.label}',
           leading: Semantics(
             label: '${profile.avatar.label} avatar',

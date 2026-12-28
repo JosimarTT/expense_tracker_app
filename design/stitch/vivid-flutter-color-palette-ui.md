@@ -433,6 +433,8 @@ user data.
   label mid-word.
 - Home: a single profile-selector/month-controls header without a separate
   greeting/avatar row; settings remain accessible through the Profile tab.
+  Home's closed profile selector shows only the name; its menu and tooltip, and
+  the Profile tab's selector, show the name with the currency code.
   Retain screen titles on Transactions, Stats, and Profile. Profile shows only its
   title and the profile selector, without month controls.
   Follow with the expense/income/savings summary cards (savings target and

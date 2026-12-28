@@ -190,7 +190,7 @@ void main() {
       expect(
         find.descendant(
           of: find.byType(ProfileSelector),
-          matching: find.text('Travel (USD)'),
+          matching: find.text('Travel'),
         ),
         findsOneWidget,
       );
@@ -226,7 +226,7 @@ void main() {
     expect(
       find.descendant(
         of: find.byType(ProfileSelector),
-        matching: find.text('Mine (USD)'),
+        matching: find.text('Mine'),
       ),
       findsOneWidget,
     );

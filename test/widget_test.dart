@@ -67,7 +67,7 @@ void main() {
       await tester.ensureVisible(find.text('Create'));
       await tester.tap(find.text('Create'));
       await settleDatabase(tester);
-      expect(find.text('Personal ($code)'), findsOneWidget);
+      expect(find.byTooltip('Personal ($code) - Neko'), findsOneWidget);
       expect(find.text('Hi there, friend!'), findsNothing);
       expect(find.byTooltip('Settings and tracker management'), findsNothing);
       final profile = await tester.runAsync(
@@ -155,7 +155,7 @@ void main() {
       await tester.ensureVisible(find.text('Create'));
       await tester.tap(find.text('Create'));
       await settleDatabase(tester);
-      expect(find.text('Travel (EUR)'), findsOneWidget);
+      expect(find.byTooltip('Travel (EUR) - Kuma'), findsOneWidget);
       expect(
         tester
             .widget<ProfileAvatarIcon>(
@@ -236,7 +236,7 @@ void main() {
         ),
       );
       await settleDatabase(tester);
-      await tester.tap(find.text('Personal (USD)'));
+      await tester.tap(find.text('Personal'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Travel (USD)').last);
       await settleDatabase(tester);
@@ -287,7 +287,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('confirm-delete-profile')));
       await settleDatabase(tester);
-      expect(find.text('Personal (USD)'), findsOneWidget);
+      expect(find.text('Personal'), findsOneWidget);
       expect(find.text('Hi there, friend!'), findsNothing);
       expect(
         tester
@@ -437,7 +437,7 @@ void main() {
     await tester.ensureVisible(find.text('Create'));
     await tester.tap(find.text('Create'));
     await settleDatabase(tester);
-    expect(find.text('Personal (USD)'), findsOneWidget);
+    expect(find.text('Personal'), findsOneWidget);
     final profile = await tester.runAsync(
       () => db.select(db.profiles).getSingle(),
     );
@@ -592,8 +592,8 @@ void main() {
       await tester.scrollUntilVisible(find.text('Personal purchase'), 200);
       expect(find.text('Personal purchase'), findsOneWidget);
       expect(find.text('Household purchase'), findsNothing);
-      await tester.scrollUntilVisible(find.text('Personal (USD)'), -200);
-      await tester.tap(find.text('Personal (USD)'));
+      await tester.scrollUntilVisible(find.text('Personal'), -200);
+      await tester.tap(find.text('Personal'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Household (USD)').last);
       await settleDatabase(tester);
