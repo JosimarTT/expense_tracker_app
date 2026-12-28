@@ -35,7 +35,7 @@ Implementation locations:
 
 ## 2. Design principles
 
-- Warm, friendly, local-first: vanilla light surfaces and espresso dark surfaces by
+- Warm, friendly, local-first: golden cream light surfaces and dark amber surfaces by
   default, softly tinted ones in the other palettes.
 - Clear hierarchy: strong headings and values, restrained supporting text.
 - Soft geometry without making every control a pill.
@@ -60,20 +60,20 @@ change with the palette. The `dark` tokens apply in dark mode only.
 | Token | Honey | Sage | Sky | Role |
 |---|---|---|---|---|
 | primary | #FDC46A | #A8CF9E | #9CC7EC | Main actions, active choices, selection badges; text on it is textHeadline |
-| primaryLight | #FEF0D5 | #E3F0DE | #DDECF9 | Primary container, selected chips, progress track |
-| primarySubtle | #FFF7E8 | #F1F8EE | #EFF6FC | Light selected-avatar background; notice fill, 70% opacity over modal surface |
-| primaryDark | #8A5A14 | #3F6B38 | #2F5F8C | Selected-avatar and floating labels in light mode |
-| progress | #B5761B | #5B8A52 | #4A83B8 | Light-mode progress bars, spinners and focused input border; notice lock icon |
+| primaryLight | #FFE2A8 | #E3F0DE | #DDECF9 | Primary container, selected chips, progress track |
+| primarySubtle | #FFF6E0 | #F1F8EE | #EFF6FC | Light selected-avatar background; notice fill, 70% opacity over modal surface |
+| primaryDark | #80520F | #3F6B38 | #2F5F8C | Selected-avatar and floating labels in light mode |
+| progress | #A3670F | #5B8A52 | #4A83B8 | Light-mode progress bars, spinners and focused input border; notice lock icon |
 | noticeBorder | #FCE2AE | #CFE5C8 | #C0DCF3 | Notice outline, 70% opacity over modal surface |
-| scaffoldBg | #FEFAF6 | #F8FBF6 | #F6FAFD | Main background |
-| surfaceWarm | #FEF6EC | #F0F6ED | #EDF4FA | Input fills, chips, and secondary containers |
-| borderLight | #F4ECE2 | #E4EDE0 | #E0EAF2 | Card outlines, dividers, unselected choices |
-| borderInput | #EDE2D4 | #D6E3D1 | #D0DEEA | Resting input and currency-selector border |
-| darkScaffoldBg | #1C1917 | #171B16 | #15191D | Main background |
-| darkSurface | #292420 | #20261F | #1F252B | Cards, modals, unselected avatar cards |
-| darkSurfaceWarm | #36302B | #2C332A | #2A323A | Inputs, chips, selected avatars, semantic containers |
-| darkBorder | #423B35 | #384136 | #37414A | Component borders and dividers |
-| darkChipSelected | #5A4526 | #3A5235 | #2F4C66 | Selected chip fill |
+| scaffoldBg | #FFF3DA | #F8FBF6 | #F6FAFD | Main background |
+| surfaceWarm | #FFF0D2 | #F0F6ED | #EDF4FA | Input fills, chips, and secondary containers |
+| borderLight | #F5E2BD | #E4EDE0 | #E0EAF2 | Card outlines, dividers, unselected choices |
+| borderInput | #EBD3A3 | #D6E3D1 | #D0DEEA | Resting input and currency-selector border |
+| darkScaffoldBg | #1A160C | #171B16 | #15191D | Main background |
+| darkSurface | #272113 | #20261F | #1F252B | Cards, modals, unselected avatar cards |
+| darkSurfaceWarm | #352D1B | #2C332A | #2A323A | Inputs, chips, selected avatars, semantic containers |
+| darkBorder | #4A3F26 | #384136 | #37414A | Component borders and dividers |
+| darkChipSelected | #66491A | #3A5235 | #2F4C66 | Selected chip fill |
 
 Shared accents:
 

@@ -32,20 +32,20 @@ class AppPalette extends ThemeExtension<AppPalette> {
 
   static const honey = AppPalette._(
     primary: Color(0xFFFDC46A),
-    primaryLight: Color(0xFFFEF0D5),
-    primarySubtle: Color(0xFFFFF7E8),
-    primaryDark: Color(0xFF8A5A14),
-    progress: Color(0xFFB5761B),
+    primaryLight: Color(0xFFFFE2A8),
+    primarySubtle: Color(0xFFFFF6E0),
+    primaryDark: Color(0xFF80520F),
+    progress: Color(0xFFA3670F),
     noticeBorder: Color(0xFFFCE2AE),
-    scaffoldBg: Color(0xFFFEFAF6),
-    surfaceWarm: Color(0xFFFEF6EC),
-    borderLight: Color(0xFFF4ECE2),
-    borderInput: Color(0xFFEDE2D4),
-    darkScaffoldBg: Color(0xFF1C1917),
-    darkSurface: Color(0xFF292420),
-    darkSurfaceWarm: Color(0xFF36302B),
-    darkBorder: Color(0xFF423B35),
-    darkChipSelected: Color(0xFF5A4526),
+    scaffoldBg: Color(0xFFFFF3DA),
+    surfaceWarm: Color(0xFFFFF0D2),
+    borderLight: Color(0xFFF5E2BD),
+    borderInput: Color(0xFFEBD3A3),
+    darkScaffoldBg: Color(0xFF1A160C),
+    darkSurface: Color(0xFF272113),
+    darkSurfaceWarm: Color(0xFF352D1B),
+    darkBorder: Color(0xFF4A3F26),
+    darkChipSelected: Color(0xFF66491A),
   );
 
   static const sage = AppPalette._(
