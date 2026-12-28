@@ -278,3 +278,7 @@ authentication that returns success.
 SQLite is not encrypted. Before production, evaluate encryption, secure key
 storage, OS backup behavior, export consent, and safe telemetry. Never log
 transaction notes, amounts, or account identifiers as diagnostic events.
+
+OS backups are left at their platform defaults: Android Auto Backup and iOS
+device backups can include the database. UI copy therefore says data is saved on
+the device, not that it never leaves it.

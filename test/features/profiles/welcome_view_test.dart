@@ -48,6 +48,11 @@ void main() {
           find.text('${Currency.supported.length} supported currencies'),
           findsOneWidget,
         );
+        expect(find.text('Your data is saved on this device.'), findsOneWidget);
+        expect(
+          find.textContaining(RegExp('offline|private', caseSensitive: false)),
+          findsNothing,
+        );
         expect(find.byType(SvgPicture), findsOneWidget);
         expect(find.byType(FilledButton), findsOneWidget);
         expect(find.textContaining('Restore'), findsNothing);

@@ -94,6 +94,19 @@ void main() {
     expect(AppColors.securityNoticeForeground, const Color(0xFFD97706));
   });
 
+  testWidgets('says once where data is saved', (tester) async {
+    await _openForm(tester, _RecordingRepository());
+
+    expect(
+      find.text(
+        'Currency cannot be changed later. Your data is saved on this device.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.textContaining('this device'), findsOneWidget);
+    expect(find.textContaining('stays on'), findsNothing);
+  });
+
   for (final brightness in Brightness.values) {
     for (final (size, scale) in [
       (const Size(320, 568), 2.0),

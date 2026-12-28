@@ -165,7 +165,7 @@ class _ProfileDialogState extends ConsumerState<ProfileDialog> {
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          'Make it yours. Everything stays on this device.',
+                          'Make it yours.',
                           style: theme.textTheme.bodyMedium?.copyWith(
                             color: colors.onSurfaceVariant,
                           ),
@@ -307,7 +307,7 @@ class _ProfileDialogState extends ConsumerState<ProfileDialog> {
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
-                        'Currency is fixed for this profile. Data stays on this device.',
+                        'Currency cannot be changed later. Your data is saved on this device.',
                         style: theme.textTheme.bodyMedium?.copyWith(
                           color: colors.onSurface,
                         ),

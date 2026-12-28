@@ -37,37 +37,9 @@ class WelcomeView extends StatelessWidget {
                     ),
                     const SizedBox(width: 12),
                     Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Expense Tracker',
-                            style: theme.textTheme.titleLarge,
-                          ),
-                          Text(
-                            'Private & local first',
-                            style: theme.textTheme.bodyMedium?.copyWith(
-                              color: colors.onSurfaceVariant,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 20),
-                Row(
-                  children: [
-                    Icon(
-                      Icons.verified_user_outlined,
-                      size: 20,
-                      color: colors.onPrimaryContainer,
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
                       child: Text(
-                        '100% offline & private',
-                        style: theme.textTheme.labelLarge,
+                        'Expense Tracker',
+                        style: theme.textTheme.titleLarge,
                       ),
                     ),
                   ],
@@ -94,18 +66,10 @@ class WelcomeView extends StatelessWidget {
                         const SizedBox(height: 8),
                         Text(
                           'A calm, friendly way to track spending. No account, '
-                          'no ads. Your data stays on this device.',
+                          'no ads.',
                           textAlign: TextAlign.center,
                           style: theme.textTheme.bodyLarge?.copyWith(
                             color: colors.onSurfaceVariant,
-                          ),
-                        ),
-                        const SizedBox(height: 16),
-                        Text(
-                          'Gentle, stress-free budgeting',
-                          textAlign: TextAlign.center,
-                          style: theme.textTheme.labelLarge?.copyWith(
-                            color: colors.onPrimaryContainer,
                           ),
                         ),
                       ],
@@ -115,8 +79,8 @@ class WelcomeView extends StatelessWidget {
                 const SizedBox(height: 16),
                 const _FeatureCard(
                   icon: Icons.shield_outlined,
-                  title: 'Local-first storage',
-                  description: 'No login or cloud account needed. You control your data.',
+                  title: 'Local storage',
+                  description: 'Your data is saved on this device.',
                 ),
                 const SizedBox(height: 10),
                 _FeatureCard(
@@ -132,14 +96,6 @@ class WelcomeView extends StatelessWidget {
                       'Track income, expenses, and monthly budget progress.',
                 ),
                 const SizedBox(height: 24),
-                Text(
-                  'Ready when you are. Start with your first profile.',
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: colors.onSurfaceVariant,
-                  ),
-                ),
-                const SizedBox(height: 12),
                 FilledButton(
                   onPressed: onCreateProfile,
                   child: const Padding(
@@ -148,14 +104,6 @@ class WelcomeView extends StatelessWidget {
                       'Create your first profile',
                       textAlign: TextAlign.center,
                     ),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  'No password needed. Everything stays on this device.',
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: colors.onSurfaceVariant,
                   ),
                 ),
               ],

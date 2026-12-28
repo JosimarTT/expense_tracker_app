@@ -1,7 +1,8 @@
 # Expense Tracker
 
-A local-first expense tracker for Android and iOS, built with Flutter. All data
-stays on the device in SQLite; there is no account, server, or network request.
+A local-first expense tracker for Android and iOS, built with Flutter. Data
+is saved on the device in SQLite; there is no account, server, or network request.
+The phone's own backups (Google or iCloud) may include the database.
 
 - [Architecture](docs/architecture.md): code structure, schema, and the money,
   budget, savings, schedule, and sync contracts.
@@ -37,7 +38,7 @@ stays on the device in SQLite; there is no account, server, or network request.
 
 Savings are records only: the app has no accounts or balances and moves no money.
 
-Not implemented: backup, export and restore, cloud sync, authentication,
+Not implemented: in-app backup, export and restore, cloud sync, authentication,
 subscriptions, shared editing, receipt scanning, bank integrations, account
 transfers, and currency conversion. The code includes a sync interface and a mock
 for development previews; neither is connected to the app.
