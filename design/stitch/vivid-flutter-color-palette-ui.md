@@ -249,6 +249,9 @@ components with different intrinsic spacing:
 - Dashboard cards and section headers share a 16px page gutter, within the
   existing centered maximum-width layout. Do not add implicit horizontal card
   margins inside that gutter.
+- A card title keeps 16px above and below it even with an action beside it:
+  `CardHeader` pads the title 12px, so the card uses 4px top padding and a 4px
+  gap below. The action keeps its 48px touch target.
 - Related transaction rows have 8px separation. Standard dashboard cards have
   16px separation; distinct sections use 24px. The Home summary row of
   Expenses, Income and Savings is an explicit composition exception: three

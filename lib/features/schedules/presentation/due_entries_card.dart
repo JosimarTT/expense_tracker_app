@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../../../core/widgets/card_header.dart';
 import '../../../app/providers.dart';
 import '../../../core/errors/error_message.dart';
 import '../../../core/money/money_format.dart';
@@ -134,34 +135,27 @@ class _DueEntriesCardState extends ConsumerState<DueEntriesCard>
       key: const Key('due-entries'),
       margin: const EdgeInsets.only(bottom: 16),
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    'Due entries (${due.length})',
-                    style: Theme.of(context).textTheme.titleMedium,
+            CardHeader(
+              title: 'Due entries (${due.length})',
+              action: TextButton(
+                onPressed: () => Navigator.push<void>(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => SchedulesPage(profile: widget.profile),
                   ),
                 ),
-                TextButton(
-                  onPressed: () => Navigator.push<void>(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => SchedulesPage(profile: widget.profile),
-                    ),
-                  ),
-                  child: const Text(
-                    'View all',
-                    semanticsLabel: 'View all schedules',
-                  ),
+                child: const Text(
+                  'View all',
+                  semanticsLabel: 'View all schedules',
                 ),
-              ],
+              ),
             ),
-            for (final schedule in due.take(_maxShown)) ...[
-              const SizedBox(height: 8),
+            for (final (index, schedule) in due.take(_maxShown).indexed) ...[
+              SizedBox(height: index == 0 ? 4 : 8),
               _entry(schedule),
             ],
             if (_error != null)

@@ -561,6 +561,23 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byIcon(Icons.delete_outline), findsNothing);
       expect(find.byTooltip('Delete Coffee'), findsNothing);
+      // Our own background fills behind the rounded card only while swiping.
+      final background = find.byKey(const Key('swipe-delete-background'));
+      final swipe = await tester.startGesture(
+        tester.getCenter(find.text('Coffee')),
+      );
+      await swipe.moveBy(const Offset(-40, 0));
+      await swipe.moveBy(const Offset(-40, 0));
+      await tester.pump();
+      expect(background, findsOneWidget);
+      expect(
+        tester.widget<Dismissible>(find.byType(Dismissible)).background,
+        isNull,
+      );
+      await swipe.moveBy(const Offset(80, 0));
+      await swipe.up();
+      await tester.pumpAndSettle();
+      expect(background, findsNothing);
       await tester.drag(find.text('Coffee'), const Offset(-500, 0));
       await tester.pumpAndSettle();
       expect(find.text('Delete transaction?'), findsOneWidget);
@@ -601,7 +618,12 @@ void main() {
       final module = find.byKey(const Key('recent-transactions'));
       final outer = tester.widget<Card>(module);
       expect(outer.margin, EdgeInsets.zero);
-      expect((outer.child! as Padding).padding, const EdgeInsets.all(16));
+      // The title sits 16px down, despite the 48px button beside it.
+      expect(
+        tester.getTopLeft(find.text('Recent transactions')).dy -
+            tester.getTopLeft(module).dy,
+        closeTo(16, 1),
+      );
       expect(
         find.descendant(of: module, matching: find.text('Recent transactions')),
         findsOneWidget,
@@ -617,6 +639,20 @@ void main() {
       for (final card in tester.widgetList<Card>(cards)) {
         expect(card.margin, EdgeInsets.zero);
       }
+      // Row ripples follow the card's rounded corners.
+      final surface = find.descendant(
+        of: cards.first,
+        matching: find.byType(Material),
+      );
+      expect(
+        tester.widget<Material>(surface.first).clipBehavior,
+        Clip.antiAlias,
+      );
+      final viewAll = tester.getSize(
+        find.widgetWithText(TextButton, 'View all'),
+      );
+      expect(viewAll.width, greaterThanOrEqualTo(48));
+      expect(viewAll.height, greaterThanOrEqualTo(48));
       final tiles = rows.evaluate().toList();
       for (var index = 1; index < tiles.length; index++) {
         expect(
@@ -689,6 +725,9 @@ void main() {
                   : (card.key.toString().contains('summary-') &&
                         padding.padding == const EdgeInsets.all(12))
                   ? const EdgeInsets.all(12)
+                  // CardHeader brings the rest of the top spacing.
+                  : card.key == const Key('recent-transactions')
+                  ? const EdgeInsets.fromLTRB(16, 4, 16, 16)
                   : const EdgeInsets.all(16),
             );
           }

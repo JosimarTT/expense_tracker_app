@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 
 import '../../../app/providers.dart';
 import '../../../app/theme/app_colors.dart';
+import '../../../core/widgets/card_header.dart';
 import '../../../core/errors/error_message.dart';
 import '../../../core/money/money_format.dart';
 import '../../../core/widgets/adaptive_form.dart';
@@ -33,6 +34,7 @@ import '../../transactions/presentation/providers/transaction_providers.dart';
 import '../../transactions/presentation/transaction_dialog.dart';
 import '../domain/spending_analytics.dart';
 import 'dashboard_widgets.dart';
+import 'swipe_to_delete.dart';
 import 'home_transaction_date.dart';
 import 'spending_charts.dart';
 
@@ -801,34 +803,23 @@ class _ProfileDashboardState extends ConsumerState<_ProfileDashboard> {
           key: const Key('recent-transactions'),
           margin: EdgeInsets.zero,
           child: Padding(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        'Recent transactions',
-                        style: Theme.of(context).textTheme.titleMedium,
-                      ),
-                    ),
-                    if (monthly.isNotEmpty)
-                      TextButton(
-                        onPressed: () {
-                          _scopeNotifier.setDates(DateScope.month(_month));
-                          setState(() => _tab = 1);
-                        },
-                        style: TextButton.styleFrom(
-                          padding: EdgeInsets.zero,
-                          minimumSize: Size.zero,
-                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                CardHeader(
+                  title: 'Recent transactions',
+                  action: monthly.isEmpty
+                      ? null
+                      : TextButton(
+                          onPressed: () {
+                            _scopeNotifier.setDates(DateScope.month(_month));
+                            setState(() => _tab = 1);
+                          },
+                          child: const Text('View all'),
                         ),
-                        child: const Text('View all'),
-                      ),
-                  ],
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 4),
                 if (monthly.isEmpty)
                   DashboardEmptyState(
                     month: _month,
@@ -1061,29 +1052,9 @@ class _ProfileDashboardState extends ConsumerState<_ProfileDashboard> {
                 CustomSemanticsAction(label: 'Delete $title'): () =>
                     _delete(transaction),
               },
-              child: Dismissible(
-                key: ValueKey('swipe-${transaction.id}'),
-                direction: DismissDirection.endToStart,
-                confirmDismiss: (_) async {
-                  await _delete(transaction);
-                  return false;
-                },
-                background: DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: Theme.of(context).colorScheme.errorContainer,
-                    borderRadius: BorderRadius.circular(24),
-                  ),
-                  child: Align(
-                    alignment: Alignment.centerRight,
-                    child: Padding(
-                      padding: const EdgeInsets.only(right: 24),
-                      child: Icon(
-                        Icons.delete_outline,
-                        color: Theme.of(context).colorScheme.onErrorContainer,
-                      ),
-                    ),
-                  ),
-                ),
+              child: SwipeToDelete(
+                dismissibleKey: ValueKey('swipe-${transaction.id}'),
+                onDelete: () => _delete(transaction),
                 child: card,
               ),
             )

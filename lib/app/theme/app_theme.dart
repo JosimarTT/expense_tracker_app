@@ -134,6 +134,7 @@ abstract final class AppTheme {
         color: surface,
         elevation: 0,
         shape: shape,
+        clipBehavior: Clip.antiAlias,
         surfaceTintColor: Colors.transparent,
       ),
       dialogTheme: DialogThemeData(

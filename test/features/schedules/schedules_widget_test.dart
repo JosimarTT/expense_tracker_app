@@ -315,6 +315,11 @@ void main() {
     await add(tester, 'Water', days: 1);
     await open(tester, dashboard: true);
     expect(inCard('Due entries (2)'), findsOneWidget);
+    expect(
+      tester.getTopLeft(inCard('Due entries (2)')).dy -
+          tester.getTopLeft(card).dy,
+      closeTo(16, 1),
+    );
     await tester.ensureVisible(inCard('Confirm').first);
     await tester.tap(inCard('Confirm').first);
     await tester.pumpAndSettle();
