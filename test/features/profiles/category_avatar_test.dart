@@ -72,6 +72,28 @@ void main() {
     }
   });
 
+  test('Avatars and mascots use the soft outline and flat fills', () {
+    final assets = [
+      for (final avatar in ProfileAvatar.values) avatar.asset,
+      for (final scene in ['welcome', 'piggy_bank', 'wave'])
+        'assets/images/mascot/$scene.svg',
+    ];
+    for (final asset in assets) {
+      final svg = File(asset).readAsStringSync();
+      expect(svg, contains('stroke="#8C6A58"'), reason: asset);
+      expect(
+        svg,
+        isNot(contains('stroke="#4A3E36" stroke-width="2.')),
+        reason: asset,
+      );
+      expect(
+        svg,
+        isNot(matches(RegExp('Gradient|<filter|<style'))),
+        reason: asset,
+      );
+    }
+  });
+
   testWidgets('A category tile is tinted with its color', (tester) async {
     for (final key in ['home', 'unknown']) {
       await tester.pumpWidget(

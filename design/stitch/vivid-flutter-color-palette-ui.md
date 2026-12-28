@@ -100,7 +100,7 @@ Shared accents:
 | cardSurface | #FFFFFF | Cards and elevated surfaces |
 | modalSurface | #FFFFFF | Dialogs and bottom sheets |
 | textHeadline | #332923 | Headings, prominent values, text on primary |
-| textBody | #4A3E36 | Body text, actionable labels, artwork outlines |
+| textBody | #4A3E36 | Body text, actionable labels, icon outlines, artwork facial details |
 | textMuted | #766B64 | Supporting copy and secondary labels |
 | textPlaceholder | #8A7F77 | Hints only; never entered values |
 | chartOther | #9E9188 | The donut's grouped "Other" segment in light mode |
@@ -682,8 +682,10 @@ user data.
   containers that overflow at 2x text scale.
 - Use Material icons for actions and status. Categories, avatars, bottom-bar
   destinations, and mascots use the SVGs in `assets/images`.
-- Artwork has a rounded textBody outline, flat pastel fills, and no gradients,
-  CSS, or filters. The bottom-bar outline uses `currentColor`, and the selected
+- Artwork has rounded outlines, flat pastel fills, and no gradients, CSS, or
+  filters. Icons use a textBody outline. Avatars and mascots use a thinner soft
+  brown #8C6A58 outline, with eyes, mouths and nostrils in textBody, and may
+  shade with flat shapes one tone darker than the fill. The bottom-bar outline uses `currentColor`, and the selected
   icons' #FDC46A fill is replaced with the palette's primary. Other artwork keeps its
   colors in every palette.
 - Category artwork sits on a tile of the category color mixed 35% into white, in
