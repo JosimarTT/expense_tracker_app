@@ -4,7 +4,7 @@
     <path d="M122 132c28 8 48-8 36-26" fill="none" stroke-width="13"/>
     <path d="M122 132c28 8 48-8 36-26" fill="none" stroke="#F9BE85" stroke-width="8"/>
     <g transform="translate(52 26) scale(2)" stroke-width="1.30">
-    <path d="M9 56c0-16 7-22 15-22s15 6 15 22z" fill="#FFFFFF"/>
+    <path d="M9 56c0-16 7-22 15-22 4 0 7.500 1 9.500 3 5 0 7.500-4 9-10 1.500-5.500 10-5 9.500 1.500-.5 9-5.500 16-13.500 18 1 2.500 1.500 6 1.500 9.500z" fill="#FFFFFF"/>
     <ellipse cx="16" cy="54" rx="5.5" ry="6.5" fill="#FFFFFF" transform="rotate(0 16 54)"/>
     <ellipse cx="31" cy="54" rx="5.5" ry="6.5" fill="#FFFFFF" transform="rotate(0 31 54)"/>
     <path d="M9 25L8 8.500c0-2 2-3 3.500-1.500L20 13z" fill="#FFFFFF"/>
@@ -22,9 +22,6 @@
     <path d="M22.500 30h3L24 31.800z" fill="#F79C8C" stroke-width="1.2"/>
     <path d="M20.500 33.500c1 2 3.500 1.500 3.500-1.200 0 2.700 2.500 3.200 3.500 1.200" fill="none" stroke-width="1.6"/>
     </g>
-    <path d="M122 112c13-4 20-14 23-28" fill="none" stroke-width="14"/>
-    <path d="M122 112c13-4 20-14 23-28" fill="none" stroke="#FFFFFF" stroke-width="9"/>
-    <ellipse cx="146" cy="81" rx="5.5" ry="6.5" fill="#FFFFFF" transform="rotate(25 146 81)"/>
     <circle cx="38" cy="112" r="13" fill="#F8DC8C"/>
     <circle cx="38" cy="112" r="7.15" fill="#FDC46A" stroke="none"/>
     <circle cx="30" cy="132" r="11" fill="#F8DC8C"/>

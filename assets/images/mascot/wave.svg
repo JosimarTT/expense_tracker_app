@@ -1,8 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 80" fill="none">
   <g stroke="#4A3E36" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M55.750 70.250c17.500 5 30-5 22.500-16.250" fill="none" stroke-width="11"/>
+    <path d="M55.750 70.250c17.500 5 30-5 22.500-16.250" fill="none" stroke="#F9BE85" stroke-width="6.500"/>
     <g transform="translate(12 4) scale(1.25)" stroke-width="2.08">
-    <path d="M9 56c0-16 7-22 15-22s15 6 15 22z" fill="#FFFFFF"/>
+    <path d="M9 56c0-16 7-22 15-22 4 0 7.500 1 9.500 3 5 0 7.500-4 9-10 1.500-5.500 10-5 9.500 1.500-.5 9-5.500 16-13.500 18 1 2.500 1.500 6 1.500 9.500z" fill="#FFFFFF"/>
     <ellipse cx="18" cy="52" rx="5.5" ry="6.5" fill="#FFFFFF" transform="rotate(0 18 52)"/>
+    <ellipse cx="30" cy="52" rx="5.5" ry="6.5" fill="#FFFFFF" transform="rotate(0 30 52)"/>
     <path d="M9 25L8 8.500c0-2 2-3 3.500-1.500L20 13z" fill="#FFFFFF"/>
     <path d="M39 25l1-16.500c0-2-2-3-3.500-1.500L28 13z" fill="#FFFFFF"/>
     <path d="M11.500 17L11 11l5 4z" fill="#F9B8AB" stroke="none"/>
@@ -18,10 +21,7 @@
     <path d="M22.500 30h3L24 31.800z" fill="#F79C8C" stroke-width="1.2"/>
     <path d="M20.500 33.500c1 2 3.500 1.500 3.500-1.200 0 2.700 2.500 3.200 3.500 1.200" fill="none" stroke-width="1.6"/>
     </g>
-    <path d="M57 59c11-2 18-10 21-21" fill="none" stroke-width="14"/>
-    <path d="M57 59c11-2 18-10 21-21" fill="none" stroke="#FFFFFF" stroke-width="9"/>
-    <ellipse cx="79" cy="35" rx="5.5" ry="6.5" fill="#FFFFFF" transform="rotate(25 79 35)"/>
     <path d="M12 18L13.68 22.32L18 24L13.68 25.68L12 30L10.32 25.68L6 24L10.32 22.32z" fill="#FDC46A" stroke="none"/>
-    <path d="M90 57L91.4 60.6L95 62L91.4 63.4L90 67L88.6 63.4L85 62L88.6 60.6z" fill="#8CCFCB" stroke="none"/>
+    <path d="M93 57L94.4 60.6L98 62L94.4 63.4L93 67L91.6 63.4L88 62L91.6 60.6z" fill="#8CCFCB" stroke="none"/>
   </g>
 </svg>
