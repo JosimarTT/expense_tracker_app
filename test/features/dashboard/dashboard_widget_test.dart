@@ -554,6 +554,49 @@ void main() {
     },
   );
 
+  testWidgets('A category without a note is centered in an equally tall row', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.runAsync(() async {
+      await save('noted', TransactionType.expense, 500);
+      await LocalTransactionRepository(db).save(
+        FinancialTransaction(
+          id: 'bare',
+          profileId: 'a',
+          amountMinor: 700,
+          type: TransactionType.income,
+          categoryId: 'salary',
+          occurredAt: DateTime(today.year, today.month, 1, 8),
+        ),
+      );
+    });
+    await open(tester);
+    Finder card(String id) => find
+        .ancestor(
+          of: find.byKey(ValueKey('transaction-amount-$id')),
+          matching: find.byType(Card),
+        )
+        .first;
+    await tester.scrollUntilVisible(card('bare'), 200);
+    await tester.pumpAndSettle();
+    final title = find.descendant(
+      of: card('bare'),
+      matching: find.text('Salary'),
+    );
+    expect(
+      tester.getCenter(title).dy,
+      moreOrLessEquals(tester.getCenter(card('bare')).dy, epsilon: 1),
+    );
+    expect(
+      tester.getSize(card('bare')).height,
+      tester.getSize(card('noted')).height,
+    );
+    await close(tester);
+  });
+
   testWidgets('Transaction date sits below amount on Home and Transactions', (
     tester,
   ) async {

@@ -510,6 +510,8 @@ user data.
   newest/oldest sorting, and Today/Yesterday/calendar-date groups. Category is
   the primary label; notes are secondary. Normal transaction rows place the
   amount and date/time in a right-aligned column, with date/time below amount.
+  A row with nothing under the category centers it vertically and keeps the
+  height of the other rows.
   Home shows Today, Yesterday, or 2–6 days ago when viewing the current month.
   Older and future entries show a localized calendar date (for example Oct 14);
   previous-month views use calendar dates throughout. Include the year for

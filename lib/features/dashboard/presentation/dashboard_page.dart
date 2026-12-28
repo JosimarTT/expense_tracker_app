@@ -940,25 +940,31 @@ class _ProfileDashboardState extends ConsumerState<_ProfileDashboard> {
         MediaQuery.textScalerOf(context).scale(16) <= 20 &&
         amountText.length <= 16;
     final deletable = _tab == 1 && _isDeletable(transaction);
+    final details = [
+      if (transaction.notes.isNotEmpty) Text(transaction.notes),
+      if (!sideAmount) ...[amountLabel, dateLabel],
+      if (transaction.savingsMonth != null)
+        const Text('Automatic; edit source transactions to recalculate'),
+    ];
     final card = Card(
       margin: EdgeInsets.zero,
       child: ListTile(
         contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+        // A row with only the category stays as tall as the others.
+        minTileHeight: 72,
         leading: CategoryAvatar(
           colorArgb:
               category?.colorArgb ?? CategoryPresentationOptions.neutralColor,
           iconKey: category?.iconKey ?? 'category',
         ),
         title: Text(names[transaction.categoryId] ?? transaction.categoryId),
-        subtitle: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            if (transaction.notes.isNotEmpty) Text(transaction.notes),
-            if (!sideAmount) ...[amountLabel, dateLabel],
-            if (transaction.savingsMonth != null)
-              const Text('Automatic; edit source transactions to recalculate'),
-          ],
-        ),
+        // Null, not empty, so that the category alone is centered.
+        subtitle: details.isEmpty
+            ? null
+            : Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: details,
+              ),
         onTap:
             _deleting.contains(transaction.id) ||
                 transaction.savingsMonth != null
