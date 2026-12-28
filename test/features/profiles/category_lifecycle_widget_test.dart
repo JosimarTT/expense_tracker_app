@@ -8,7 +8,7 @@ import 'package:expense_tracker_app/features/budgets/domain/entities/budget_rule
 import 'package:expense_tracker_app/features/budgets/presentation/budget_dialog.dart';
 import 'package:expense_tracker_app/features/profiles/data/local_profile_repository.dart';
 import 'package:expense_tracker_app/features/profiles/domain/profile.dart';
-import 'package:expense_tracker_app/features/profiles/presentation/category_manager_dialog.dart';
+import 'package:expense_tracker_app/features/profiles/presentation/category_manager_page.dart';
 import 'package:expense_tracker_app/features/profiles/presentation/category_avatar.dart';
 import 'package:expense_tracker_app/features/schedules/data/local_schedule_repository.dart';
 import 'package:expense_tracker_app/features/schedules/domain/transaction_schedule.dart';
@@ -93,7 +93,7 @@ void main() {
           archived: true,
         );
       });
-      await open(tester, const CategoryManagerDialog(profileId: 'a'));
+      await open(tester, const CategoryManagerPage(profileId: 'a'));
       expect(find.text('Salary'), findsNothing);
       expect(find.text('Dining out'), findsNothing);
       await tester.tap(find.text('Show archived'));
@@ -161,7 +161,7 @@ void main() {
         );
         await transactions.delete(profileId: 'a', transactionId: 'tx');
       });
-      await open(tester, const CategoryManagerDialog(profileId: 'a'));
+      await open(tester, const CategoryManagerPage(profileId: 'a'));
       await tester.tap(find.byTooltip('Archive Dining out'));
       await settle(tester);
       await tester.tap(find.text('Archive'));
@@ -177,7 +177,8 @@ void main() {
         find.byTooltip('Archive Dining out'),
         -200,
       );
-      expect(find.byTooltip('Archive Dining out'), findsOneWidget);
+      await tester.ensureVisible(find.byTooltip('Archive Dining out'));
+      await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Archive Dining out'));
       await settle(tester);
       await tester.tap(find.text('Archive'));
@@ -186,9 +187,22 @@ void main() {
         find.byTooltip('Delete Dining out permanently'),
         200,
       );
+      await tester.ensureVisible(
+        find.byTooltip('Delete Dining out permanently'),
+      );
+      await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Delete Dining out permanently'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Delete permanently'));
+      final confirm = find.widgetWithText(FilledButton, 'Delete permanently');
+      expect(
+        tester
+            .widget<FilledButton>(confirm)
+            .style
+            ?.backgroundColor
+            ?.resolve({}),
+        Theme.of(tester.element(confirm)).colorScheme.error,
+      );
+      await tester.tap(confirm);
       await settle(tester);
       expect(find.text('Dining out'), findsNothing);
       await tester.pumpWidget(const SizedBox.shrink());
@@ -330,7 +344,7 @@ void main() {
           paused: true,
         );
       });
-      await open(tester, const CategoryManagerDialog(profileId: 'a'));
+      await open(tester, const CategoryManagerPage(profileId: 'a'));
       await tester.tap(find.byTooltip('Archive Dining out'));
       await settle(tester);
       expect(

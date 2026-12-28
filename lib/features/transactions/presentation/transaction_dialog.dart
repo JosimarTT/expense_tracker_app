@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 
 import '../../../app/providers.dart';
 import '../../../core/errors/error_message.dart';
@@ -8,6 +7,7 @@ import '../../../core/money/amount_input_formatter.dart';
 import '../../../core/money/decimal_input.dart';
 import '../../../core/money/money_format.dart';
 import '../../../core/widgets/adaptive_form.dart';
+import '../../../core/widgets/date_field.dart';
 import '../../profiles/domain/profile.dart';
 import '../domain/entities/financial_transaction.dart';
 
@@ -151,6 +151,7 @@ class _TransactionDialogState extends ConsumerState<TransactionDialog> {
         ),
         DropdownButtonFormField<TransactionType>(
           isExpanded: true,
+          style: Theme.of(context).textTheme.bodyLarge,
           initialValue: _type,
           decoration: const InputDecoration(labelText: 'Type'),
           items: [
@@ -176,6 +177,7 @@ class _TransactionDialogState extends ConsumerState<TransactionDialog> {
         ),
         DropdownButtonFormField<String>(
           isExpanded: true,
+          style: Theme.of(context).textTheme.bodyLarge,
           key: ValueKey(_type),
           initialValue: _category,
           decoration: const InputDecoration(labelText: 'Category'),
@@ -189,9 +191,10 @@ class _TransactionDialogState extends ConsumerState<TransactionDialog> {
               ? null
               : (value) => setState(() => _category = value!),
         ),
-        TextButton(
-          onPressed: _saving ? null : _pickDate,
-          child: Text('Date: ${DateFormat.yMMMd().format(_date)}'),
+        DateField(
+          label: 'Date',
+          value: _date,
+          onTap: _saving ? null : _pickDate,
         ),
         TextField(
           controller: _notes,

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../../app/theme/app_colors.dart';
+import '../../../core/widgets/message_card.dart';
 import '../../profiles/domain/profile.dart';
 import '../../transactions/domain/transaction_filter.dart';
 import '../../transactions/presentation/providers/transaction_scope_provider.dart';
@@ -200,12 +201,12 @@ class _StatsAnalyticsPanelState extends ConsumerState<StatsAnalyticsPanel> {
             ),
           )
         else if (!isMonth)
-          const Text(
+          const MessageCard(
             'Period totals exceed the supported range. Narrow your filters to calculate totals.',
           ),
         const SizedBox(height: 24),
         if (!isMonth)
-          const Text('Budget targets are available in Month view only.'),
+          const MessageCard('Budget targets are available in Month view only.'),
       ],
     );
   }

@@ -13,6 +13,7 @@ import 'package:expense_tracker_app/features/dashboard/presentation/spending_cha
 import 'package:fl_chart/fl_chart.dart';
 import 'package:expense_tracker_app/features/profiles/data/local_profile_repository.dart';
 import 'package:expense_tracker_app/features/profiles/domain/profile.dart';
+import 'package:expense_tracker_app/features/profiles/presentation/category_manager_page.dart';
 import 'package:expense_tracker_app/features/profiles/presentation/profile_selector.dart';
 import 'package:expense_tracker_app/features/transactions/data/repositories/local_transaction_repository.dart';
 import 'package:expense_tracker_app/features/transactions/domain/entities/financial_transaction.dart';
@@ -28,6 +29,16 @@ Future<void> settle(WidgetTester tester) async {
     () => Future<void>.delayed(const Duration(milliseconds: 50)),
   );
   await tester.pumpAndSettle();
+}
+
+/// The confirm button [label] of an open dialog uses the error color.
+void expectDestructive(WidgetTester tester, String label) {
+  final button = find.widgetWithText(FilledButton, label);
+  final colors = Theme.of(tester.element(button)).colorScheme;
+  expect(
+    tester.widget<FilledButton>(button).style?.backgroundColor?.resolve({}),
+    colors.error,
+  );
 }
 
 void main() {
@@ -150,17 +161,8 @@ void main() {
         greaterThan(tester.getRect(title).bottom),
       );
       expect(tester.widget<Icon>(arrow).semanticLabel, isNull);
-      expect(tester.widget<Icon>(arrow).size, 20);
+      expect(tester.widget<Icon>(arrow).size, 24);
     }
-    final rects = [
-      for (final k in ['expenses', 'income', 'savings'])
-        tester.getRect(find.byKey(ValueKey('summary-$k'))),
-    ];
-    expect(rects[0].top, rects[1].top);
-    expect(rects[1].top, rects[2].top);
-    expect(rects[0].right, lessThan(rects[1].left));
-    expect(rects[1].right, lessThan(rects[2].left));
-    expect(rects[2].right, lessThanOrEqualTo(390));
     await close(tester);
   });
 
@@ -237,50 +239,106 @@ void main() {
     await close(tester);
   });
 
-  testWidgets('Summary values fit one line each at 390px with Nunito', (
+  for (final (width, scale, income, sideBySide) in [
+    (390.0, 1.0, 1250000, true),
+    (360.0, 1.0, 1250000, true),
+    (360.0, 1.0, 1234567890, false),
+    (320.0, 2.0, 1250000, false),
+  ]) {
+    testWidgets(
+      'Summary leads with Expenses at $width / $scale, income $income',
+      (tester) async {
+        await tester.runAsync(() async {
+          final loader = FontLoader('Nunito')
+            ..addFont(rootBundle.load('assets/fonts/Nunito-Variable.ttf'));
+          await loader.load();
+          await save('Income', TransactionType.income, income);
+          await save('Spend', TransactionType.expense, 85050);
+          await save('Saved', TransactionType.savings, 25000);
+        });
+        tester.view.physicalSize = Size(width, 844);
+        tester.view.devicePixelRatio = 1;
+        tester.platformDispatcher.textScaleFactorTestValue = scale;
+        addTearDown(tester.view.reset);
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        await open(tester);
+        final [expenses, incomeCard, savings] = [
+          for (final key in ['expenses', 'income', 'savings'])
+            tester.getRect(find.byKey(ValueKey('summary-$key'))),
+        ];
+        expect(expenses.left, 16);
+        expect(expenses.right, width - 16);
+        expect(incomeCard.top, expenses.bottom + 12);
+        if (sideBySide) {
+          expect(savings.top, incomeCard.top);
+          expect(savings.left, incomeCard.right + 12);
+          expect(savings.size, incomeCard.size);
+        } else {
+          expect(savings.top, incomeCard.bottom + 12);
+          expect(incomeCard.width, expenses.width);
+        }
+        if (scale == 1) {
+          for (final (key, size) in [
+            ('expenses', 24.0),
+            ('income', 20.0),
+            ('savings', 20.0),
+          ]) {
+            final amount = find
+                .descendant(
+                  of: find.byKey(ValueKey('summary-$key')),
+                  matching: find.byType(Text),
+                )
+                .last;
+            expect(tester.widget<Text>(amount).style?.fontSize, size);
+            expect(tester.getSize(amount).height, lessThan(size * 2));
+          }
+        }
+        expect(tester.takeException(), isNull);
+        await close(tester);
+      },
+    );
+  }
+
+  testWidgets('Month and range controls match the profile selector', (
     tester,
   ) async {
-    await tester.runAsync(() async {
-      final loader = FontLoader('Nunito')
-        ..addFont(rootBundle.load('assets/fonts/Nunito-Variable.ttf'));
-      await loader.load();
-      await save('Income', TransactionType.income, 1250000);
-      await save('Spend', TransactionType.expense, 85050);
-      await save('Saved', TransactionType.savings, 25000);
-    });
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.reset);
     await open(tester);
-    for (final (key, text) in [
-      ('expenses', r'-$850.50'),
-      ('income', r'+$12,500.00'),
-      ('savings', r'$250.00'),
-    ]) {
-      final tile = find.byKey(ValueKey('summary-$key'));
-      final value = find.descendant(of: tile, matching: find.text(text));
-      expect(tester.getSize(value).height, lessThan(30), reason: key);
-    }
-    expect(tester.takeException(), isNull);
+    // The nearest Material belongs to the icon button itself.
+    Finder control(String tooltip) => find
+        .ancestor(of: find.byTooltip(tooltip), matching: find.byType(Material))
+        .at(1);
+    void expectBorder(String tooltip) => expect(
+      tester.widget<Material>(control(tooltip)).shape,
+      Theme.of(tester.element(control(tooltip)))
+          .inputDecorationTheme
+          .enabledBorder,
+    );
+    expectBorder('Previous month');
+    final profile = tester.getRect(find.byType(ProfileSelector));
+    final month = tester.getRect(control('Previous month'));
+    expect(month.top, profile.top);
+    expect(month.height, profile.height);
+
+    await tester.tap(find.byKey(const Key('dashboard-tab-1')));
+    await settle(tester);
+    expectBorder('Previous month');
+    expect(
+      tester.getRect(find.widgetWithText(ChoiceChip, 'All')).top -
+          tester.getRect(control('Previous month')).bottom,
+      16,
+    );
+    await tester.tap(find.byTooltip('Filter and sort transactions'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(ChoiceChip, 'All time'));
+    await tester.pumpAndSettle();
+    await tester.tapAt(const Offset(200, 20));
+    await settle(tester);
+    expectBorder('Back to monthly view');
     await close(tester);
   });
-
-  testWidgets(
-    'Summary stacks vertically on narrow width or large text without overflow',
-    (tester) async {
-      tester.view.physicalSize = const Size(320, 568);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
-      await open(tester);
-      final a = tester.getRect(find.byKey(const ValueKey('summary-expenses')));
-      final b = tester.getRect(find.byKey(const ValueKey('summary-savings')));
-      expect(b.top, greaterThan(a.bottom));
-      expect(tester.takeException(), isNull);
-      await close(tester);
-    },
-  );
 
   testWidgets(
     'Actual totals include savings, recent entries are newest first and View all opens filtered history',
@@ -396,16 +454,18 @@ void main() {
     'Navigation keeps management out of Home and every destination is functional',
     (tester) async {
       await open(tester);
-      expect(find.text('Delete Profile'), findsNothing);
+      expect(find.text('Delete profile'), findsNothing);
       expect(find.text('Manage categories'), findsNothing);
       await tester.tap(find.byKey(const Key('dashboard-tab-3')));
       await tester.pumpAndSettle();
       expect(find.text('Profile & settings'), findsOneWidget);
       await tester.tap(find.byKey(const Key('manage-categories')));
       await settle(tester);
-      expect(find.text('Manage categories'), findsNWidgets(2));
-      await tester.tap(find.text('Close'));
+      expect(find.byType(CategoryManagerPage), findsOneWidget);
+      expect(find.text('Add category'), findsOneWidget);
+      await tester.pageBack();
       await tester.pumpAndSettle();
+      expect(find.byType(CategoryManagerPage), findsNothing);
       await tester.tap(find.text('Scheduled transactions'));
       await settle(tester);
       expect(find.text('Add schedule'), findsOneWidget);
@@ -722,11 +782,9 @@ void main() {
               padding.padding,
               card.key == const Key('dashboard-empty')
                   ? const EdgeInsets.all(24)
-                  : (card.key.toString().contains('summary-') &&
-                        padding.padding == const EdgeInsets.all(12))
-                  ? const EdgeInsets.all(12)
                   // CardHeader brings the rest of the top spacing.
-                  : card.key == const Key('recent-transactions')
+                  : card.key == const Key('recent-transactions') ||
+                        card.key == const Key('monthly-budget')
                   ? const EdgeInsets.fromLTRB(16, 4, 16, 16)
                   : const EdgeInsets.all(16),
             );
@@ -761,8 +819,11 @@ void main() {
           of: find.text(label),
           matching: find.byType(Card),
         );
-        final card = tester.widget<Card>(cardFinder);
-        expect((card.child! as Padding).padding, const EdgeInsets.all(16));
+        // All buckets share the one budget card.
+        expect(
+          tester.widget<Card>(cardFinder).key,
+          const Key('monthly-budget'),
+        );
         expect(tester.getRect(cardFinder).left, closeTo(16, 0.1));
         expect(
           tester.getRect(cardFinder).right,
@@ -805,12 +866,19 @@ void main() {
       await open(tester);
       await tester.tap(find.byKey(const Key('dashboard-tab-2')));
       await settle(tester);
-      final delete = find.text('Delete budget');
+      final delete = find.byTooltip('Delete budget');
+      expect(find.text('Set monthly budget'), findsNothing);
       await tester.scrollUntilVisible(find.text('Needs · 60%'), 200);
       await tester.ensureVisible(delete);
       await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Edit monthly budget'));
+      await tester.pumpAndSettle();
+      expect(find.byType(TextField), findsNWidgets(3));
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
       await tester.tap(delete);
       await tester.pumpAndSettle();
+      expectDestructive(tester, 'Delete');
       await tester.tap(find.text('Cancel'));
       await settle(tester);
       expect(
@@ -921,7 +989,7 @@ void main() {
       await save('Saved', TransactionType.savings, 5000);
     });
     await open(tester);
-    expect(find.byType(SavingsProgressCard), findsNothing);
+    expect(find.byType(SavingsProgressRow), findsNothing);
     expect(find.bySemanticsLabel('Savings progress'), findsNothing);
     await tester.tap(find.byKey(const Key('dashboard-tab-2')));
     await settle(tester);
@@ -1495,10 +1563,7 @@ void main() {
     );
     expect(find.text(r'Income: $20.00'), findsOneWidget);
     expect(find.text(r'Expenses: $0.00'), findsOneWidget);
-    await tester.scrollUntilVisible(
-      find.text('Budget progress — full month, filters not applied.'),
-      200,
-    );
+    await tester.scrollUntilVisible(find.text('Set monthly budget'), 200);
     await tester.tap(find.byKey(const Key('dashboard-tab-0')));
     await settle(tester);
     expect(

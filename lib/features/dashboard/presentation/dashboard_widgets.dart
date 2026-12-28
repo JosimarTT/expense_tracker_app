@@ -1,10 +1,14 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:intl/intl.dart';
 
 import '../../../app/theme/app_colors.dart';
+import '../../../core/widgets/card_header.dart';
 import '../../../core/widgets/text_width.dart';
 import '../../budgets/domain/budget_calculator.dart';
+import '../../budgets/domain/entities/budget_rule.dart';
 
 class DashboardSummaryCard extends StatelessWidget {
   const DashboardSummaryCard({
@@ -20,58 +24,53 @@ class DashboardSummaryCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final semantic = theme.extension<AppSemanticColors>()!;
+    final expenses = _SummaryMetric(
+      label: 'Expenses',
+      amount: '-${money(summary.expenseMinor)}',
+      amountStyle: theme.textTheme.headlineMedium,
+      icon: Icons.call_made_rounded,
+      background: semantic.expenseContainer,
+      accent: semantic.onExpenseContainer,
+    );
+    final income = _SummaryMetric(
+      label: 'Income',
+      amount: '+${money(summary.incomeMinor)}',
+      amountStyle: theme.textTheme.titleLarge,
+      icon: Icons.call_received_rounded,
+      background: semantic.incomeContainer,
+      accent: semantic.onIncomeContainer,
+    );
+    final savings = _SummaryMetric(
+      label: 'Savings',
+      amount: money(summary.savingsMinor),
+      amountStyle: theme.textTheme.titleLarge,
+      icon: Icons.savings_rounded,
+      background: semantic.infoContainer,
+      accent: semantic.onInfoContainer,
+    );
     return Column(
       key: const Key('dashboard-summary'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 12,
       children: [
+        expenses,
         LayoutBuilder(
           builder: (context, constraints) {
-            final stacked =
-                constraints.maxWidth < 340 ||
-                MediaQuery.textScalerOf(context).scale(16) > 18;
-            final tiles = [
-              _SummaryMetric(
-                label: 'Expenses',
-                amount: '-${money(summary.expenseMinor)}',
-                icon: Icons.call_made_rounded,
-                background: semantic.expenseContainer,
-                accent: semantic.onExpenseContainer,
-                compact: !stacked,
-              ),
-              _SummaryMetric(
-                label: 'Income',
-                amount: '+${money(summary.incomeMinor)}',
-                icon: Icons.call_received_rounded,
-                background: semantic.incomeContainer,
-                accent: semantic.onIncomeContainer,
-                compact: !stacked,
-              ),
-              _SummaryMetric(
-                label: 'Savings',
-                amount: money(summary.savingsMinor),
-                icon: Icons.savings_rounded,
-                background: semantic.infoContainer,
-                accent: semantic.onInfoContainer,
-                compact: !stacked,
-              ),
-            ];
-            if (stacked) {
+            final half = (constraints.maxWidth - 12) / 2;
+            if (income.minWidth(context) > half ||
+                savings.minWidth(context) > half) {
               return Column(
-                children: [
-                  for (var i = 0; i < tiles.length; i++) ...[
-                    if (i > 0) const SizedBox(height: 12),
-                    tiles[i],
-                  ],
-                ],
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: 12,
+                children: [income, savings],
               );
             }
             return Row(
               crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: 12,
               children: [
-                for (var i = 0; i < tiles.length; i++) ...[
-                  if (i > 0) const SizedBox(width: 8),
-                  Expanded(child: tiles[i]),
-                ],
+                Expanded(child: income),
+                Expanded(child: savings),
               ],
             );
           },
@@ -85,63 +84,190 @@ class _SummaryMetric extends StatelessWidget {
   const _SummaryMetric({
     required this.label,
     required this.amount,
+    required this.amountStyle,
     required this.icon,
     required this.background,
     required this.accent,
-    required this.compact,
   });
   final String label;
   final String amount;
+  final TextStyle? amountStyle;
   final IconData icon;
   final Color background;
   final Color accent;
-  final bool compact;
+
+  static const _padding = 16.0;
+  static const _iconSize = 24.0;
+  static const _iconGap = 4.0;
+
+  /// The width that keeps the label and the amount on one line each.
+  double minWidth(BuildContext context) {
+    final labelStyle = Theme.of(context).textTheme.titleMedium;
+    final content = math.max(
+      _iconSize + _iconGap + textWidth(context, label, labelStyle),
+      textWidth(context, amount, amountStyle),
+    );
+    // One extra pixel absorbs rounding.
+    return content + 2 * _padding + 1;
+  }
+
+  @override
+  Widget build(BuildContext context) => Card(
+    key: ValueKey('summary-${label.toLowerCase()}'),
+    margin: EdgeInsets.zero,
+    color: background,
+    child: Padding(
+      padding: const EdgeInsets.all(_padding),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Icon(icon, color: accent, size: _iconSize),
+              const SizedBox(width: _iconGap),
+              Flexible(
+                child: Text(
+                  label,
+                  style: Theme.of(context).textTheme.titleMedium
+                      ?.copyWith(color: accent),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Text(amount, style: amountStyle?.copyWith(color: accent)),
+        ],
+      ),
+    ),
+  );
+}
+
+/// The Stats budget of one month: its actions, then one row per bucket.
+class MonthlyBudgetCard extends StatelessWidget {
+  const MonthlyBudgetCard({
+    required this.rule,
+    required this.summary,
+    required this.money,
+    required this.onEdit,
+    required this.onDelete,
+    super.key,
+  });
+
+  /// Null when the month has no saved budget.
+  final BudgetRule? rule;
+
+  /// Null when the month's totals exceed the supported range.
+  final BudgetSummary? summary;
+  final String Function(int) money;
+
+  /// Null when the editor does not support this budget's buckets.
+  final VoidCallback? onEdit;
+  final VoidCallback? onDelete;
 
   @override
   Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
+    final colors = Theme.of(context).colorScheme;
+    final summary = this.summary;
     return Card(
-      key: ValueKey('summary-${label.toLowerCase()}'),
+      key: const Key('monthly-budget'),
       margin: EdgeInsets.zero,
-      color: background,
       child: Padding(
-        padding: EdgeInsets.all(compact ? 12 : 16),
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Row(
-              children: [
-                Icon(icon, color: accent, size: compact ? 20 : 24),
-                const SizedBox(width: 4),
-                Flexible(
-                  child: Text(
-                    label,
-                    style:
-                        (compact ? textTheme.labelLarge : textTheme.titleMedium)
-                            ?.copyWith(color: accent),
-                  ),
-                ),
-              ],
+            CardHeader(
+              title: 'Monthly budget',
+              action: rule == null
+                  ? null
+                  : Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        IconButton(
+                          tooltip: 'Edit monthly budget',
+                          onPressed: onEdit,
+                          icon: const Icon(Icons.edit_outlined),
+                        ),
+                        IconButton(
+                          tooltip: 'Delete budget',
+                          onPressed: onDelete,
+                          color: colors.error,
+                          icon: const Icon(Icons.delete_outline_rounded),
+                        ),
+                      ],
+                    ),
             ),
             const SizedBox(height: 4),
-            Text(
-              amount,
-              style:
-                  (compact
-                          ? textTheme.titleMedium?.copyWith(fontSize: 14)
-                          : textTheme.headlineMedium)
-                      ?.copyWith(color: accent),
-            ),
+            if (rule == null) ...[
+              const Text(
+                'No budget saved for this month. Set your allocation to see progress.',
+              ),
+              const SizedBox(height: 16),
+              FilledButton(
+                onPressed: onEdit,
+                child: const Text('Set monthly budget'),
+              ),
+            ] else ...[
+              const Text('Budget progress — full month, filters not applied.'),
+              if (onEdit == null) ...[
+                const SizedBox(height: 8),
+                const Text(
+                  'This rule has custom buckets. The current editor supports Needs/Wants/Savings only and will not overwrite it.',
+                ),
+              ],
+              if (summary != null) ...[
+                if (summary.incomeMinor == 0) ...[
+                  const SizedBox(height: 8),
+                  const Text(
+                    'No income this month. Budget limits are zero until income is recorded.',
+                  ),
+                ],
+                for (final progress in summary.buckets) ...[
+                  const SizedBox(height: 16),
+                  if (progress.bucket.id == 'savings')
+                    _savings(summary, progress)
+                  else
+                    _spending(progress, colors),
+                ],
+                if (!summary.buckets.any((b) => b.bucket.id == 'savings')) ...[
+                  const SizedBox(height: 16),
+                  _savings(summary, null),
+                ],
+              ],
+            ],
           ],
         ),
       ),
     );
   }
+
+  Widget _savings(BudgetSummary summary, BucketProgress? progress) =>
+      SavingsProgressRow(
+        savedMinor: summary.savingsMinor,
+        progress: progress,
+        incomeMinor: summary.incomeMinor,
+        money: money,
+      );
+
+  Widget _spending(BucketProgress progress, ColorScheme colors) {
+    final difference = progress.targetMinor - progress.spentMinor;
+    return BudgetBucketRow(
+      title:
+          '${progress.bucket.name} · ${progress.bucket.allocationBps ~/ 100}%',
+      status: progress.isOverBudget
+          ? '${money(-difference)} over'
+          : '${money(difference)} left',
+      detail: '${money(progress.spentMinor)} of ${money(progress.targetMinor)}',
+      value: progress.progress,
+      barColor: progress.isOverBudget ? colors.error : null,
+      semanticsLabel: '${progress.bucket.name} spending',
+    );
+  }
 }
 
 /// One Stats budget bucket: title and status, the progress bar, then detail.
-class BudgetBucketCard extends StatelessWidget {
-  const BudgetBucketCard({
+class BudgetBucketRow extends StatelessWidget {
+  const BudgetBucketRow({
     required this.title,
     required this.detail,
     this.barColor,
@@ -165,43 +291,37 @@ class BudgetBucketCard extends StatelessWidget {
   final String? semanticsLabel;
 
   @override
-  Widget build(BuildContext context) => Card(
-    margin: EdgeInsets.zero,
-    child: Padding(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: 8,
-        children: [
-          Wrap(
-            alignment: WrapAlignment.spaceBetween,
-            spacing: 8,
-            children: [
-              Text(title),
-              if (status case final status?)
-                Text(
-                  status,
-                  style: const TextStyle(fontWeight: FontWeight.w700),
-                ),
-            ],
+  Widget build(BuildContext context) {
+    final style = Theme.of(context).textTheme.bodyLarge;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 8,
+      children: [
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          spacing: 8,
+          children: [
+            Text(title, style: style),
+            if (status case final status?)
+              Text(status, style: style?.copyWith(fontWeight: FontWeight.w700)),
+          ],
+        ),
+        if (value != null)
+          LinearProgressIndicator(
+            value: value,
+            minHeight: 8,
+            borderRadius: BorderRadius.circular(4),
+            color: barColor,
+            semanticsLabel: semanticsLabel,
           ),
-          if (value != null)
-            LinearProgressIndicator(
-              value: value,
-              minHeight: 8,
-              borderRadius: BorderRadius.circular(4),
-              color: barColor,
-              semanticsLabel: semanticsLabel,
-            ),
-          Text(detail),
-        ],
-      ),
-    ),
-  );
+        Text(detail),
+      ],
+    );
+  }
 }
 
-class SavingsProgressCard extends StatelessWidget {
-  const SavingsProgressCard({
+class SavingsProgressRow extends StatelessWidget {
+  const SavingsProgressRow({
     required this.savedMinor,
     required this.progress,
     required this.incomeMinor,
@@ -239,7 +359,7 @@ class SavingsProgressCard extends StatelessWidget {
           : '${money(savedMinor - target)} extra';
       detail = '${money(savedMinor)} of ${money(target)}';
     }
-    return BudgetBucketCard(
+    return BudgetBucketRow(
       title: savings == null
           ? 'Savings'
           : '${savings.bucket.name} · ${savings.bucket.allocationBps ~/ 100}%',

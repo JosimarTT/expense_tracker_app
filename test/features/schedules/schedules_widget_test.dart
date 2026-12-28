@@ -30,6 +30,21 @@ Future<void> settle(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
+/// Picks [action] from the menu of the only schedule on the page.
+Future<void> choose(WidgetTester tester, String action) async {
+  final menu = find.byWidgetPredicate(
+    (widget) =>
+        widget is PopupMenuButton &&
+        (widget.tooltip?.startsWith('Actions for') ?? false),
+  );
+  await tester.ensureVisible(menu);
+  await tester.pumpAndSettle();
+  await tester.tap(menu);
+  await tester.pumpAndSettle();
+  await tester.tap(find.text(action));
+  await settle(tester);
+}
+
 void main() {
   late AppDatabase db;
   late LocalProfileRepository profiles;
@@ -99,18 +114,25 @@ void main() {
         expect(transactions, hasLength(1));
         expect(transactions!.single.amountMinor, 2550);
         expect(transactions.single.notes, 'Internet bill');
-        await tester.tap(find.text('Pause'));
-        await settle(tester);
-        expect(find.text('Resume'), findsOneWidget);
-        await tester.tap(find.text('Resume'));
-        await settle(tester);
+        await choose(tester, 'Pause');
+        expect(find.textContaining('Paused: '), findsOneWidget);
+        await choose(tester, 'Resume');
+        expect(find.textContaining('Paused: '), findsNothing);
         expect(
           await tester.runAsync(() => db.select(db.transactions).get()),
           hasLength(1),
         );
-        await tester.tap(find.text('Cancel schedule'));
-        await tester.pumpAndSettle();
-        await tester.tap(find.text('Cancel schedule').last);
+        await choose(tester, 'Cancel schedule');
+        final confirm = find.widgetWithText(FilledButton, 'Cancel schedule');
+        expect(
+          tester
+              .widget<FilledButton>(confirm)
+              .style
+              ?.backgroundColor
+              ?.resolve({}),
+          Theme.of(tester.element(confirm)).colorScheme.error,
+        );
+        await tester.tap(confirm);
         await settle(tester);
         expect(find.text('No schedules yet.'), findsOneWidget);
         expect(
@@ -439,6 +461,39 @@ void main() {
     await close(tester);
   });
 
+  testWidgets('Schedule card lines up with the page and skips from its menu', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await add(tester, 'Rent');
+    await open(tester);
+    final card = tester.getRect(
+      find.ancestor(of: find.text('Rent'), matching: find.byType(Card)),
+    );
+    final button = tester.getRect(
+      find.widgetWithText(FilledButton, 'Add schedule'),
+    );
+    expect((card.left, card.right), (16, 374));
+    expect((button.left, button.right), (16, 374));
+    expect(find.textContaining('Expense · '), findsOneWidget);
+    await choose(tester, 'Edit');
+    expect(find.text('Edit schedule'), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    await choose(tester, 'Skip entry');
+    final row = await tester.runAsync(
+      () => db.select(db.transactionSchedules).getSingle(),
+    );
+    expect(row!.nextIndex, 1);
+    expect(
+      await tester.runAsync(() => db.select(db.transactions).get()),
+      isEmpty,
+    );
+    await close(tester);
+  });
+
   testWidgets('Home card fits a 320px screen with 2x text', (tester) async {
     tester.view.physicalSize = const Size(320, 900);
     tester.view.devicePixelRatio = 1;
@@ -484,8 +539,7 @@ void main() {
           unit: RepeatUnit.day,
         );
         await open(tester);
-        await tester.tap(find.text('Resume'));
-        await tester.pumpAndSettle();
+        await choose(tester, 'Resume');
         expect(
           find.textContaining('missed 2 entries before today'),
           findsOneWidget,

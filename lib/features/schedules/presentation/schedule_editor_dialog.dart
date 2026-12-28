@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 
 import '../../../app/providers.dart';
 import '../../../core/errors/error_message.dart';
@@ -8,6 +7,7 @@ import '../../../core/money/amount_input_formatter.dart';
 import '../../../core/money/decimal_input.dart';
 import '../../../core/money/money_format.dart';
 import '../../../core/widgets/adaptive_form.dart';
+import '../../../core/widgets/date_field.dart';
 import '../../profiles/domain/profile.dart';
 import '../../transactions/domain/entities/financial_transaction.dart';
 import '../domain/transaction_schedule.dart';
@@ -160,6 +160,7 @@ class _ScheduleEditorDialogState extends ConsumerState<ScheduleEditorDialog> {
         ),
         DropdownButtonFormField<TransactionType>(
           isExpanded: true,
+          style: Theme.of(context).textTheme.bodyLarge,
           initialValue: _type,
           decoration: const InputDecoration(labelText: 'Type'),
           items: [
@@ -190,6 +191,7 @@ class _ScheduleEditorDialogState extends ConsumerState<ScheduleEditorDialog> {
         ),
         DropdownButtonFormField<String>(
           isExpanded: true,
+          style: Theme.of(context).textTheme.bodyLarge,
           key: ValueKey(_type),
           initialValue:
               widget.categories.any(
@@ -247,6 +249,7 @@ class _ScheduleEditorDialogState extends ConsumerState<ScheduleEditorDialog> {
         ),
         DropdownButtonFormField<RepeatUnit>(
           isExpanded: true,
+          style: Theme.of(context).textTheme.bodyLarge,
           initialValue: _unit,
           decoration: const InputDecoration(labelText: 'Repeat'),
           items: [
@@ -276,29 +279,21 @@ class _ScheduleEditorDialogState extends ConsumerState<ScheduleEditorDialog> {
               helperText: '1 to 999',
             ),
           ),
-        TextButton(
-          onPressed: _saving || widget.existing != null
-              ? null
-              : () => _date(false),
-          child: Text('First date: ${DateFormat.yMMMd().format(_start)}'),
+        DateField(
+          label: 'First date',
+          value: _start,
+          onTap: _saving || widget.existing != null ? null : () => _date(false),
         ),
         if (widget.existing != null)
           const Text(
             'First date and recurrence are fixed. Changes affect only unposted entries. Cancel and create a new schedule to change recurrence.',
           ),
-        TextButton(
-          onPressed: _saving ? null : () => _date(true),
-          child: Text(
-            _end == null
-                ? 'Set optional end date'
-                : 'End date: ${DateFormat.yMMMd().format(_end!)}',
-          ),
+        DateField(
+          label: 'End date (optional)',
+          value: _end,
+          onTap: _saving ? null : () => _date(true),
+          onClear: () => setState(() => _end = null),
         ),
-        if (_end != null)
-          TextButton(
-            onPressed: _saving ? null : () => setState(() => _end = null),
-            child: const Text('Clear end date'),
-          ),
         TextField(
           controller: _notes,
           enabled: !_saving,
@@ -321,7 +316,7 @@ class _ScheduleEditorDialogState extends ConsumerState<ScheduleEditorDialog> {
       ),
       FilledButton(
         onPressed: _saving ? null : _save,
-        child: const Text('Save schedule'),
+        child: Text(_saving ? 'Saving...' : 'Save schedule'),
       ),
     ],
   );

@@ -6,7 +6,7 @@ import 'package:expense_tracker_app/features/profiles/data/local_profile_reposit
 import 'package:expense_tracker_app/features/profiles/domain/profile.dart';
 import 'package:expense_tracker_app/features/settings/data/local_settings_repository.dart';
 import 'package:expense_tracker_app/features/settings/domain/settings_repository.dart';
-import 'package:expense_tracker_app/features/settings/presentation/theme_choice_card.dart';
+import 'package:expense_tracker_app/features/settings/presentation/theme_choice_tile.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -64,18 +64,40 @@ void main() {
       await settle(tester);
 
       Brightness shown() =>
-          Theme.of(tester.element(find.byType(ThemeChoiceCard))).brightness;
+          Theme.of(tester.element(find.byType(ThemeChoiceTile))).brightness;
       Future<void> choose(String label) async {
-        final pill = find.widgetWithText(ChoiceChip, label);
-        await tester.ensureVisible(pill);
+        final row = find.byType(ThemeChoiceTile);
+        await tester.ensureVisible(row);
         await tester.pumpAndSettle();
-        await tester.tap(pill);
+        // Anywhere on the row opens the menu.
+        await tester.tap(find.text('Theme'));
+        await tester.pumpAndSettle();
+        final item = find.widgetWithText(
+          CheckedPopupMenuItem<ThemeChoice>,
+          label,
+        );
+        await tester.tap(item);
         await settle(tester);
-        expect(tester.widget<ChoiceChip>(pill).selected, isTrue);
+        expect(
+          find.descendant(of: row, matching: find.text(label)),
+          findsOneWidget,
+        );
+        await tester.tap(find.text('Theme'));
+        await tester.pumpAndSettle();
+        final checked = [
+          for (final item
+              in tester.widgetList<CheckedPopupMenuItem<ThemeChoice>>(
+                find.byType(CheckedPopupMenuItem<ThemeChoice>),
+              ))
+            if (item.checked) (item.child! as Text).data,
+        ];
+        expect(checked, [label]);
+        await tester.tapAt(const Offset(2, 2));
+        await tester.pumpAndSettle();
       }
 
       await tester.scrollUntilVisible(
-        find.byType(ThemeChoiceCard),
+        find.byType(ThemeChoiceTile),
         200,
         scrollable: find.byType(Scrollable).first,
       );

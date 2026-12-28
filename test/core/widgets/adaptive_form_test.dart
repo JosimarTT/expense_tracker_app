@@ -11,7 +11,7 @@ import 'package:expense_tracker_app/features/profiles/data/local_profile_reposit
 import 'package:expense_tracker_app/features/profiles/domain/category_options.dart';
 import 'package:expense_tracker_app/features/profiles/domain/profile.dart';
 import 'package:expense_tracker_app/features/profiles/presentation/category_editor_dialog.dart';
-import 'package:expense_tracker_app/features/profiles/presentation/category_manager_dialog.dart';
+import 'package:expense_tracker_app/features/profiles/presentation/category_manager_page.dart';
 import 'package:expense_tracker_app/features/schedules/data/local_schedule_repository.dart';
 import 'package:expense_tracker_app/features/schedules/domain/transaction_schedule.dart';
 import 'package:expense_tracker_app/features/schedules/presentation/confirm_entry_dialog.dart';
@@ -118,7 +118,7 @@ void main() {
   final otherForms = <String, (Type, Widget, String)>{
     'Category': (
       CategoryEditorDialog,
-      const Scaffold(body: CategoryManagerDialog(profileId: 'a')),
+      const Scaffold(body: CategoryManagerPage(profileId: 'a')),
       'Add category',
     ),
     'Schedule': (
@@ -277,7 +277,7 @@ void main() {
       tester,
       MaterialApp(
         theme: AppTheme.light,
-        home: const Scaffold(body: CategoryManagerDialog(profileId: 'a')),
+        home: const Scaffold(body: CategoryManagerPage(profileId: 'a')),
       ),
     );
     await tester.tap(find.text('Add category'));

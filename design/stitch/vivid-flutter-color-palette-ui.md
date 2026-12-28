@@ -253,13 +253,14 @@ components with different intrinsic spacing:
   `CardHeader` pads the title 12px, so the card uses 4px top padding and a 4px
   gap below. The action keeps its 48px touch target.
 - Related transaction rows have 8px separation. Standard dashboard cards have
-  16px separation; distinct sections use 24px. The Home summary row of
-  Expenses, Income and Savings is an explicit composition exception: three
-  equal cards with 8px gaps and 12px padding, 20px arrow/icon, `labelLarge`
-  label and 14px bold value (no FittedBox). It stacks vertically with 12px
-  gaps, 16px padding and full-size type below 340px width or above ~1.1x text
-  scale. Savings uses `skyForeground` (#2C5F93, 5.8:1) on `skyLight`, and
-  `darkInfo` on the dark warm surface; it has no sign prefix.
+  16px separation; distinct sections use 24px. The Home summary is one group
+  with 12px gaps: Expenses spans the full width with a `headlineMedium`
+  amount; Income and Savings share the row below with `titleLarge` amounts.
+  All three use 16px padding, a 24px icon and a `titleMedium` label (no
+  FittedBox). Income and Savings stack when a label or amount does not fit
+  on one line in half the width. Savings uses `skyForeground` (#2C5F93,
+  5.8:1) on `skyLight`, and `darkInfo` on the dark warm surface; it has no
+  sign prefix.
 - Prefer zero card margins and explicit parent gaps. Transaction cards retain
   their explicit 8px bottom margin to separate rows.
 - Preserve the 24px card radius, flat surfaces, touch targets, and text scaling.
@@ -276,7 +277,8 @@ implicitly restyled by this convention.
 |---|---|---|
 | Card/dialog | 24 | Flat, standard border 1 |
 | Bottom sheet | 32 at top | Drag handle when draggable; form sheets have none |
-| Input/currency selector | 20 | Input resting border 1.2 light / 1 dark; focus 2 |
+| Input/currency selector/date field | 20 | Input resting border 1.2 light / 1 dark; focus 2 |
+| Month and date-range control | 20 | Surface fill, input resting border, 48 high like the profile selector |
 | General filled/elevated action | Stadium | Minimum height 54 |
 | Profile Create button | 16 | Minimum height 56; full available form width |
 | Text/outlined action | Stadium | Minimum 48 x 48 |
@@ -358,7 +360,19 @@ instruction that all current buttons already implement one.
   fields, with the actions pinned below. On short screens or with large text the
   actions scroll with the fields. Form sheets cannot be dragged, so they show no
   drag handle and keep a fixed 24px padding above the title. Stacked fields have
-  12px between them. Confirmations and lists stay dialogs.
+  12px between them. Entered values use `bodyLarge` in every field, dropdowns
+  included. Confirmations stay dialogs.
+- Pick dates with `DateField`: an input with a label, the date and a calendar
+  icon, tappable as a whole. An optional date has a clear button. Do not use a
+  text button for a date.
+- Management lists (categories, schedules) are pages opened from Profile, never
+  dialogs: app bar, 16px gutter, 760px maximum width, content in cards, and the
+  add button pinned at the bottom.
+- Confirm actions that remove data with `confirmDelete`: an error-colored filled
+  button (`error` / `onError`). Reversible actions such as archiving keep the
+  primary button.
+- Show notices and empty messages without artwork in a `MessageCard` (standard
+  card, muted icon, 12px gap), not as loose text on the page background.
 - Validate required values inline, preserve input on failure, and reveal the field
   with the error when it is outside the viewport.
 - While saving, disable repeat submission and controls; show saving text.
@@ -388,7 +402,7 @@ user data.
   greeting/avatar row; settings remain accessible through the Profile tab.
   Retain screen titles on Transactions, Stats, and Profile. Profile shows only its
   title and the profile selector, without month controls.
-  Follow with one row of expense/income/savings cards (savings target and
+  Follow with the expense/income/savings summary cards (savings target and
   progress live in Stats), spending overview
   with category donut and legend, then the three latest transactions and View all.
   The Recent transactions header has no total-count badge.
@@ -418,13 +432,24 @@ user data.
   scoped to the selected profile and month. Show the saved amount only, in the
   summary row, and hide it with the summary when totals exceed the supported
   range.
-- Profile theme: a standard flat card with 16px padding below the automatic
-  savings card, holding a "Theme" title, 8px, and System / Light / Dark
-  stadium pills with no checkmark that wrap when space is short. System is the
+- Profile settings: two standard cards of divided rows, 16px apart. The first has
+  Create profile, Manage categories and Scheduled transactions, each with a
+  leading icon and a chevron. The second has the automatic savings switch and
+  Theme, each with a leading icon. Delete profile follows as an error-colored
+  outlined button.
+- Profile theme: a row showing the current choice. Tapping anywhere on it opens a
+  menu with System, Light and Dark, the current one checked. System is the
   default; the choice applies to all profiles.
-- Stats budget cards: Needs, Wants, Savings, in that order, share one recipe: the
-  standard flat card with 16px padding and default surface and text colors; the
-  bucket name and whole percentage, written "Needs · 55%", with a bold status on
+- Schedules page: one card per schedule, 8px apart, with the name and an actions
+  menu (Skip entry, Edit, Pause or Resume, Cancel schedule in the error color) in
+  its header. "Confirm entry" is the only button, shown when an entry is due.
+- Stats budget: one standard card with a `CardHeader` titled "Monthly budget". A
+  saved budget has edit and delete icon buttons there, with tooltips, delete in
+  the error color. Without a budget the card explains it and shows a full-width
+  "Set monthly budget" button.
+- Stats budget rows: Needs, Wants, Savings, in that order, 16px apart inside that
+  card, share one recipe: the bucket name and whole percentage, written
+  "Needs · 55%", in `bodyLarge`, with a bold status on
   the right; 8px; an 8px rounded progress bar; 8px; the detail line. When the
   title and status do not fit on one row, the status wraps below. Needs, Wants
   and custom buckets show "left" or "over" as status, "spent of limit" as
@@ -501,7 +526,7 @@ user data.
   section has Month, All time and Custom range pills (the range is picked with
   the Material date range picker, ends inclusive); Reset returns to the
   current month. Outside month mode the month picker is replaced by a
-  full-width pill with the range and a close button ("Back to monthly view").
+  full-width control in the same style with the range and a close button ("Back to monthly view").
   Lists load 100 rows at a time with an outlined "Load more" button so All time
   never loads the whole history. Tapping search replaces the title with an inline
   field (back arrow, clear button) so no extra row appears. Search is
@@ -538,12 +563,11 @@ user data.
   ambiguous "used" percentage or progress bar. Budget editing, percentages,
   and bucket progress follow the summary only in Month mode, using the existing
   full-month business rules and the explicit label
-  "Budget progress — full month, filters not applied." All time/custom scopes
+  "Budget progress — full month, filters not applied." while a budget exists. All time/custom scopes
   hide targets/editing and show "Budget targets are available in Month view only."
   The budget editor sets whole percentages only; Needs/Wants classification belongs to
   the category and is edited in the category form. When a new budget is prefilled from an earlier one, show "Copied from <month>. Review and
-  save." above the percentages. "Delete budget" is an error-colored text button
-  beside the edit action, shown only when a budget exists, and asks to confirm.
+  save." above the percentages. "Delete budget" shows only when a budget exists and asks to confirm.
   Budget filtering remains deferred. Hide the summary and show the
   existing explicit error when totals exceed the supported range.
 - All views share the selected profile, but Home has its own calendar month.

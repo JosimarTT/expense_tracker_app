@@ -2,6 +2,7 @@ import 'package:drift/native.dart';
 import 'package:expense_tracker_app/app/expense_tracker_app.dart';
 import 'package:expense_tracker_app/app/providers.dart';
 import 'package:expense_tracker_app/core/database/app_database.dart';
+import 'package:expense_tracker_app/core/widgets/date_field.dart';
 import 'package:expense_tracker_app/features/profiles/data/local_profile_repository.dart';
 import 'package:expense_tracker_app/features/profiles/domain/profile.dart';
 import 'package:expense_tracker_app/features/transactions/presentation/transaction_dialog.dart';
@@ -53,10 +54,13 @@ void main() {
       final context = tester.element(find.byType(TransactionDialog));
       expect(Directionality.of(context), TextDirection.ltr);
       expect(
-        find.text('Date: ${DateFormat.yMMMd().format(DateTime.now())}'),
+        find.widgetWithText(
+          DateField,
+          DateFormat.yMMMd().format(DateTime.now()),
+        ),
         findsOneWidget,
       );
-      await tester.tap(find.textContaining('Date: '));
+      await tester.tap(find.byType(DateField));
       await tester.pumpAndSettle();
       final picker = tester.element(find.byType(DatePickerDialog));
       expect(MaterialLocalizations.of(picker).firstDayOfWeekIndex, firstDay);

@@ -21,7 +21,7 @@ void main() {
         data: MediaQueryData(textScaler: TextScaler.linear(textScale)),
         child: Scaffold(
           body: SingleChildScrollView(
-            child: SavingsProgressCard(
+            child: SavingsProgressRow(
               savedMinor: saved,
               progress: target == null
                   ? null
@@ -62,7 +62,7 @@ void main() {
     expect(bar(tester).value, 0.25);
     expect(bar(tester).color, AppSemanticColors.light.onInfoContainer);
     expect(bar(tester).semanticsLabel, 'Savings progress');
-    expect(tester.widget<Card>(find.byType(Card)).color, isNull);
+    expect(find.byType(Card), findsNothing);
 
     await show(tester, saved: 200, target: 200);
     expect(find.text('Reached'), findsOneWidget);

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/widgets/confirm_delete.dart';
+
 class DeleteProfileDialog extends StatefulWidget {
   const DeleteProfileDialog({required this.profileName, super.key});
 
@@ -35,10 +37,7 @@ class _DeleteProfileDialogState extends State<DeleteProfileDialog> {
         TextField(
           controller: _confirmation,
           autofocus: true,
-          decoration: const InputDecoration(
-            labelText: 'Confirmation',
-            border: OutlineInputBorder(),
-          ),
+          decoration: const InputDecoration(labelText: 'Confirmation'),
           onChanged: (_) => setState(() {}),
         ),
       ],
@@ -50,14 +49,11 @@ class _DeleteProfileDialogState extends State<DeleteProfileDialog> {
       ),
       FilledButton(
         key: const Key('confirm-delete-profile'),
-        style: FilledButton.styleFrom(
-          backgroundColor: Theme.of(context).colorScheme.error,
-          foregroundColor: Theme.of(context).colorScheme.onError,
-        ),
+        style: destructiveButtonStyle(context),
         onPressed: _confirmation.text == 'DELETE'
             ? () => Navigator.pop(context, true)
             : null,
-        child: const Text('Delete Profile'),
+        child: const Text('Delete profile'),
       ),
     ],
   );

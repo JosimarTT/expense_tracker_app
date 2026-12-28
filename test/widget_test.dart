@@ -138,13 +138,13 @@ void main() {
       await settleDatabase(tester);
       await tester.tap(find.byKey(const Key('dashboard-tab-3')));
       await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Create profile'));
+      await tester.tap(find.byKey(const Key('create-profile')));
       await tester.pumpAndSettle();
       expect(find.text('CHOOSE AVATAR'), findsOneWidget);
       await tester.tap(find.byTooltip('Close profile creation'));
       await tester.pumpAndSettle();
       expect(find.text('Personal (USD)'), findsOneWidget);
-      await tester.tap(find.byTooltip('Create profile'));
+      await tester.tap(find.byKey(const Key('create-profile')));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('avatar-kuma')));
       await tester.enterText(find.byType(TextFormField), 'Travel');
@@ -243,13 +243,8 @@ void main() {
       await tester.tap(find.byKey(const Key('dashboard-tab-3')));
       await tester.pumpAndSettle();
       final add = tester
-          .widget<IconButton>(
-            find.ancestor(
-              of: find.byTooltip('Create profile'),
-              matching: find.byType(IconButton),
-            ),
-          )
-          .onPressed!;
+          .widget<ListTile>(find.byKey(const Key('create-profile')))
+          .onTap!;
       add();
       add();
       await tester.pumpAndSettle();
@@ -484,7 +479,7 @@ void main() {
     expect(streaming.defaultBudgetBucket, 'wants');
     expect(streaming.iconKey, 'subscriptions');
     expect(streaming.colorArgb, 0xFFBDBAB6);
-    await tester.tap(find.text('Close'));
+    await tester.pageBack();
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('add-transaction')));
     await tester.pumpAndSettle();
@@ -512,6 +507,8 @@ void main() {
     await tester.tap(find.byKey(const Key('dashboard-tab-2')));
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(find.text('Set monthly budget'), 200);
+    await tester.ensureVisible(find.text('Set monthly budget'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Set monthly budget'));
     await tester.pumpAndSettle();
     await tester.enterText(find.widgetWithText(TextField, 'Needs (%)'), '60');

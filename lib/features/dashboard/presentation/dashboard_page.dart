@@ -9,18 +9,20 @@ import '../../../core/widgets/card_header.dart';
 import '../../../core/errors/error_message.dart';
 import '../../../core/money/money_format.dart';
 import '../../../core/widgets/adaptive_form.dart';
+import '../../../core/widgets/confirm_delete.dart';
+import '../../../core/widgets/message_card.dart';
 import '../../budgets/domain/budget_calculator.dart';
 import '../../budgets/domain/entities/budget_rule.dart';
 import '../../budgets/presentation/budget_dialog.dart';
 import '../../profiles/domain/category_options.dart';
 import '../../profiles/domain/profile.dart';
 import '../../profiles/presentation/category_avatar.dart';
-import '../../profiles/presentation/category_manager_dialog.dart';
+import '../../profiles/presentation/category_manager_page.dart';
 import '../../profiles/presentation/delete_profile_dialog.dart';
 import '../../profiles/presentation/profile_dialog.dart';
 import '../../profiles/presentation/profile_selector.dart';
 import '../../profiles/presentation/welcome_view.dart';
-import '../../settings/presentation/theme_choice_card.dart';
+import '../../settings/presentation/theme_choice_tile.dart';
 import '../../schedules/presentation/due_entries_card.dart';
 import '../../schedules/presentation/schedule_processor.dart';
 import '../../schedules/presentation/schedules_page.dart';
@@ -186,10 +188,12 @@ class _ProfileDashboardState extends ConsumerState<_ProfileDashboard> {
     }
 
     final theme = Theme.of(context);
+    // Matches the profile selector beside it.
+    final inputBorder = theme.inputDecorationTheme.enabledBorder;
     final monthPicker = detailed && dates.mode != DateRangeMode.month
         ? Material(
             color: theme.colorScheme.surface,
-            borderRadius: BorderRadius.circular(28),
+            shape: inputBorder,
             child: Row(
               children: [
                 const Padding(
@@ -215,7 +219,7 @@ class _ProfileDashboardState extends ConsumerState<_ProfileDashboard> {
           )
         : Material(
             color: theme.colorScheme.surface,
-            borderRadius: BorderRadius.circular(28),
+            shape: inputBorder,
             child: Row(
               mainAxisSize: detailed ? MainAxisSize.max : MainAxisSize.min,
               children: [
@@ -419,24 +423,12 @@ class _ProfileDashboardState extends ConsumerState<_ProfileDashboard> {
   }
 
   Future<void> _delete(FinancialTransaction transaction) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Delete transaction?'),
-        content: const Text('The entry will be removed from your totals.'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Delete'),
-          ),
-        ],
-      ),
+    final confirmed = await confirmDelete(
+      context,
+      title: 'Delete transaction?',
+      message: 'The entry will be removed from your totals.',
     );
-    if (confirmed != true || !mounted) return;
+    if (!confirmed || !mounted) return;
     setState(() => _deleting.add(transaction.id));
     try {
       await ref
@@ -458,27 +450,14 @@ class _ProfileDashboardState extends ConsumerState<_ProfileDashboard> {
   }
 
   Future<void> _deleteBudget(BudgetRule budget) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Delete budget?'),
-        content: Text(
+    final confirmed = await confirmDelete(
+      context,
+      title: 'Delete budget?',
+      message:
           'Delete the budget for ${DateFormat.yMMMM().format(budget.month)}? '
           'Your transactions are kept.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Delete'),
-          ),
-        ],
-      ),
     );
-    if (confirmed != true || !mounted) return;
+    if (!confirmed || !mounted) return;
     try {
       await ref
           .read(budgetRepositoryProvider)
@@ -600,9 +579,6 @@ class _ProfileDashboardState extends ConsumerState<_ProfileDashboard> {
         template: template,
       ),
     );
-    final budgetLabel = rule == null
-        ? 'Set monthly budget'
-        : 'Edit monthly budget';
     final analytics = SpendingAnalytics(
       profileId: id,
       month: _month,
@@ -635,10 +611,13 @@ class _ProfileDashboardState extends ConsumerState<_ProfileDashboard> {
     final content = <Widget>[
       if ((_tab == 0 ||
               (_tab == 2 && scope.dates.mode == DateRangeMode.month)) &&
-          summary == null)
-        const Text(
+          summary == null) ...[
+        const MessageCard(
           'Monthly totals exceed the supported range. Edit or delete an entry to calculate totals.',
         ),
+        // Home adds its own gap after the summary.
+        if (_tab == 2) const SizedBox(height: 16),
+      ],
       if (_tab == 0) ...[
         if (summary != null)
           DashboardSummaryCard(summary: summary, money: _money),
@@ -657,60 +636,76 @@ class _ProfileDashboardState extends ConsumerState<_ProfileDashboard> {
         const SizedBox(height: 16),
       ],
       if (_tab == 3) ...[
-        ListTile(
-          leading: const Icon(Icons.person_add_alt_1),
-          title: const Text('Create profile'),
-          trailing: IconButton(
-            tooltip: 'Create profile',
-            onPressed: widget.onCreateProfile,
-            icon: const Icon(Icons.person_add_alt_1),
-          ),
-          onTap: widget.onCreateProfile,
-        ),
-        ListTile(
-          key: const Key('manage-categories'),
-          leading: const Icon(Icons.category_outlined),
-          title: const Text('Manage categories'),
-          trailing: const Icon(Icons.chevron_right),
-          onTap: () => showDialog<void>(
-            context: context,
-            builder: (_) => CategoryManagerDialog(profileId: id),
-          ),
-        ),
-        ListTile(
-          leading: const Icon(Icons.event_repeat),
-          title: const Text('Scheduled transactions'),
-          trailing: const Icon(Icons.chevron_right),
-          onTap: () => Navigator.push<void>(
-            context,
-            MaterialPageRoute(
-              builder: (_) => SchedulesPage(profile: widget.profile),
-            ),
+        Card(
+          margin: EdgeInsets.zero,
+          child: Column(
+            children: [
+              ListTile(
+                key: const Key('create-profile'),
+                contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+                leading: const Icon(Icons.person_add_alt_1),
+                title: const Text('Create profile'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: widget.onCreateProfile,
+              ),
+              const Divider(height: 1),
+              ListTile(
+                key: const Key('manage-categories'),
+                contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+                leading: const Icon(Icons.category_outlined),
+                title: const Text('Manage categories'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => Navigator.push<void>(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => CategoryManagerPage(profileId: id),
+                  ),
+                ),
+              ),
+              const Divider(height: 1),
+              ListTile(
+                contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+                leading: const Icon(Icons.event_repeat),
+                title: const Text('Scheduled transactions'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => Navigator.push<void>(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => SchedulesPage(profile: widget.profile),
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
         const SizedBox(height: 16),
         Card(
           margin: EdgeInsets.zero,
-          child: SwitchListTile(
-            contentPadding: const EdgeInsets.symmetric(horizontal: 16),
-            key: const Key('automatic-unused-savings'),
-            title: const Text('Automatically save unused money'),
-            subtitle: const Text(
-              'Starting this month, record any money left over as savings when you next open the app after month-end. '
-              'No money is moved between accounts.',
-            ),
-            value: widget.profile.autoSavings,
-            onChanged: _savingAutomatic ? null : _setAutomaticSavings,
+          child: Column(
+            children: [
+              SwitchListTile(
+                contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+                key: const Key('automatic-unused-savings'),
+                secondary: const Icon(Icons.savings_outlined),
+                title: const Text('Automatically save unused money'),
+                subtitle: const Text(
+                  'Starting this month, record any money left over as savings when you next open the app after month-end. '
+                  'No money is moved between accounts.',
+                ),
+                value: widget.profile.autoSavings,
+                onChanged: _savingAutomatic ? null : _setAutomaticSavings,
+              ),
+              const Divider(height: 1),
+              const ThemeChoiceTile(),
+            ],
           ),
         ),
-        const SizedBox(height: 16),
-        const ThemeChoiceCard(),
         const SizedBox(height: 16),
         OutlinedButton.icon(
           key: const Key('delete-profile'),
           onPressed: _deleteProfile,
           icon: const Icon(Icons.delete_forever_outlined),
-          label: const Text('Delete Profile'),
+          label: const Text('Delete profile'),
           style: OutlinedButton.styleFrom(
             foregroundColor: Theme.of(context).colorScheme.error,
             side: BorderSide(color: Theme.of(context).colorScheme.error),
@@ -724,79 +719,14 @@ class _ProfileDashboardState extends ConsumerState<_ProfileDashboard> {
           categories: categories.requireValue,
           money: _analyticsMoney,
         ),
-        if (scope.dates.mode == DateRangeMode.month) ...[
-          Text(
-            'Monthly budget',
-            style: Theme.of(context).textTheme.headlineSmall,
+        if (scope.dates.mode == DateRangeMode.month)
+          MonthlyBudgetCard(
+            rule: rule,
+            summary: summary,
+            money: _money,
+            onEdit: canEditBudget ? editBudget : null,
+            onDelete: rule == null ? null : () => _deleteBudget(rule),
           ),
-          const Text('Budget progress — full month, filters not applied.'),
-          Wrap(
-            alignment: WrapAlignment.center,
-            children: [
-              TextButton(
-                onPressed: canEditBudget ? editBudget : null,
-                child: Text(budgetLabel),
-              ),
-              if (rule != null)
-                TextButton(
-                  onPressed: () => _deleteBudget(rule),
-                  style: TextButton.styleFrom(
-                    foregroundColor: Theme.of(context).colorScheme.error,
-                  ),
-                  child: const Text('Delete budget'),
-                ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          if (rule == null)
-            const Text(
-              'No budget saved for this month. Set your allocation to see progress.',
-            )
-          else if (summary != null) ...[
-            if (summary.incomeMinor == 0)
-              const Text(
-                'No income this month. Budget limits are zero until income is recorded.',
-              ),
-            for (final progress in summary.buckets) ...[
-              if (progress.bucket.id == 'savings')
-                SavingsProgressCard(
-                  savedMinor: summary.savingsMinor,
-                  progress: progress,
-                  incomeMinor: summary.incomeMinor,
-                  money: _money,
-                )
-              else
-                BudgetBucketCard(
-                  title:
-                      '${progress.bucket.name} · ${progress.bucket.allocationBps ~/ 100}%',
-                  status: progress.isOverBudget
-                      ? '${_money(progress.spentMinor - progress.targetMinor)} over'
-                      : '${_money(progress.targetMinor - progress.spentMinor)} left',
-                  detail:
-                      '${_money(progress.spentMinor)} of ${_money(progress.targetMinor)}',
-                  value: progress.progress,
-                  barColor: progress.isOverBudget
-                      ? Theme.of(context).colorScheme.error
-                      : null,
-                  semanticsLabel: '${progress.bucket.name} spending',
-                ),
-              const SizedBox(height: 16),
-            ],
-            if (!summary.buckets.any((b) => b.bucket.id == 'savings')) ...[
-              SavingsProgressCard(
-                savedMinor: summary.savingsMinor,
-                progress: null,
-                incomeMinor: summary.incomeMinor,
-                money: _money,
-              ),
-              const SizedBox(height: 16),
-            ],
-          ],
-          if (!canEditBudget)
-            const Text(
-              'This rule has custom buckets. The current editor supports Needs/Wants/Savings only and will not overwrite it.',
-            ),
-        ],
       ],
       if (_tab == 0)
         Card(
@@ -838,7 +768,6 @@ class _ProfileDashboardState extends ConsumerState<_ProfileDashboard> {
           ),
         ),
       if (_tab == 1) ...[
-        const SizedBox(height: 16),
         Wrap(
           spacing: 8,
           runSpacing: 8,
@@ -895,7 +824,10 @@ class _ProfileDashboardState extends ConsumerState<_ProfileDashboard> {
               onAdd: canAdd ? addTransaction : null,
             )
           else
-            const Text('No transactions match your filters.'),
+            const MessageCard(
+              'No transactions match your filters.',
+              icon: Icons.search_off_rounded,
+            ),
         for (var index = 0; index < visible.length; index++) ...[
           if (_tab == 1 &&
               (index == 0 ||

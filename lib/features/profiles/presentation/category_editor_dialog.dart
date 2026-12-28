@@ -105,6 +105,7 @@ class _CategoryEditorDialogState extends ConsumerState<CategoryEditorDialog> {
         const SizedBox(height: 12),
         DropdownButtonFormField<TransactionType>(
           isExpanded: true,
+          style: Theme.of(context).textTheme.bodyLarge,
           initialValue: _type,
           decoration: const InputDecoration(labelText: 'Transaction type'),
           items: const [
@@ -127,6 +128,7 @@ class _CategoryEditorDialogState extends ConsumerState<CategoryEditorDialog> {
           const SizedBox(height: 12),
           DropdownButtonFormField<String>(
             isExpanded: true,
+            style: Theme.of(context).textTheme.bodyLarge,
             key: const Key('category-budget-bucket'),
             initialValue: _budgetBucket,
             decoration: const InputDecoration(
