@@ -191,41 +191,62 @@ void main() {
     );
   }
 
+  test('light backgrounds stay distinct from the summary tiles', () {
+    for (final choice in PaletteChoice.values) {
+      final page = AppPalette.of(choice).scaffoldBg;
+      for (final tile in [
+        AppColors.coralLight,
+        AppColors.mintLight,
+        AppColors.skyLight,
+      ]) {
+        final difference =
+            (page.r - tile.r).abs() +
+            (page.g - tile.g).abs() +
+            (page.b - tile.b).abs();
+        expect(
+          difference * 255,
+          greaterThanOrEqualTo(15),
+          reason: '${choice.name} page $page and tile $tile',
+        );
+      }
+    }
+  });
+
   test('palette tokens match the design system exactly', () {
     for (final (palette, tokens) in [
       (
         AppPalette.honey,
         [
           0xFFFDC46A,
-          0xFFFFE2A8,
-          0xFFFFF6E0,
+          0xFFFAE6BF,
+          0xFFFDF6E8,
           0xFF80520F,
-          0xFFA3670F,
+          0xFFA66C17,
           0xFFFCE2AE,
-          0xFFFFF3DA,
-          0xFFFFF0D2,
-          0xFFF5E2BD,
-          0xFFEBD3A3,
-          0xFF1A160C,
-          0xFF272113,
-          0xFF352D1B,
-          0xFF4A3F26,
-          0xFF66491A,
+          0xFFFBF6EB,
+          0xFFFAF3E6,
+          0xFFF0E6D4,
+          0xFFE4D7BE,
+          0xFF1B1914,
+          0xFF27241C,
+          0xFF343027,
+          0xFF433E32,
+          0xFF584826,
         ],
       ),
       (
         AppPalette.sage,
         [
           0xFFA8CF9E,
-          0xFFE3F0DE,
-          0xFFF1F8EE,
+          0xFFD5E6C9,
+          0xFFF0F7EA,
           0xFF3F6B38,
-          0xFF5B8A52,
+          0xFF4F7D44,
           0xFFCFE5C8,
-          0xFFF8FBF6,
-          0xFFF0F6ED,
-          0xFFE4EDE0,
-          0xFFD6E3D1,
+          0xFFEEF5E7,
+          0xFFECF3E4,
+          0xFFD9E6CF,
+          0xFFC5D7BA,
           0xFF171B16,
           0xFF20261F,
           0xFF2C332A,
@@ -237,15 +258,15 @@ void main() {
         AppPalette.sky,
         [
           0xFF9CC7EC,
-          0xFFDDECF9,
-          0xFFEFF6FC,
+          0xFFD5E4F5,
+          0xFFF0F5FB,
           0xFF2F5F8C,
-          0xFF4A83B8,
+          0xFF437AAC,
           0xFFC0DCF3,
-          0xFFF6FAFD,
-          0xFFEDF4FA,
-          0xFFE0EAF2,
-          0xFFD0DEEA,
+          0xFFF0F5FB,
+          0xFFEDF3FA,
+          0xFFDEE5F0,
+          0xFFCBD6E5,
           0xFF15191D,
           0xFF1F252B,
           0xFF2A323A,
@@ -279,10 +300,10 @@ void main() {
     expect(AppColors.coralLight, const Color(0xFFFEECE8));
     expect(AppColors.coralForeground, const Color(0xFFA03A37));
     expect(AppColors.mint, const Color(0xFF2F7A4D));
-    expect(AppColors.mintLight, const Color(0xFFEDF4E6));
+    expect(AppColors.mintLight, const Color(0xFFE0EFD5));
     expect(AppColors.mintForeground, const Color(0xFF24653E));
     expect(AppColors.sky, const Color(0xFF3A6EA5));
-    expect(AppColors.skyLight, const Color(0xFFE6F1F6));
+    expect(AppColors.skyLight, const Color(0xFFD9E9F5));
     expect(AppColors.lavender, const Color(0xFFB590F8));
     expect(AppColors.lavenderLight, const Color(0xFFF4EEFF));
     expect(AppColors.cardSurface, Colors.white);

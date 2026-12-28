@@ -607,7 +607,6 @@ class _ProfileDashboardState extends ConsumerState<_ProfileDashboard> {
       visible = _lastFiltered?.items ?? const [];
       hasMore = _lastFiltered?.hasMore ?? false;
     }
-    final semantic = Theme.of(context).extension<AppSemanticColors>()!;
     final content = <Widget>[
       if ((_tab == 0 ||
               (_tab == 2 && scope.dates.mode == DateRangeMode.month)) &&
@@ -785,20 +784,25 @@ class _ProfileDashboardState extends ConsumerState<_ProfileDashboard> {
           Card(
             key: const Key('swipe-hint'),
             margin: EdgeInsets.zero,
-            color: semantic.infoContainer,
+            color: Theme.of(context).colorScheme.primaryContainer,
             child: ListTile(
               contentPadding: const EdgeInsets.symmetric(horizontal: 16),
               leading: Icon(
                 Icons.swipe_left_rounded,
-                color: semantic.onInfoContainer,
+                color: Theme.of(context).colorScheme.onPrimaryContainer,
               ),
               title: Text(
                 'Swipe left to delete. Tap to edit.',
-                style: TextStyle(color: semantic.onInfoContainer),
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.onPrimaryContainer,
+                ),
               ),
               trailing: IconButton(
                 tooltip: 'Dismiss hint',
-                icon: Icon(Icons.close, color: semantic.onInfoContainer),
+                icon: Icon(
+                  Icons.close,
+                  color: Theme.of(context).colorScheme.onPrimaryContainer,
+                ),
                 onPressed: () => setState(() => _swipeHintDismissed = true),
               ),
             ),

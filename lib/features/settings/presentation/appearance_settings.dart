@@ -12,9 +12,9 @@ class AppearanceSettings extends ConsumerWidget {
   const AppearanceSettings({super.key});
 
   static String _label(PaletteChoice choice) => switch (choice) {
+    PaletteChoice.sky => 'Sky',
     PaletteChoice.honey => 'Honey',
     PaletteChoice.sage => 'Sage',
-    PaletteChoice.sky => 'Sky',
   };
 
   Future<void> _save(BuildContext context, Future<void> change) async {
@@ -35,8 +35,7 @@ class AppearanceSettings extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = ref.watch(themeChoiceProvider).value ?? ThemeChoice.system;
-    final palette =
-        ref.watch(paletteChoiceProvider).value ?? PaletteChoice.honey;
+    final palette = ref.watch(paletteChoiceProvider).value ?? PaletteChoice.sky;
     final dark = theme == ThemeChoice.system
         ? MediaQuery.platformBrightnessOf(context) == Brightness.dark
         : theme == ThemeChoice.dark;
@@ -58,33 +57,48 @@ class AppearanceSettings extends ConsumerWidget {
           ),
         ),
         const Divider(height: 1),
-        ListTile(
-          contentPadding: const EdgeInsets.symmetric(horizontal: 16),
-          leading: const Icon(Icons.palette_outlined),
-          title: const Text('Color palette'),
-          trailing: Text(
-            _label(palette),
-            style: Theme.of(context).textTheme.bodyMedium,
-          ),
-        ),
+        // Not a ListTile: its trailing circles could not move below the title.
         Padding(
-          // Lines the first 36px circle up with the row titles.
-          padding: const EdgeInsets.fromLTRB(50, 0, 16, 8),
+          // The last circle's 36px fill ends 16px from the edge.
+          padding: const EdgeInsets.fromLTRB(16, 4, 10, 4),
           child: Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              for (final choice in PaletteChoice.values)
-                _PaletteCircle(
-                  key: ValueKey('palette-${choice.name}'),
-                  label: _label(choice),
-                  color: AppPalette.of(choice).primary,
-                  selected: choice == palette,
-                  onTap: () => _save(
-                    context,
-                    ref
-                        .read(settingsRepositoryProvider)
-                        .setPaletteChoice(choice),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.palette_outlined,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
-                ),
+                  const SizedBox(width: 16),
+                  Flexible(
+                    child: Text(
+                      'Color palette',
+                      style: Theme.of(context).textTheme.bodyLarge,
+                    ),
+                  ),
+                ],
+              ),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  for (final choice in PaletteChoice.values)
+                    _PaletteCircle(
+                      key: ValueKey('palette-${choice.name}'),
+                      label: _label(choice),
+                      color: AppPalette.of(choice).primary,
+                      selected: choice == palette,
+                      onTap: () => _save(
+                        context,
+                        ref
+                            .read(settingsRepositoryProvider)
+                            .setPaletteChoice(choice),
+                      ),
+                    ),
+                ],
+              ),
             ],
           ),
         ),

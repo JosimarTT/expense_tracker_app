@@ -46,7 +46,8 @@ for development previews; neither is connected to the app.
 ## Interface theme
 
 The app follows the device's light or dark setting until you change Dark mode in the
-Profile tab, which also offers Honey, Sage and Sky colors. Both apply to all profiles.
+Profile tab, which also offers Sky (the default), Honey and Sage colors. Both apply
+to all profiles.
 Themes are in `lib/app/theme/app_theme.dart`, palettes in
 `lib/app/theme/app_palette.dart` and shared colors in
 `lib/app/theme/app_colors.dart`. Widgets use `Theme.of(context)` and the

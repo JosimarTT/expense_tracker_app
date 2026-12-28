@@ -19,7 +19,7 @@ class ExpenseTrackerApp extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = ref.watch(themeChoiceProvider).value ?? ThemeChoice.system;
     final palette = AppPalette.of(
-      ref.watch(paletteChoiceProvider).value ?? PaletteChoice.honey,
+      ref.watch(paletteChoiceProvider).value ?? PaletteChoice.sky,
     );
     return MaterialApp(
       debugShowCheckedModeBanner: false,

@@ -30,6 +30,8 @@ void main() {
       final repository = LocalSettingsRepository(db);
       expect(await repository.watchThemeChoice().first, ThemeChoice.system);
       await repository.setThemeChoice(ThemeChoice.dark);
+      // The saved row keeps the default palette.
+      expect(await repository.watchPaletteChoice().first, PaletteChoice.sky);
       await repository.setThemeChoice(ThemeChoice.light);
       expect(await repository.watchThemeChoice().first, ThemeChoice.light);
       expect(await db.select(db.appSettings).get(), hasLength(1));
@@ -37,10 +39,10 @@ void main() {
   );
 
   test(
-    'the palette defaults to honey and is saved apart from the theme',
+    'the palette defaults to sky and is saved apart from the theme',
     () async {
       final repository = LocalSettingsRepository(db);
-      expect(await repository.watchPaletteChoice().first, PaletteChoice.honey);
+      expect(await repository.watchPaletteChoice().first, PaletteChoice.sky);
       // Saving the palette first leaves the theme at its default.
       await repository.setPaletteChoice(PaletteChoice.sage);
       expect(await repository.watchThemeChoice().first, ThemeChoice.system);
@@ -109,6 +111,12 @@ void main() {
         200,
         scrollable: find.byType(Scrollable).first,
       );
+      expect(theme().colorScheme.primary, AppPalette.sky.primary);
+      final circles = [
+        for (final name in ['sky', 'honey', 'sage'])
+          tester.getTopLeft(find.byKey(ValueKey('palette-$name'))).dx,
+      ];
+      expect(circles, [...circles]..sort());
       // Follows the device until dark mode is first changed.
       expectShown(device);
       tester.platformDispatcher.platformBrightnessTestValue = other;
@@ -139,10 +147,6 @@ void main() {
               : palette.scaffoldBg,
         );
         expect(
-          find.descendant(of: settings, matching: find.text(label)),
-          findsOneWidget,
-        );
-        expect(
           find.descendant(of: settings, matching: find.byIcon(Icons.check)),
           findsOneWidget,
         );
@@ -160,6 +164,27 @@ void main() {
       }
       expectShown(other);
       semantics.dispose();
+      expect(tester.takeException(), isNull);
+
+      // At 320px and 2x text the circles sit below the title.
+      final title = find.text('Color palette');
+      final first = find.byKey(const ValueKey('palette-sky'));
+      expect(
+        tester.getTopLeft(first).dy,
+        greaterThanOrEqualTo(tester.getBottomLeft(title).dy),
+      );
+      tester.view.physicalSize = const Size(800, 800);
+      tester.platformDispatcher.textScaleFactorTestValue = 1;
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(first);
+      await tester.pumpAndSettle();
+      expect(
+        tester.getCenter(first).dy,
+        moreOrLessEquals(tester.getCenter(title).dy, epsilon: 1),
+      );
+      tester.view.physicalSize = const Size(320, 800);
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
 
       await tester.pumpWidget(const SizedBox());

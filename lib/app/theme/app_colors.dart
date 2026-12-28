@@ -11,10 +11,10 @@ abstract final class AppColors {
   static const currencyBadgeBorder = Color(0xFFFBD0C8);
   static const currencyBadgeForeground = Color(0xFFA03A37);
   static const mint = Color(0xFF2F7A4D);
-  static const mintLight = Color(0xFFEDF4E6);
+  static const mintLight = Color(0xFFE0EFD5);
   static const mintForeground = Color(0xFF24653E);
   static const sky = Color(0xFF3A6EA5);
-  static const skyLight = Color(0xFFE6F1F6);
+  static const skyLight = Color(0xFFD9E9F5);
   static const skyForeground = Color(0xFF2C5F93);
   static const lavender = Color(0xFFB590F8);
   static const lavenderLight = Color(0xFFF4EEFF);

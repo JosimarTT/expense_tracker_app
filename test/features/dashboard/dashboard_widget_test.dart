@@ -1395,6 +1395,11 @@ void main() {
     await tester.tap(find.byKey(const Key('dashboard-tab-1')));
     await tester.pumpAndSettle();
     expect(find.text('Swipe left to delete. Tap to edit.'), findsOneWidget);
+    final hint = find.byKey(const Key('swipe-hint'));
+    expect(
+      tester.widget<Card>(hint).color,
+      Theme.of(tester.element(hint)).colorScheme.primaryContainer,
+    );
     await tester.tap(find.byTooltip('Dismiss hint'));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('swipe-hint')), findsNothing);

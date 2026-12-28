@@ -24,7 +24,7 @@ class LocalSettingsRepository implements SettingsRepository {
   @override
   Stream<PaletteChoice> watchPaletteChoice() => _watch().map(
     (row) => row == null
-        ? PaletteChoice.honey
+        ? PaletteChoice.sky
         : PaletteChoice.values.byName(row.palette),
   );
 

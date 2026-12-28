@@ -4996,8 +4996,8 @@ class AppSettings extends Table with TableInfo<AppSettings, AppSetting> {
     false,
     type: DriftSqlType.string,
     requiredDuringInsert: false,
-    $customConstraints: 'NOT NULL DEFAULT \'honey\' CHECK (palette IN (\'honey\', \'sage\', \'sky\'))',
-    defaultValue: const CustomExpression('\'honey\''),
+    $customConstraints: 'NOT NULL DEFAULT \'sky\' CHECK (palette IN (\'sky\', \'honey\', \'sage\'))',
+    defaultValue: const CustomExpression('\'sky\''),
   );
   @override
   List<GeneratedColumn> get $columns => [settingsId, themeMode, palette];

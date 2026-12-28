@@ -35,8 +35,8 @@ Implementation locations:
 
 ## 2. Design principles
 
-- Warm, friendly, local-first: golden cream light surfaces and dark amber surfaces by
-  default, softly tinted ones in the other palettes.
+- Warm, friendly, local-first: white cards on dimmed light surfaces, and dimmed dark
+  surfaces, with a slight tint: blue in Sky, golden in Honey, green in Sage.
 - Clear hierarchy: strong headings and values, restrained supporting text.
 - Soft geometry without making every control a pill.
 - One dominant primary action per view or modal.
@@ -54,26 +54,28 @@ from a seed for roles already specified here.
 
 ### 3.1 Palette and accent colors
 
-Honey is the default palette. White cards, text, category and semantic colors never
+Sky is the default palette. White cards, text, category and semantic colors never
 change with the palette. The `dark` tokens apply in dark mode only.
+Keep palette backgrounds dimmed and grayish, never vivid: they must stay visibly
+different from the expense, income and savings containers, which sit directly on them.
 
-| Token | Honey | Sage | Sky | Role |
+| Token | Sky | Honey | Sage | Role |
 |---|---|---|---|---|
-| primary | #FDC46A | #A8CF9E | #9CC7EC | Main actions, active choices, selection badges; text on it is textHeadline |
-| primaryLight | #FFE2A8 | #E3F0DE | #DDECF9 | Primary container, selected chips, progress track |
-| primarySubtle | #FFF6E0 | #F1F8EE | #EFF6FC | Light selected-avatar background; notice fill, 70% opacity over modal surface |
-| primaryDark | #80520F | #3F6B38 | #2F5F8C | Selected-avatar and floating labels in light mode |
-| progress | #A3670F | #5B8A52 | #4A83B8 | Light-mode progress bars, spinners and focused input border; notice lock icon |
-| noticeBorder | #FCE2AE | #CFE5C8 | #C0DCF3 | Notice outline, 70% opacity over modal surface |
-| scaffoldBg | #FFF3DA | #F8FBF6 | #F6FAFD | Main background |
-| surfaceWarm | #FFF0D2 | #F0F6ED | #EDF4FA | Input fills, chips, and secondary containers |
-| borderLight | #F5E2BD | #E4EDE0 | #E0EAF2 | Card outlines, dividers, unselected choices |
-| borderInput | #EBD3A3 | #D6E3D1 | #D0DEEA | Resting input and currency-selector border |
-| darkScaffoldBg | #1A160C | #171B16 | #15191D | Main background |
-| darkSurface | #272113 | #20261F | #1F252B | Cards, modals, unselected avatar cards |
-| darkSurfaceWarm | #352D1B | #2C332A | #2A323A | Inputs, chips, selected avatars, semantic containers |
-| darkBorder | #4A3F26 | #384136 | #37414A | Component borders and dividers |
-| darkChipSelected | #66491A | #3A5235 | #2F4C66 | Selected chip fill |
+| primary | #9CC7EC | #FDC46A | #A8CF9E | Main actions, active choices, selection badges; text on it is textHeadline |
+| primaryLight | #D5E4F5 | #FAE6BF | #D5E6C9 | Primary container, selected chips, progress track |
+| primarySubtle | #F0F5FB | #FDF6E8 | #F0F7EA | Light selected-avatar background; notice fill, 70% opacity over modal surface |
+| primaryDark | #2F5F8C | #80520F | #3F6B38 | Selected-avatar and floating labels in light mode |
+| progress | #437AAC | #A66C17 | #4F7D44 | Light-mode progress bars, spinners and focused input border; notice lock icon |
+| noticeBorder | #C0DCF3 | #FCE2AE | #CFE5C8 | Notice outline, 70% opacity over modal surface |
+| scaffoldBg | #F0F5FB | #FBF6EB | #EEF5E7 | Main background |
+| surfaceWarm | #EDF3FA | #FAF3E6 | #ECF3E4 | Input fills, chips, and secondary containers |
+| borderLight | #DEE5F0 | #F0E6D4 | #D9E6CF | Card outlines, dividers, unselected choices |
+| borderInput | #CBD6E5 | #E4D7BE | #C5D7BA | Resting input and currency-selector border |
+| darkScaffoldBg | #15191D | #1B1914 | #171B16 | Main background |
+| darkSurface | #1F252B | #27241C | #20261F | Cards, modals, unselected avatar cards |
+| darkSurfaceWarm | #2A323A | #343027 | #2C332A | Inputs, chips, selected avatars, semantic containers |
+| darkBorder | #37414A | #433E32 | #384136 | Component borders and dividers |
+| darkChipSelected | #2F4C66 | #584826 | #3A5235 | Selected chip fill |
 
 Shared accents:
 
@@ -83,10 +85,10 @@ Shared accents:
 | coralLight | #FEECE8 | Light expense/error container |
 | coralForeground | #A03A37 | Expense summary foreground on coralLight |
 | mint | #2F7A4D | Income/success accent and valid-name indicator |
-| mintLight | #EDF4E6 | Light income/success container |
+| mintLight | #E0EFD5 | Light income/success container |
 | mintForeground | #24653E | Income summary foreground on mintLight |
 | sky | #3A6EA5 | Information and savings accent |
-| skyLight | #E6F1F6 | Light information container |
+| skyLight | #D9E9F5 | Light information container |
 | skyForeground | #2C5F93 | Savings summary foreground on skyLight |
 | lavender | #B590F8 | Decorative accent |
 | lavenderLight | #F4EEFF | Matching decorative tint |
@@ -448,10 +450,12 @@ user data.
   outlined button.
 - Profile appearance: a "Dark mode" switch and a "Color palette" row. The switch
   always shows what is in use. The app follows the device until the switch is first
-  changed, then keeps that choice; no row returns to following it. The palette row names the current palette, with one 36px circle per
-  palette below it in that palette's primary color, a textHeadline check on the
-  selected one, and 48px touch targets with a tooltip and semantic label. These
-  choices apply to all profiles.
+  changed, then keeps that choice; no row returns to following it. The palette row
+  has the title and, at the right of the same line, one 36px circle per palette in
+  that palette's primary color, a textHeadline check on the selected one, and 48px
+  touch targets with a tooltip and semantic label. The selected name is not written
+  out. When the circles do not fit, they move below the title. These choices apply
+  to all profiles.
 - Schedules page: one card per schedule, 8px apart, with the name and an actions
   menu (Skip entry, Edit, Pause or Resume, Cancel schedule in the error color) in
   its header. "Confirm entry" is the only button, shown when an entry is due.
@@ -501,7 +505,8 @@ user data.
   swipe-left gesture (error-container background, delete icon, 24px radius)
   that opens the confirmation dialog and snaps back until confirmed. Each
   deletable row also exposes a "Delete <title>" semantic action for assistive
-  tech. A dismissible info hint ("Swipe left to delete. Tap to edit.") shows
+  tech. A dismissible info hint ("Swipe left to delete. Tap to edit.") on the
+  primary container, with onPrimaryContainer icons and text, shows
   once per session while deletable rows exist. Generated savings cannot be
   edited, swiped or deleted.
 - Transactions header: title row with search and filter icon buttons. The
