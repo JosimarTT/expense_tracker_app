@@ -101,8 +101,18 @@ class _CategoryEditorDialogState extends ConsumerState<CategoryEditorDialog> {
         TextField(
           controller: _name,
           enabled: !_saving,
-          onChanged: (_) => setState(() {}),
-          decoration: const InputDecoration(labelText: 'Category name'),
+          decoration: InputDecoration(
+            labelText: 'Category name',
+            // Shows the chosen icon and color, like the type field's icon.
+            prefixIcon: Padding(
+              padding: const EdgeInsets.all(8),
+              child: CategoryAvatar(
+                iconKey: _icon,
+                colorArgb: _color,
+                radius: 16,
+              ),
+            ),
+          ),
         ),
         const SizedBox(height: 12),
         AppDropdown<TransactionType>(
@@ -185,21 +195,13 @@ class _CategoryEditorDialogState extends ConsumerState<CategoryEditorDialog> {
               ),
           ],
         ),
-        const SizedBox(height: 16),
-        Row(
-          children: [
-            CategoryAvatar(iconKey: _icon, colorArgb: _color),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(_name.text.isEmpty ? 'Category preview' : _name.text),
-            ),
-          ],
-        ),
-        if (_error != null)
+        if (_error != null) ...[
+          const SizedBox(height: 16),
           Text(
             _error!,
             style: TextStyle(color: Theme.of(context).colorScheme.error),
           ),
+        ],
       ],
     ),
     actions: [
