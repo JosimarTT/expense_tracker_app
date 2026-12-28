@@ -85,6 +85,11 @@ without migrations. An existing database is not updated automatically: after a
 schema change, clear the app's storage or reinstall it. Development data is
 disposable, but never clear the normal database on startup.
 
+Pressing F5 in VS Code first runs `tool/start_emulator.ps1`, which starts the
+`Medium_Phone_API_37.0` emulator unless one is already running, and waits for it to
+boot. Change the ID in the script if you recreate the emulator (`flutter emulators`
+lists them).
+
 ### Debug data
 
 `lib/main_dev.dart` runs the app on a separate database file, so it never touches the
