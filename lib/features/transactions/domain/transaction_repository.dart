@@ -1,5 +1,5 @@
-import '../entities/financial_transaction.dart';
-import '../transaction_filter.dart';
+import 'financial_transaction.dart';
+import 'transaction_filter.dart';
 
 abstract interface class TransactionRepository {
   /// Filtered rows, newest first unless [sort] says otherwise. A null [limit]

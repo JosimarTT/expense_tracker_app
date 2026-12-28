@@ -1,7 +1,7 @@
 import 'package:expense_tracker_app/app/theme/app_colors.dart';
 import 'package:expense_tracker_app/app/theme/app_theme.dart';
 import 'package:expense_tracker_app/features/dashboard/presentation/type_filter_pills.dart';
-import 'package:expense_tracker_app/features/transactions/domain/entities/financial_transaction.dart';
+import 'package:expense_tracker_app/features/transactions/domain/financial_transaction.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 

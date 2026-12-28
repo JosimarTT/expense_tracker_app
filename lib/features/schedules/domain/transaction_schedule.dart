@@ -1,4 +1,4 @@
-import '../../transactions/domain/entities/financial_transaction.dart';
+import '../../transactions/domain/financial_transaction.dart';
 
 enum RepeatUnit { once, day, week, month, year }
 

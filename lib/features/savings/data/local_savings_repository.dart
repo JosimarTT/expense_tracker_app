@@ -5,8 +5,8 @@ import '../../../core/database/app_database.dart';
 import '../../../core/database/wall_clock.dart';
 import '../../../core/dates/month_key.dart';
 import '../../../core/ids/id_generator.dart';
-import '../../profiles/domain/profile.dart';
 import '../domain/savings_repository.dart';
+import '../../profiles/domain/category.dart';
 
 class LocalSavingsRepository implements SavingsRepository {
   LocalSavingsRepository(this._database, {IdGenerator? ids})

@@ -6,11 +6,11 @@ import '../../../app/theme/app_colors.dart';
 import '../../../core/errors/error_message.dart';
 import '../../../core/widgets/adaptive_form.dart';
 import '../../../core/widgets/app_dropdown.dart';
-import '../../transactions/domain/entities/financial_transaction.dart';
+import '../../transactions/domain/financial_transaction.dart';
 import '../../transactions/presentation/transaction_type_icon.dart';
 import '../domain/category_options.dart';
-import '../domain/profile.dart';
 import 'category_avatar.dart';
+import '../domain/category.dart';
 
 class CategoryEditorDialog extends ConsumerStatefulWidget {
   const CategoryEditorDialog({

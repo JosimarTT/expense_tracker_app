@@ -1,4 +1,4 @@
-import 'entities/financial_transaction.dart';
+import 'financial_transaction.dart';
 
 enum TransactionSort { newestFirst, oldestFirst }
 

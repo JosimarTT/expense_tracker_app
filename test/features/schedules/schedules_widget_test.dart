@@ -1,3 +1,4 @@
+import 'package:expense_tracker_app/features/profiles/data/local_category_repository.dart';
 import 'package:drift/native.dart';
 import 'package:expense_tracker_app/app/expense_tracker_app.dart';
 import 'package:expense_tracker_app/app/providers.dart';
@@ -12,7 +13,7 @@ import 'package:expense_tracker_app/features/schedules/data/local_schedule_repos
 import 'package:expense_tracker_app/features/schedules/domain/transaction_schedule.dart';
 import 'package:expense_tracker_app/features/schedules/presentation/due_entries_card.dart';
 import 'package:expense_tracker_app/features/schedules/presentation/schedules_page.dart';
-import 'package:expense_tracker_app/features/transactions/domain/entities/financial_transaction.dart';
+import 'package:expense_tracker_app/features/transactions/domain/financial_transaction.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -250,7 +251,7 @@ void main() {
               repeatUnit: RepeatUnit.once,
             ),
           );
-          await profiles.setArchived(
+          await LocalCategoryRepository(db).setArchived(
             profileId: failedProfileId,
             categoryId: 'housing',
             archived: true,
@@ -280,7 +281,7 @@ void main() {
         await tester.tap(find.text('Review schedules'));
         await settle(tester);
         await tester.runAsync(
-          () => profiles.setArchived(
+          () => LocalCategoryRepository(db).setArchived(
             profileId: failedProfileId,
             categoryId: 'housing',
             archived: false,

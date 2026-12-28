@@ -7,11 +7,12 @@ import '../../../app/theme/app_colors.dart';
 import '../../../core/widgets/message_card.dart';
 import '../../profiles/domain/profile.dart';
 import '../../transactions/domain/transaction_filter.dart';
-import '../../transactions/presentation/providers/transaction_scope_provider.dart';
+import '../../transactions/presentation/transaction_scope_provider.dart';
 import '../domain/spending_analytics.dart';
 import 'spending_charts.dart';
 import 'stats_providers.dart';
 import 'transaction_filter_sheet.dart';
+import '../../profiles/domain/category.dart';
 
 class StatsAnalyticsPanel extends ConsumerStatefulWidget {
   const StatsAnalyticsPanel({

@@ -3,10 +3,11 @@ import 'package:flutter/semantics.dart';
 import 'package:intl/intl.dart';
 
 import '../../profiles/domain/profile.dart';
-import '../../transactions/domain/entities/financial_transaction.dart';
+import '../../transactions/domain/financial_transaction.dart';
 import 'swipe_to_delete.dart';
 import 'transaction_card.dart';
 import 'type_filter_pills.dart';
+import '../../profiles/domain/category.dart';
 
 /// The Transactions tab below the header. A list of items rather than one
 /// widget, so the page's [ListView] only lays out the rows in view.
@@ -20,7 +21,7 @@ List<Widget> transactionsTabItems(
   required bool showSwipeHint,
   required VoidCallback onDismissSwipeHint,
   required Set<String> deletingIds,
-  required ValueChanged<FinancialTransaction> onDelete,
+  required Future<void> Function(FinancialTransaction) onDelete,
   required Widget? emptyState,
   required VoidCallback? onLoadMore,
 }) {
@@ -52,7 +53,7 @@ List<Widget> transactionsTabItems(
               },
               child: SwipeToDelete(
                 dismissibleKey: ValueKey('swipe-${transaction.id}'),
-                onDelete: () async => onDelete(transaction),
+                onDelete: () => onDelete(transaction),
                 child: card,
               ),
             )

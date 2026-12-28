@@ -2,11 +2,12 @@ import 'package:expense_tracker_app/app/theme/app_theme.dart';
 import 'package:expense_tracker_app/features/profiles/domain/profile.dart';
 import 'package:expense_tracker_app/features/schedules/domain/transaction_schedule.dart';
 import 'package:expense_tracker_app/features/schedules/presentation/schedule_editor_dialog.dart';
-import 'package:expense_tracker_app/features/transactions/domain/entities/financial_transaction.dart';
+import 'package:expense_tracker_app/features/transactions/domain/financial_transaction.dart';
 import 'package:expense_tracker_app/features/transactions/presentation/transaction_dialog.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:expense_tracker_app/features/profiles/domain/category.dart';
 
 void main() {
   const categories = [

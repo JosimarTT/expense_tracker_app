@@ -12,8 +12,9 @@ import '../../../core/widgets/app_dropdown.dart';
 import '../../../core/widgets/date_field.dart';
 import '../../profiles/domain/profile.dart';
 import '../../profiles/presentation/category_avatar.dart';
-import '../domain/entities/financial_transaction.dart';
+import '../domain/financial_transaction.dart';
 import 'transaction_type_icon.dart';
+import '../../profiles/domain/category.dart';
 
 class TransactionDialog extends ConsumerStatefulWidget {
   const TransactionDialog({

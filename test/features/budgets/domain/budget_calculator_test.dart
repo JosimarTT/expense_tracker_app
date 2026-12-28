@@ -1,6 +1,6 @@
 import 'package:expense_tracker_app/features/budgets/domain/budget_calculator.dart';
-import 'package:expense_tracker_app/features/budgets/domain/entities/budget_rule.dart';
-import 'package:expense_tracker_app/features/transactions/domain/entities/financial_transaction.dart';
+import 'package:expense_tracker_app/features/budgets/domain/budget_rule.dart';
+import 'package:expense_tracker_app/features/transactions/domain/financial_transaction.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 BudgetRule monthlyRule() => BudgetRule(

@@ -6,9 +6,9 @@ import 'package:intl/intl.dart';
 import '../../../app/theme/app_colors.dart';
 import '../../../core/widgets/text_width.dart';
 import '../../profiles/domain/category_options.dart';
-import '../../profiles/domain/profile.dart';
 import '../../transactions/domain/transaction_filter.dart';
 import '../domain/spending_analytics.dart';
+import '../../profiles/domain/category.dart';
 
 class SpendingOverview extends StatelessWidget {
   const SpendingOverview({

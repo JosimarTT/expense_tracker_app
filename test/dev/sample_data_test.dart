@@ -2,7 +2,7 @@ import 'package:drift/native.dart';
 import 'package:expense_tracker_app/app/providers.dart';
 import 'package:expense_tracker_app/core/database/app_database.dart';
 import 'package:expense_tracker_app/dev/sample_data.dart';
-import 'package:expense_tracker_app/features/transactions/domain/entities/financial_transaction.dart';
+import 'package:expense_tracker_app/features/transactions/domain/financial_transaction.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -138,7 +138,7 @@ void main() {
     final all = await entries(container, id);
     expect(all.length, greaterThanOrEqualTo(10000));
     final categories = await container
-        .read(profileRepositoryProvider)
+        .read(categoryRepositoryProvider)
         .watchCategories(id)
         .first;
     final archived = categories.singleWhere((category) => category.isArchived);

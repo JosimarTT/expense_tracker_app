@@ -12,9 +12,10 @@ import '../../../core/widgets/app_dropdown.dart';
 import '../../../core/widgets/date_field.dart';
 import '../../profiles/domain/profile.dart';
 import '../../profiles/presentation/category_avatar.dart';
-import '../../transactions/domain/entities/financial_transaction.dart';
+import '../../transactions/domain/financial_transaction.dart';
 import '../../transactions/presentation/transaction_type_icon.dart';
 import '../domain/transaction_schedule.dart';
+import '../../profiles/domain/category.dart';
 
 class ScheduleEditorDialog extends ConsumerStatefulWidget {
   const ScheduleEditorDialog({

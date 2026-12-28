@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../profiles/domain/profile.dart';
 import '../../profiles/presentation/category_avatar.dart';
+import '../../profiles/domain/category.dart';
 
 class CategoryFilterPill extends StatelessWidget {
   const CategoryFilterPill({

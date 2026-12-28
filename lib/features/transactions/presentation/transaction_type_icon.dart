@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme/app_colors.dart';
-import '../domain/entities/financial_transaction.dart';
+import '../domain/financial_transaction.dart';
 
 extension TransactionTypePresentation on TransactionType {
   IconData get icon => switch (this) {

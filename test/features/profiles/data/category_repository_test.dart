@@ -1,14 +1,17 @@
+import 'package:expense_tracker_app/features/profiles/data/local_category_repository.dart';
 import 'package:drift/native.dart';
 import 'package:expense_tracker_app/core/database/app_database.dart'
     hide BudgetBucket;
 import 'package:expense_tracker_app/features/profiles/data/local_profile_repository.dart';
 import 'package:expense_tracker_app/features/profiles/domain/category_options.dart';
 import 'package:expense_tracker_app/features/profiles/domain/profile.dart';
-import 'package:expense_tracker_app/features/transactions/domain/entities/financial_transaction.dart';
-import 'package:expense_tracker_app/features/transactions/data/repositories/local_transaction_repository.dart';
+import 'package:expense_tracker_app/features/transactions/domain/financial_transaction.dart';
+import 'package:expense_tracker_app/features/transactions/data/local_transaction_repository.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../support/transactions.dart';
+
+import 'package:expense_tracker_app/features/profiles/domain/category.dart';
 
 const profile = LocalProfile(
   id: 'a',
@@ -35,14 +38,14 @@ TransactionCategory category({
 
 void main() {
   late AppDatabase db;
-  late LocalProfileRepository repository;
+  late LocalCategoryRepository repository;
   late LocalTransactionRepository transactions;
 
   setUp(() async {
     db = AppDatabase.forTesting(NativeDatabase.memory());
-    repository = LocalProfileRepository(db);
+    repository = LocalCategoryRepository(db);
     transactions = LocalTransactionRepository(db);
-    await repository.create(profile);
+    await LocalProfileRepository(db).create(profile);
   });
 
   tearDown(() => db.close());
@@ -94,7 +97,7 @@ void main() {
   test(
     'Permanent deletion purges deleted references only in the selected profile',
     () async {
-      await repository.create(
+      await LocalProfileRepository(db).create(
         const LocalProfile(
           id: 'b',
           name: 'Other',
@@ -519,7 +522,7 @@ void main() {
   );
 
   test('Category operations are profile scoped', () async {
-    await repository.create(
+    await LocalProfileRepository(db).create(
       const LocalProfile(
         id: 'b',
         name: 'Other',

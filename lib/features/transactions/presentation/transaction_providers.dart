@@ -1,8 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../../app/providers.dart';
-import '../../domain/entities/financial_transaction.dart';
-import '../../domain/transaction_filter.dart';
+import '../../../app/providers.dart';
+import '../domain/financial_transaction.dart';
+import '../domain/transaction_filter.dart';
 
 /// Rows of [month] and the month before it, which is all Home, Stats and
 /// Budget need, so the whole profile history is never loaded for them.

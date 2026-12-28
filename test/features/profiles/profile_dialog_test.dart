@@ -28,10 +28,6 @@ class _RecordingRepository implements ProfileRepository {
   Stream<List<LocalProfile>> watchProfiles() => Stream.value(profiles);
 
   @override
-  Stream<List<TransactionCategory>> watchCategories(String profileId) =>
-      Stream.value([]);
-
-  @override
   Future<void> deletePermanently(String profileId) =>
       throw UnimplementedError();
 }

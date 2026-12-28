@@ -1,10 +1,11 @@
+import 'package:expense_tracker_app/features/profiles/data/local_category_repository.dart';
 import 'package:drift/native.dart';
 import 'package:expense_tracker_app/app/providers.dart';
 import 'package:expense_tracker_app/core/database/app_database.dart'
     hide BudgetBucket, TransactionSchedule;
 import 'package:expense_tracker_app/core/ids/id_generator.dart';
 import 'package:expense_tracker_app/features/budgets/data/local_budget_repository.dart';
-import 'package:expense_tracker_app/features/budgets/domain/entities/budget_rule.dart';
+import 'package:expense_tracker_app/features/budgets/domain/budget_rule.dart';
 import 'package:expense_tracker_app/features/budgets/presentation/budget_dialog.dart';
 import 'package:expense_tracker_app/features/profiles/data/local_profile_repository.dart';
 import 'package:expense_tracker_app/features/profiles/domain/profile.dart';
@@ -12,12 +13,13 @@ import 'package:expense_tracker_app/features/profiles/presentation/category_mana
 import 'package:expense_tracker_app/features/profiles/presentation/category_avatar.dart';
 import 'package:expense_tracker_app/features/schedules/data/local_schedule_repository.dart';
 import 'package:expense_tracker_app/features/schedules/domain/transaction_schedule.dart';
-import 'package:expense_tracker_app/features/transactions/data/repositories/local_transaction_repository.dart';
-import 'package:expense_tracker_app/features/transactions/domain/entities/financial_transaction.dart';
+import 'package:expense_tracker_app/features/transactions/data/local_transaction_repository.dart';
+import 'package:expense_tracker_app/features/transactions/domain/financial_transaction.dart';
 import 'package:expense_tracker_app/core/widgets/app_dropdown.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:expense_tracker_app/features/profiles/domain/category.dart';
 
 Future<void> settle(WidgetTester tester) async {
   await tester.runAsync(
@@ -72,7 +74,7 @@ void main() {
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
       await tester.runAsync(() async {
-        await profiles.save(
+        await LocalCategoryRepository(db).save(
           'a',
           const TransactionCategory(
             id: 'alpha',
@@ -83,16 +85,10 @@ void main() {
             defaultBudgetBucket: null,
           ),
         );
-        await profiles.setArchived(
-          profileId: 'a',
-          categoryId: 'salary',
-          archived: true,
-        );
-        await profiles.setArchived(
-          profileId: 'a',
-          categoryId: 'dining',
-          archived: true,
-        );
+        await LocalCategoryRepository(db)
+            .setArchived(profileId: 'a', categoryId: 'salary', archived: true);
+        await LocalCategoryRepository(db)
+            .setArchived(profileId: 'a', categoryId: 'dining', archived: true);
       });
       await open(tester, const CategoryManagerPage(profileId: 'a'));
       expect(find.text('Salary'), findsNothing);

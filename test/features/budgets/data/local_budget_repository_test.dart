@@ -1,3 +1,5 @@
+import 'package:expense_tracker_app/features/profiles/data/local_category_repository.dart';
+
 import 'dart:io';
 
 import 'package:drift/drift.dart' show Value;
@@ -5,7 +7,7 @@ import 'package:drift/native.dart';
 import 'package:expense_tracker_app/core/database/app_database.dart'
     hide BudgetBucket;
 import 'package:expense_tracker_app/features/budgets/data/local_budget_repository.dart';
-import 'package:expense_tracker_app/features/budgets/domain/entities/budget_rule.dart';
+import 'package:expense_tracker_app/features/budgets/domain/budget_rule.dart';
 import 'package:expense_tracker_app/features/profiles/data/local_profile_repository.dart';
 import 'package:expense_tracker_app/features/profiles/domain/profile.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -143,7 +145,10 @@ void main() {
   test('Profile creation includes isolated starter categories and rejects duplicates', () async {
     final profiles = LocalProfileRepository(db);
     expect(await profiles.watchProfiles().first, hasLength(2));
-    expect(await profiles.watchCategories('a').first, hasLength(12));
+    expect(
+      await LocalCategoryRepository(db).watchCategories('a').first,
+      hasLength(12),
+    );
     await expectLater(createProfile(db, 'a'), throwsA(isA<Exception>()));
     expect(await profiles.watchProfiles().first, hasLength(2));
   });

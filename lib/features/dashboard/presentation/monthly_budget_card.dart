@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../app/theme/app_colors.dart';
 import '../../../core/widgets/card_header.dart';
 import '../../budgets/domain/budget_calculator.dart';
-import '../../budgets/domain/entities/budget_rule.dart';
+import '../../budgets/domain/budget_rule.dart';
 
 /// The Stats budget of one month: its actions, then one row per bucket.
 class MonthlyBudgetCard extends StatelessWidget {

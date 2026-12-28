@@ -1,7 +1,7 @@
 import 'package:expense_tracker_app/app/theme/app_colors.dart';
 import 'package:expense_tracker_app/app/theme/app_theme.dart';
 import 'package:expense_tracker_app/features/budgets/domain/budget_calculator.dart';
-import 'package:expense_tracker_app/features/budgets/domain/entities/budget_rule.dart';
+import 'package:expense_tracker_app/features/budgets/domain/budget_rule.dart';
 import 'package:expense_tracker_app/features/dashboard/presentation/monthly_budget_card.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';

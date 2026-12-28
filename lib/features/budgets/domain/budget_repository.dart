@@ -1,4 +1,4 @@
-import '../entities/budget_rule.dart';
+import 'budget_rule.dart';
 
 abstract interface class BudgetRepository {
   Stream<List<BudgetRule>> watchBudgets(String profileId);

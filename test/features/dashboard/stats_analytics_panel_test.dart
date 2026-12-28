@@ -5,7 +5,7 @@ import 'package:expense_tracker_app/features/dashboard/presentation/stats_analyt
 import 'package:expense_tracker_app/features/dashboard/presentation/stats_providers.dart';
 import 'package:expense_tracker_app/features/profiles/domain/profile.dart';
 import 'package:expense_tracker_app/features/transactions/domain/transaction_filter.dart';
-import 'package:expense_tracker_app/features/transactions/presentation/providers/transaction_scope_provider.dart';
+import 'package:expense_tracker_app/features/transactions/presentation/transaction_scope_provider.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';

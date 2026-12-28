@@ -1,4 +1,4 @@
-import '../../transactions/domain/entities/financial_transaction.dart';
+import '../../transactions/domain/financial_transaction.dart';
 import '../../transactions/domain/transaction_filter.dart';
 
 class SpendingAnalytics {

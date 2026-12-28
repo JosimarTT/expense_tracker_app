@@ -1,12 +1,13 @@
+import 'package:expense_tracker_app/features/profiles/data/local_category_repository.dart';
 import 'package:drift/native.dart';
 import 'package:expense_tracker_app/core/database/app_database.dart'
     hide BudgetBucket;
 import 'package:expense_tracker_app/features/budgets/data/local_budget_repository.dart';
-import 'package:expense_tracker_app/features/budgets/domain/entities/budget_rule.dart';
+import 'package:expense_tracker_app/features/budgets/domain/budget_rule.dart';
 import 'package:expense_tracker_app/features/profiles/data/local_profile_repository.dart';
 import 'package:expense_tracker_app/features/profiles/domain/profile.dart';
-import 'package:expense_tracker_app/features/transactions/data/repositories/local_transaction_repository.dart';
-import 'package:expense_tracker_app/features/transactions/domain/entities/financial_transaction.dart';
+import 'package:expense_tracker_app/features/transactions/data/local_transaction_repository.dart';
+import 'package:expense_tracker_app/features/transactions/domain/financial_transaction.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 Future<void> createProfile(AppDatabase db, String id) => LocalProfileRepository(
@@ -138,8 +139,14 @@ void main() {
 
       expect(await repository.watchProfiles().first, hasLength(1));
       expect((await repository.watchProfiles().first).single.id, 'b');
-      expect(await repository.watchCategories('a').first, isEmpty);
-      expect(await repository.watchCategories('b').first, hasLength(12));
+      expect(
+        await LocalCategoryRepository(db).watchCategories('a').first,
+        isEmpty,
+      );
+      expect(
+        await LocalCategoryRepository(db).watchCategories('b').first,
+        hasLength(12),
+      );
       expect(
         await (db.select(
           db.transactions,
@@ -185,7 +192,10 @@ void main() {
       (await repository.watchProfiles().first).map((profile) => profile.id),
       contains('a'),
     );
-    expect(await repository.watchCategories('a').first, hasLength(12));
+    expect(
+      await LocalCategoryRepository(db).watchCategories('a').first,
+      hasLength(12),
+    );
     expect(
       await (db.select(
         db.transactions,

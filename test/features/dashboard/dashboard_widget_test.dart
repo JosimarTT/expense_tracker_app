@@ -1,3 +1,5 @@
+import 'package:expense_tracker_app/features/profiles/domain/category.dart';
+import 'package:expense_tracker_app/features/profiles/data/local_category_repository.dart';
 import 'package:drift/native.dart';
 import 'package:expense_tracker_app/app/expense_tracker_app.dart';
 import 'package:expense_tracker_app/app/providers.dart';
@@ -6,7 +8,7 @@ import 'package:expense_tracker_app/app/theme/app_colors.dart';
 import 'package:expense_tracker_app/core/database/app_database.dart'
     hide BudgetBucket;
 import 'package:expense_tracker_app/features/budgets/data/local_budget_repository.dart';
-import 'package:expense_tracker_app/features/budgets/domain/entities/budget_rule.dart';
+import 'package:expense_tracker_app/features/budgets/domain/budget_rule.dart';
 import 'package:expense_tracker_app/features/dashboard/presentation/dashboard_page.dart';
 import 'package:expense_tracker_app/features/dashboard/presentation/dashboard_empty_state.dart';
 import 'package:expense_tracker_app/features/dashboard/presentation/dashboard_summary_card.dart';
@@ -17,9 +19,9 @@ import 'package:expense_tracker_app/features/profiles/data/local_profile_reposit
 import 'package:expense_tracker_app/features/profiles/domain/profile.dart';
 import 'package:expense_tracker_app/features/profiles/presentation/category_manager_page.dart';
 import 'package:expense_tracker_app/features/profiles/presentation/profile_selector.dart';
-import 'package:expense_tracker_app/features/transactions/data/repositories/local_transaction_repository.dart';
-import 'package:expense_tracker_app/features/transactions/domain/entities/financial_transaction.dart';
-import 'package:expense_tracker_app/features/transactions/presentation/providers/transaction_scope_provider.dart';
+import 'package:expense_tracker_app/features/transactions/data/local_transaction_repository.dart';
+import 'package:expense_tracker_app/features/transactions/domain/financial_transaction.dart';
+import 'package:expense_tracker_app/features/transactions/presentation/transaction_scope_provider.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -724,6 +726,8 @@ void main() {
       await tester.drag(find.text('Coffee'), const Offset(-500, 0));
       await tester.pumpAndSettle();
       expect(find.text('Delete transaction?'), findsOneWidget);
+      // The row stays swiped until the dialog is answered.
+      expect(background, findsOneWidget);
       await tester.tap(find.text('Cancel'));
       await tester.pumpAndSettle();
       expect(find.text('Coffee'), findsOneWidget);
@@ -1005,8 +1009,8 @@ void main() {
   testWidgets(
     'Budget progress follows the current classification of each category',
     (tester) async {
-      final profiles = LocalProfileRepository(db);
-      Future<void> classify(String bucket) => profiles.save(
+      final categoryStore = LocalCategoryRepository(db);
+      Future<void> classify(String bucket) => categoryStore.save(
         'a',
         TransactionCategory(
           id: 'pets',
@@ -1246,7 +1250,7 @@ void main() {
             occurredAt: DateTime(today.year, today.month, 2),
           ),
         );
-        await LocalProfileRepository(db)
+        await LocalCategoryRepository(db)
             .setArchived(profileId: 'a', categoryId: 'dining', archived: true);
       });
       await open(tester);
@@ -1519,7 +1523,7 @@ void main() {
           ),
         );
 
-        await LocalProfileRepository(
+        await LocalCategoryRepository(
           db,
         ).setArchived(profileId: 'a', categoryId: 'groceries', archived: true);
         await LocalProfileRepository(db).create(
@@ -1934,7 +1938,7 @@ void main() {
     await tester.runAsync(() async {
       for (var index = 0; index < 7; index++) {
         final categoryId = 'overview-$index';
-        await LocalProfileRepository(db).save(
+        await LocalCategoryRepository(db).save(
           'a',
           TransactionCategory(
             id: categoryId,

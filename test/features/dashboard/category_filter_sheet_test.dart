@@ -3,12 +3,12 @@ import 'package:expense_tracker_app/app/theme/app_theme.dart';
 import 'package:expense_tracker_app/features/dashboard/presentation/category_filter_pill.dart';
 import 'package:expense_tracker_app/features/dashboard/presentation/transaction_filter_sheet.dart';
 import 'package:expense_tracker_app/features/profiles/domain/category_options.dart';
-import 'package:expense_tracker_app/features/profiles/domain/profile.dart';
-import 'package:expense_tracker_app/features/transactions/domain/entities/financial_transaction.dart';
-import 'package:expense_tracker_app/features/transactions/presentation/providers/transaction_scope_provider.dart';
+import 'package:expense_tracker_app/features/transactions/domain/financial_transaction.dart';
+import 'package:expense_tracker_app/features/transactions/presentation/transaction_scope_provider.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:expense_tracker_app/features/profiles/domain/category.dart';
 
 TransactionCategory category(
   String id, {

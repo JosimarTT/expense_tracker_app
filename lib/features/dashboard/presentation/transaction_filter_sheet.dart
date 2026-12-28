@@ -3,9 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../../app/providers.dart';
-import '../../transactions/domain/entities/financial_transaction.dart';
+import '../../transactions/domain/financial_transaction.dart';
 import '../../transactions/domain/transaction_filter.dart';
-import '../../transactions/presentation/providers/transaction_scope_provider.dart';
+import '../../transactions/presentation/transaction_scope_provider.dart';
 import 'type_filter_pills.dart';
 import 'category_filter_pill.dart';
 

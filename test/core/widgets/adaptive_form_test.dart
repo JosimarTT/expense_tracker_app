@@ -18,12 +18,13 @@ import 'package:expense_tracker_app/features/schedules/presentation/confirm_entr
 import 'package:expense_tracker_app/features/schedules/presentation/due_entries_card.dart';
 import 'package:expense_tracker_app/features/schedules/presentation/schedule_editor_dialog.dart';
 import 'package:expense_tracker_app/features/schedules/presentation/schedules_page.dart';
-import 'package:expense_tracker_app/features/transactions/data/repositories/local_transaction_repository.dart';
-import 'package:expense_tracker_app/features/transactions/domain/entities/financial_transaction.dart';
+import 'package:expense_tracker_app/features/transactions/data/local_transaction_repository.dart';
+import 'package:expense_tracker_app/features/transactions/domain/financial_transaction.dart';
 import 'package:expense_tracker_app/features/transactions/presentation/transaction_dialog.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:expense_tracker_app/features/profiles/domain/category.dart';
 
 const profile = LocalProfile(
   id: 'a',

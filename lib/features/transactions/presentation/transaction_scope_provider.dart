@@ -1,9 +1,9 @@
 import 'package:material_ui/material_ui.dart' show DateUtils;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../../app/providers.dart';
-import '../../domain/entities/financial_transaction.dart';
-import '../../domain/transaction_filter.dart';
+import '../../../app/providers.dart';
+import '../domain/financial_transaction.dart';
+import '../domain/transaction_filter.dart';
 
 enum DateRangeMode { month, allTime, custom }
 

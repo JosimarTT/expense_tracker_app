@@ -1,5 +1,5 @@
-import 'package:expense_tracker_app/features/transactions/domain/entities/financial_transaction.dart';
-import 'package:expense_tracker_app/features/transactions/domain/repositories/transaction_repository.dart';
+import 'package:expense_tracker_app/features/transactions/domain/financial_transaction.dart';
+import 'package:expense_tracker_app/features/transactions/domain/transaction_repository.dart';
 import 'package:expense_tracker_app/features/transactions/domain/transaction_filter.dart';
 
 extension AllTransactions on TransactionRepository {

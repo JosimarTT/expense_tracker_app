@@ -8,9 +8,10 @@ import '../../profiles/domain/category_options.dart';
 import '../../profiles/domain/profile.dart';
 import '../../profiles/presentation/category_avatar.dart';
 import '../../profiles/presentation/profile_money.dart';
-import '../../transactions/domain/entities/financial_transaction.dart';
+import '../../transactions/domain/financial_transaction.dart';
 import '../../transactions/presentation/transaction_dialog.dart';
 import '../../transactions/presentation/transaction_type_icon.dart';
+import '../../profiles/domain/category.dart';
 
 /// One transaction of the Home or Transactions list. Tapping it opens the
 /// editor, except for generated savings.

@@ -3,7 +3,7 @@ import 'package:intl/intl.dart';
 
 import '../../profiles/domain/profile.dart';
 import '../../profiles/presentation/profile_selector.dart';
-import '../../transactions/presentation/providers/transaction_scope_provider.dart';
+import '../../transactions/presentation/transaction_scope_provider.dart';
 import 'dashboard_bottom_bar.dart';
 import 'transaction_filter_sheet.dart';
 

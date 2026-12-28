@@ -9,10 +9,11 @@ import '../core/database/app_database.dart'
     hide BudgetBucket, TransactionSchedule;
 import '../core/database/wall_clock.dart';
 import '../core/money/currency.dart';
-import '../features/budgets/domain/entities/budget_rule.dart';
+import '../features/budgets/domain/budget_rule.dart';
 import '../features/profiles/domain/profile.dart';
 import '../features/schedules/domain/transaction_schedule.dart';
-import '../features/transactions/domain/entities/financial_transaction.dart';
+import '../features/transactions/domain/financial_transaction.dart';
+import '../features/profiles/domain/category.dart';
 
 enum DebugData {
   /// No profiles, so the app opens on the welcome screen.

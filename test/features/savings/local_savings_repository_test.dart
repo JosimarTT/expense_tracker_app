@@ -1,3 +1,5 @@
+import 'package:expense_tracker_app/features/profiles/data/local_category_repository.dart';
+
 import 'dart:io';
 
 import 'package:drift/drift.dart' show BooleanExpressionOperators;
@@ -6,11 +8,13 @@ import 'package:expense_tracker_app/core/database/app_database.dart';
 import 'package:expense_tracker_app/features/profiles/data/local_profile_repository.dart';
 import 'package:expense_tracker_app/features/profiles/domain/profile.dart';
 import 'package:expense_tracker_app/features/savings/data/local_savings_repository.dart';
-import 'package:expense_tracker_app/features/transactions/data/repositories/local_transaction_repository.dart';
-import 'package:expense_tracker_app/features/transactions/domain/entities/financial_transaction.dart';
+import 'package:expense_tracker_app/features/transactions/data/local_transaction_repository.dart';
+import 'package:expense_tracker_app/features/transactions/domain/financial_transaction.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/transactions.dart';
+
+import 'package:expense_tracker_app/features/profiles/domain/category.dart';
 
 void main() {
   late AppDatabase db;
@@ -326,7 +330,7 @@ void main() {
       throwsStateError,
     );
     await expectLater(
-      profiles.setArchived(
+      LocalCategoryRepository(db).setArchived(
         profileId: 'a',
         categoryId: TransactionCategory.unusedMoneyId,
         archived: true,
@@ -334,14 +338,13 @@ void main() {
       throwsStateError,
     );
     await expectLater(
-      profiles.delete(
-        profileId: 'a',
-        categoryId: TransactionCategory.unusedMoneyId,
-      ),
+      LocalCategoryRepository(
+        db,
+      ).delete(profileId: 'a', categoryId: TransactionCategory.unusedMoneyId),
       throwsStateError,
     );
     expect(
-      await profiles.canDelete(
+      await LocalCategoryRepository(db).canDelete(
         profileId: 'a',
         categoryId: TransactionCategory.unusedMoneyId,
       ),

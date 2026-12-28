@@ -3,8 +3,8 @@ import 'package:drift/drift.dart';
 import '../../../core/ids/require_id.dart';
 import '../../../core/database/app_database.dart' hide BudgetBucket;
 import '../../../core/dates/month_key.dart';
-import '../domain/entities/budget_rule.dart';
-import '../domain/repositories/budget_repository.dart';
+import '../domain/budget_rule.dart';
+import '../domain/budget_repository.dart';
 
 class LocalBudgetRepository implements BudgetRepository {
   LocalBudgetRepository(this._database);

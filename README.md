@@ -5,7 +5,7 @@ is saved on the device in SQLite; there is no account, server, or network reques
 The phone's own backups (Google or iCloud) may include the database.
 
 - [Architecture](docs/architecture.md): code structure, schema, and the money,
-  budget, savings, schedule, and sync contracts.
+  budget, savings, and schedule contracts.
 - [Design system](design/stitch/vivid-flutter-color-palette-ui.md): colors,
   typography, spacing, and component rules.
 
@@ -40,8 +40,7 @@ Savings are records only: the app has no accounts or balances and moves no money
 
 Not implemented: in-app backup, export and restore, cloud sync, authentication,
 subscriptions, shared editing, receipt scanning, bank integrations, account
-transfers, and currency conversion. The code includes a sync interface and a mock
-for development previews; neither is connected to the app.
+transfers, and currency conversion.
 
 ## Interface theme
 

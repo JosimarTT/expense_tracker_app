@@ -1,5 +1,5 @@
 import 'package:expense_tracker_app/features/schedules/domain/transaction_schedule.dart';
-import 'package:expense_tracker_app/features/transactions/domain/entities/financial_transaction.dart';
+import 'package:expense_tracker_app/features/transactions/domain/financial_transaction.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 TransactionSchedule schedule({

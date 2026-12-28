@@ -1,4 +1,4 @@
-import 'package:expense_tracker_app/features/budgets/domain/entities/budget_rule.dart';
+import 'package:expense_tracker_app/features/budgets/domain/budget_rule.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 BudgetRule rule(List<BudgetBucket> buckets) => BudgetRule(

@@ -1,10 +1,10 @@
 import 'package:expense_tracker_app/app/providers.dart';
-import 'package:expense_tracker_app/features/profiles/domain/profile.dart';
-import 'package:expense_tracker_app/features/transactions/domain/entities/financial_transaction.dart';
+import 'package:expense_tracker_app/features/transactions/domain/financial_transaction.dart';
 import 'package:expense_tracker_app/features/transactions/domain/transaction_filter.dart';
-import 'package:expense_tracker_app/features/transactions/presentation/providers/transaction_scope_provider.dart';
+import 'package:expense_tracker_app/features/transactions/presentation/transaction_scope_provider.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:expense_tracker_app/features/profiles/domain/category.dart';
 
 void main() {
   test('Type and archived visibility clear only hidden selections', () async {

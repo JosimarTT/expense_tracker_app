@@ -5,13 +5,14 @@ import '../../budgets/domain/budget_calculator.dart';
 import '../../profiles/domain/profile.dart';
 import '../../profiles/presentation/profile_money.dart';
 import '../../schedules/presentation/due_entries_card.dart';
-import '../../transactions/domain/entities/financial_transaction.dart';
+import '../../transactions/domain/financial_transaction.dart';
 import '../domain/spending_analytics.dart';
 import 'dashboard_empty_state.dart';
 import 'dashboard_summary_card.dart';
 import 'home_transaction_date.dart';
 import 'spending_charts.dart';
 import 'transaction_card.dart';
+import '../../profiles/domain/category.dart';
 
 /// The Home tab below the header.
 class HomeTab extends StatelessWidget {

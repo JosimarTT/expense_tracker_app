@@ -1,3 +1,5 @@
+import 'package:expense_tracker_app/features/profiles/data/local_category_repository.dart';
+
 import 'dart:io';
 
 import 'package:drift/native.dart';
@@ -8,11 +10,13 @@ import 'package:expense_tracker_app/features/profiles/data/local_profile_reposit
 import 'package:expense_tracker_app/features/profiles/domain/profile.dart';
 import 'package:expense_tracker_app/features/schedules/data/local_schedule_repository.dart';
 import 'package:expense_tracker_app/features/schedules/domain/transaction_schedule.dart';
-import 'package:expense_tracker_app/features/transactions/data/repositories/local_transaction_repository.dart';
-import 'package:expense_tracker_app/features/transactions/domain/entities/financial_transaction.dart';
+import 'package:expense_tracker_app/features/transactions/data/local_transaction_repository.dart';
+import 'package:expense_tracker_app/features/transactions/domain/financial_transaction.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/transactions.dart';
+
+import 'package:expense_tracker_app/features/profiles/domain/category.dart';
 
 TransactionSchedule entry({
   String id = 'schedule',
@@ -99,11 +103,8 @@ void main() {
   test('Schedule validation rejects unavailable profiles and mismatched categories', () async {
     await expectLater(repo.save(entry(profileId: 'missing')), throwsStateError);
     await expectLater(repo.save(entry(category: 'salary')), throwsStateError);
-    await profiles.setArchived(
-      profileId: 'a',
-      categoryId: 'housing',
-      archived: true,
-    );
+    await LocalCategoryRepository(db)
+        .setArchived(profileId: 'a', categoryId: 'housing', archived: true);
     await expectLater(repo.save(entry()), throwsStateError);
     expect(await db.select(db.transactionSchedules).get(), isEmpty);
   });
@@ -256,11 +257,8 @@ void main() {
 
   test('Archived categories block posting with explicit errors and can be corrected', () async {
     await repo.save(entry());
-    await profiles.setArchived(
-      profileId: 'a',
-      categoryId: 'housing',
-      archived: true,
-    );
+    await LocalCategoryRepository(db)
+        .setArchived(profileId: 'a', categoryId: 'housing', archived: true);
     await expectLater(
       repo.postDueAutomatic('a', DateTime(2026, 2, 28)),
       throwsStateError,
@@ -293,11 +291,8 @@ void main() {
   test('Failures in one schedule do not stop other schedules', () async {
     await repo.save(entry());
     await repo.save(entry(id: 'other', category: 'groceries'));
-    await profiles.setArchived(
-      profileId: 'a',
-      categoryId: 'housing',
-      archived: true,
-    );
+    await LocalCategoryRepository(db)
+        .setArchived(profileId: 'a', categoryId: 'housing', archived: true);
     await expectLater(
       repo.postDueAutomatic('a', DateTime(2026, 1, 31)),
       throwsStateError,
@@ -318,11 +313,13 @@ void main() {
       throwsStateError,
     );
     expect(
-      await profiles.canDelete(profileId: 'b', categoryId: 'housing'),
+      await LocalCategoryRepository(db)
+          .canDelete(profileId: 'b', categoryId: 'housing'),
       isFalse,
     );
     await repo.delete(profileId: 'b', scheduleId: 'schedule');
-    await profiles.delete(profileId: 'b', categoryId: 'housing');
+    await LocalCategoryRepository(db)
+        .delete(profileId: 'b', categoryId: 'housing');
     expect(await repo.watchSchedules('b').first, isEmpty);
     await profiles.deletePermanently('a');
     expect(await db.select(db.transactionSchedules).get(), isEmpty);

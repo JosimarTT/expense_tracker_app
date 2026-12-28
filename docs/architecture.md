@@ -17,11 +17,8 @@ read a remote database.
 | IDs | `uuid` v7 | Time-ordered, globally unique IDs generated on the device before saving. |
 | Charts | `fl_chart` | Category pie chart and spending line chart. Budget and savings progress use Flutter progress indicators. |
 | Images | `flutter_svg` | Renders the bundled category, avatar, navigation and mascot artwork. |
-| Formatting | `intl` + `flutter_localizations` | Amounts follow the device locale; input accepts a comma or dot and shows the locale's. The app is in English only: dates and pickers use US order in the US region and day-first (`en_GB`) elsewhere, set in `lib/app/expense_tracker_app.dart`. |
+| Formatting | `intl` + `material_ui` localizations | Amounts follow the device locale; input accepts a comma or dot and shows the locale's. The app is in English only: dates and pickers use US order in the US region and day-first (`en_GB`) elsewhere, set in `lib/app/expense_tracker_app.dart`. |
 | Code generation | `drift_dev` + `build_runner` | Generates and statically checks database bindings. |
-
-The `build_runner` upper bound avoids version 2.17.1's `build` 5 dependency,
-which is incompatible with the current Drift generator's `build <5` constraint.
 
 Do not add `sqflite` alongside Drift. The default `drift_flutter` opener manages
 native SQLite and storage paths, so no direct `path_provider`, `path`, or
@@ -46,7 +43,6 @@ lib/
     savings/            # domain, data: automatic unused-money savings
     schedules/          # domain, data, presentation
     settings/           # domain, data, presentation: theme and palette
-    sync/               # domain, data: development preview only
     transactions/       # domain, data, presentation
 test/                   # Mirrors app, core, dev, and features
 ```
@@ -254,28 +250,6 @@ or offline. Before enabling cloud writes, add:
    too. Subscription expiry disables replication, not access to local records.
    Handle sign-out, data retention, and account binding explicitly so a profile is
    never uploaded to the wrong account.
-
-### Sync preview contract
-
-`SyncRepository` exposes `uploadUnsyncedTransactions(profileId:)` and
-`downloadRemoteChanges(profileId:, cursor:)`. `MockCloudSyncService` implements
-both **for development previews only** and is deliberately not wired into
-providers or the UI:
-
-- Upload reads profile-scoped `is_synced = 0` transactions, including tombstones,
-  into an in-memory remote simulation.
-- Download returns profile-scoped changes and a mock cursor. Malformed,
-  out-of-range, and cross-profile cursors are rejected.
-- Divergent records with the same ID are returned as explicit conflicts. There is
-  no automatic last-write-wins.
-- Every result has `isPreview = true`. The mock never sets `is_synced = 1`, writes
-  remote records to SQLite, or calls a network service, and its data is lost when
-  it is recreated.
-
-A production implementation must also replicate dependencies (profiles and
-categories before transactions), store cursors durably, and provide
-conflict-resolution UX. Do not expose the mock as a working feature or ship dummy
-authentication that returns success.
 
 ## Security before production
 

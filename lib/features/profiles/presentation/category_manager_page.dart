@@ -6,10 +6,10 @@ import '../../../app/providers.dart';
 import '../../../core/errors/error_message.dart';
 import '../../../core/widgets/adaptive_form.dart';
 import '../../../core/widgets/confirm_delete.dart';
-import '../../transactions/domain/entities/financial_transaction.dart';
-import '../domain/profile.dart';
+import '../../transactions/domain/financial_transaction.dart';
 import 'category_avatar.dart';
 import 'category_editor_dialog.dart';
+import '../domain/category.dart';
 
 class CategoryManagerPage extends ConsumerStatefulWidget {
   const CategoryManagerPage({required this.profileId, super.key});

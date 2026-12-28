@@ -6,10 +6,10 @@ import '../../../core/database/app_database.dart'
     show TransactionSchedule;
 import '../../../core/errors/error_message.dart';
 import '../../../core/ids/id_generator.dart';
-import '../../transactions/data/repositories/local_transaction_repository.dart';
-import '../../transactions/domain/entities/financial_transaction.dart';
-import '../../profiles/domain/profile.dart';
+import '../../transactions/data/local_transaction_repository.dart';
+import '../../transactions/domain/financial_transaction.dart';
 import '../domain/transaction_schedule.dart';
+import '../../profiles/domain/category.dart';
 
 String scheduleDateText(DateTime date) =>
     date.toIso8601String().substring(0, 10);

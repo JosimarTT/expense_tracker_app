@@ -7,7 +7,7 @@ import '../../../app/providers.dart';
 import '../../../core/errors/error_message.dart';
 import '../../../core/money/decimal_input.dart';
 import '../../../core/widgets/adaptive_form.dart';
-import '../domain/entities/budget_rule.dart';
+import '../domain/budget_rule.dart';
 
 class BudgetDialog extends ConsumerStatefulWidget {
   const BudgetDialog({

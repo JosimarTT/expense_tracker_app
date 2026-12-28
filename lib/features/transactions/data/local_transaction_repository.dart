@@ -1,14 +1,14 @@
 import 'package:drift/drift.dart';
 
-import '../../../../core/ids/require_id.dart';
-import '../../../../core/database/app_database.dart';
-import '../../../../core/database/wall_clock.dart';
-import '../../../../core/dates/month_key.dart';
-import '../../domain/entities/financial_transaction.dart';
-import '../../domain/repositories/transaction_repository.dart';
-import '../../domain/transaction_filter.dart';
-import '../../../savings/data/local_savings_repository.dart';
-import '../../../profiles/domain/profile.dart';
+import '../../../core/ids/require_id.dart';
+import '../../../core/database/app_database.dart';
+import '../../../core/database/wall_clock.dart';
+import '../../../core/dates/month_key.dart';
+import '../domain/financial_transaction.dart';
+import '../domain/transaction_repository.dart';
+import '../domain/transaction_filter.dart';
+import '../../savings/data/local_savings_repository.dart';
+import '../../profiles/domain/category.dart';
 
 class LocalTransactionRepository implements TransactionRepository {
   LocalTransactionRepository(this._database, {DateTime Function()? now})

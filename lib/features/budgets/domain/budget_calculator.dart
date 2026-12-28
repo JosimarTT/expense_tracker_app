@@ -1,6 +1,6 @@
 import '../../../core/money/minor_units.dart';
-import '../../transactions/domain/entities/financial_transaction.dart';
-import 'entities/budget_rule.dart';
+import '../../transactions/domain/financial_transaction.dart';
+import 'budget_rule.dart';
 
 class BucketProgress {
   const BucketProgress({

@@ -16,6 +16,7 @@ import '../../transactions/presentation/transaction_type_icon.dart';
 import '../domain/transaction_schedule.dart';
 import 'confirm_entry_dialog.dart';
 import 'schedule_editor_dialog.dart';
+import '../../profiles/domain/category.dart';
 
 class SchedulesPage extends ConsumerStatefulWidget {
   const SchedulesPage({required this.profile, super.key});

@@ -15,6 +15,7 @@ import '../../transactions/presentation/transaction_type_icon.dart';
 import '../domain/transaction_schedule.dart';
 import 'confirm_entry_dialog.dart';
 import 'schedules_page.dart';
+import '../../profiles/domain/category.dart';
 
 /// Entries waiting for confirmation on Home. Takes no space when none are due.
 class DueEntriesCard extends ConsumerStatefulWidget {

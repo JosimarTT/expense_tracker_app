@@ -5,7 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../app/theme/app_colors.dart';
 import '../../../core/widgets/text_width.dart';
 import '../../budgets/domain/budget_calculator.dart';
-import '../../transactions/domain/entities/financial_transaction.dart';
+import '../../transactions/domain/financial_transaction.dart';
 import '../../transactions/presentation/transaction_type_icon.dart';
 
 class DashboardSummaryCard extends StatelessWidget {
