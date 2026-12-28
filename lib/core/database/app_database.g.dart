@@ -1536,6 +1536,18 @@ class Transactions extends Table with TableInfo<Transactions, Transaction> {
     requiredDuringInsert: false,
     $customConstraints: '',
   );
+  static const VerificationMeta _paidFromSavingsMeta = const VerificationMeta(
+    'paidFromSavings',
+  );
+  late final GeneratedColumn<int> paidFromSavings = GeneratedColumn<int>(
+    'paid_from_savings',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    $customConstraints: 'NOT NULL DEFAULT 0 CHECK (paid_from_savings = 0 OR (paid_from_savings = 1 AND type = \'expense\'))',
+    defaultValue: const CustomExpression('0'),
+  );
   static const VerificationMeta _categoryIdMeta = const VerificationMeta(
     'categoryId',
   );
@@ -1623,6 +1635,7 @@ class Transactions extends Table with TableInfo<Transactions, Transaction> {
     amountMinor,
     type,
     savingsMonth,
+    paidFromSavings,
     categoryId,
     occurredAt,
     createdAt,
@@ -1693,6 +1706,15 @@ class Transactions extends Table with TableInfo<Transactions, Transaction> {
         savingsMonth.isAcceptableOrUnknown(
           data['savings_month']!,
           _savingsMonthMeta,
+        ),
+      );
+    }
+    if (data.containsKey('paid_from_savings')) {
+      context.handle(
+        _paidFromSavingsMeta,
+        paidFromSavings.isAcceptableOrUnknown(
+          data['paid_from_savings']!,
+          _paidFromSavingsMeta,
         ),
       );
     }
@@ -1786,6 +1808,10 @@ class Transactions extends Table with TableInfo<Transactions, Transaction> {
         DriftSqlType.string,
         data['${effectivePrefix}savings_month'],
       ),
+      paidFromSavings: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}paid_from_savings'],
+      )!,
       categoryId: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}category_id'],
@@ -1839,6 +1865,7 @@ class Transaction extends DataClass implements Insertable<Transaction> {
   final int amountMinor;
   final String type;
   final String? savingsMonth;
+  final int paidFromSavings;
   final String categoryId;
   final int occurredAt;
   final int createdAt;
@@ -1853,6 +1880,7 @@ class Transaction extends DataClass implements Insertable<Transaction> {
     required this.amountMinor,
     required this.type,
     this.savingsMonth,
+    required this.paidFromSavings,
     required this.categoryId,
     required this.occurredAt,
     required this.createdAt,
@@ -1872,6 +1900,7 @@ class Transaction extends DataClass implements Insertable<Transaction> {
     if (!nullToAbsent || savingsMonth != null) {
       map['savings_month'] = Variable<String>(savingsMonth);
     }
+    map['paid_from_savings'] = Variable<int>(paidFromSavings);
     map['category_id'] = Variable<String>(categoryId);
     map['occurred_at'] = Variable<int>(occurredAt);
     map['created_at'] = Variable<int>(createdAt);
@@ -1894,6 +1923,7 @@ class Transaction extends DataClass implements Insertable<Transaction> {
       savingsMonth: savingsMonth == null && nullToAbsent
           ? const Value.absent()
           : Value(savingsMonth),
+      paidFromSavings: Value(paidFromSavings),
       categoryId: Value(categoryId),
       occurredAt: Value(occurredAt),
       createdAt: Value(createdAt),
@@ -1918,6 +1948,7 @@ class Transaction extends DataClass implements Insertable<Transaction> {
       amountMinor: serializer.fromJson<int>(json['amount_minor']),
       type: serializer.fromJson<String>(json['type']),
       savingsMonth: serializer.fromJson<String?>(json['savings_month']),
+      paidFromSavings: serializer.fromJson<int>(json['paid_from_savings']),
       categoryId: serializer.fromJson<String>(json['category_id']),
       occurredAt: serializer.fromJson<int>(json['occurred_at']),
       createdAt: serializer.fromJson<int>(json['created_at']),
@@ -1937,6 +1968,7 @@ class Transaction extends DataClass implements Insertable<Transaction> {
       'amount_minor': serializer.toJson<int>(amountMinor),
       'type': serializer.toJson<String>(type),
       'savings_month': serializer.toJson<String?>(savingsMonth),
+      'paid_from_savings': serializer.toJson<int>(paidFromSavings),
       'category_id': serializer.toJson<String>(categoryId),
       'occurred_at': serializer.toJson<int>(occurredAt),
       'created_at': serializer.toJson<int>(createdAt),
@@ -1954,6 +1986,7 @@ class Transaction extends DataClass implements Insertable<Transaction> {
     int? amountMinor,
     String? type,
     Value<String?> savingsMonth = const Value.absent(),
+    int? paidFromSavings,
     String? categoryId,
     int? occurredAt,
     int? createdAt,
@@ -1968,6 +2001,7 @@ class Transaction extends DataClass implements Insertable<Transaction> {
     amountMinor: amountMinor ?? this.amountMinor,
     type: type ?? this.type,
     savingsMonth: savingsMonth.present ? savingsMonth.value : this.savingsMonth,
+    paidFromSavings: paidFromSavings ?? this.paidFromSavings,
     categoryId: categoryId ?? this.categoryId,
     occurredAt: occurredAt ?? this.occurredAt,
     createdAt: createdAt ?? this.createdAt,
@@ -1990,6 +2024,9 @@ class Transaction extends DataClass implements Insertable<Transaction> {
       savingsMonth: data.savingsMonth.present
           ? data.savingsMonth.value
           : this.savingsMonth,
+      paidFromSavings: data.paidFromSavings.present
+          ? data.paidFromSavings.value
+          : this.paidFromSavings,
       categoryId: data.categoryId.present
           ? data.categoryId.value
           : this.categoryId,
@@ -2015,6 +2052,7 @@ class Transaction extends DataClass implements Insertable<Transaction> {
           ..write('amountMinor: $amountMinor, ')
           ..write('type: $type, ')
           ..write('savingsMonth: $savingsMonth, ')
+          ..write('paidFromSavings: $paidFromSavings, ')
           ..write('categoryId: $categoryId, ')
           ..write('occurredAt: $occurredAt, ')
           ..write('createdAt: $createdAt, ')
@@ -2034,6 +2072,7 @@ class Transaction extends DataClass implements Insertable<Transaction> {
     amountMinor,
     type,
     savingsMonth,
+    paidFromSavings,
     categoryId,
     occurredAt,
     createdAt,
@@ -2052,6 +2091,7 @@ class Transaction extends DataClass implements Insertable<Transaction> {
           other.amountMinor == this.amountMinor &&
           other.type == this.type &&
           other.savingsMonth == this.savingsMonth &&
+          other.paidFromSavings == this.paidFromSavings &&
           other.categoryId == this.categoryId &&
           other.occurredAt == this.occurredAt &&
           other.createdAt == this.createdAt &&
@@ -2068,6 +2108,7 @@ class TransactionsCompanion extends UpdateCompanion<Transaction> {
   final Value<int> amountMinor;
   final Value<String> type;
   final Value<String?> savingsMonth;
+  final Value<int> paidFromSavings;
   final Value<String> categoryId;
   final Value<int> occurredAt;
   final Value<int> createdAt;
@@ -2083,6 +2124,7 @@ class TransactionsCompanion extends UpdateCompanion<Transaction> {
     this.amountMinor = const Value.absent(),
     this.type = const Value.absent(),
     this.savingsMonth = const Value.absent(),
+    this.paidFromSavings = const Value.absent(),
     this.categoryId = const Value.absent(),
     this.occurredAt = const Value.absent(),
     this.createdAt = const Value.absent(),
@@ -2099,6 +2141,7 @@ class TransactionsCompanion extends UpdateCompanion<Transaction> {
     required int amountMinor,
     required String type,
     this.savingsMonth = const Value.absent(),
+    this.paidFromSavings = const Value.absent(),
     required String categoryId,
     required int occurredAt,
     required int createdAt,
@@ -2122,6 +2165,7 @@ class TransactionsCompanion extends UpdateCompanion<Transaction> {
     Expression<int>? amountMinor,
     Expression<String>? type,
     Expression<String>? savingsMonth,
+    Expression<int>? paidFromSavings,
     Expression<String>? categoryId,
     Expression<int>? occurredAt,
     Expression<int>? createdAt,
@@ -2138,6 +2182,7 @@ class TransactionsCompanion extends UpdateCompanion<Transaction> {
       if (amountMinor != null) 'amount_minor': amountMinor,
       if (type != null) 'type': type,
       if (savingsMonth != null) 'savings_month': savingsMonth,
+      if (paidFromSavings != null) 'paid_from_savings': paidFromSavings,
       if (categoryId != null) 'category_id': categoryId,
       if (occurredAt != null) 'occurred_at': occurredAt,
       if (createdAt != null) 'created_at': createdAt,
@@ -2156,6 +2201,7 @@ class TransactionsCompanion extends UpdateCompanion<Transaction> {
     Value<int>? amountMinor,
     Value<String>? type,
     Value<String?>? savingsMonth,
+    Value<int>? paidFromSavings,
     Value<String>? categoryId,
     Value<int>? occurredAt,
     Value<int>? createdAt,
@@ -2172,6 +2218,7 @@ class TransactionsCompanion extends UpdateCompanion<Transaction> {
       amountMinor: amountMinor ?? this.amountMinor,
       type: type ?? this.type,
       savingsMonth: savingsMonth ?? this.savingsMonth,
+      paidFromSavings: paidFromSavings ?? this.paidFromSavings,
       categoryId: categoryId ?? this.categoryId,
       occurredAt: occurredAt ?? this.occurredAt,
       createdAt: createdAt ?? this.createdAt,
@@ -2203,6 +2250,9 @@ class TransactionsCompanion extends UpdateCompanion<Transaction> {
     }
     if (savingsMonth.present) {
       map['savings_month'] = Variable<String>(savingsMonth.value);
+    }
+    if (paidFromSavings.present) {
+      map['paid_from_savings'] = Variable<int>(paidFromSavings.value);
     }
     if (categoryId.present) {
       map['category_id'] = Variable<String>(categoryId.value);
@@ -2240,6 +2290,7 @@ class TransactionsCompanion extends UpdateCompanion<Transaction> {
           ..write('amountMinor: $amountMinor, ')
           ..write('type: $type, ')
           ..write('savingsMonth: $savingsMonth, ')
+          ..write('paidFromSavings: $paidFromSavings, ')
           ..write('categoryId: $categoryId, ')
           ..write('occurredAt: $occurredAt, ')
           ..write('createdAt: $createdAt, ')
@@ -6596,6 +6647,7 @@ typedef $TransactionsCreateCompanionBuilder = TransactionsCompanion Function({
   required int amountMinor,
   required String type,
   Value<String?> savingsMonth,
+  Value<int> paidFromSavings,
   required String categoryId,
   required int occurredAt,
   required int createdAt,
@@ -6612,6 +6664,7 @@ typedef $TransactionsUpdateCompanionBuilder = TransactionsCompanion Function({
   Value<int> amountMinor,
   Value<String> type,
   Value<String?> savingsMonth,
+  Value<int> paidFromSavings,
   Value<String> categoryId,
   Value<int> occurredAt,
   Value<int> createdAt,
@@ -6675,6 +6728,11 @@ class $TransactionsFilterComposer
 
   ColumnFilters<String> get savingsMonth => $composableBuilder(
     column: $table.savingsMonth,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get paidFromSavings => $composableBuilder(
+    column: $table.paidFromSavings,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -6771,6 +6829,11 @@ class $TransactionsOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get paidFromSavings => $composableBuilder(
+    column: $table.paidFromSavings,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get categoryId => $composableBuilder(
     column: $table.categoryId,
     builder: (column) => ColumnOrderings(column),
@@ -6860,6 +6923,11 @@ class $TransactionsAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<int> get paidFromSavings => $composableBuilder(
+    column: $table.paidFromSavings,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<String> get categoryId => $composableBuilder(
     column: $table.categoryId,
     builder: (column) => column,
@@ -6945,6 +7013,7 @@ class $TransactionsTableManager
                 Value<int> amountMinor = const Value.absent(),
                 Value<String> type = const Value.absent(),
                 Value<String?> savingsMonth = const Value.absent(),
+                Value<int> paidFromSavings = const Value.absent(),
                 Value<String> categoryId = const Value.absent(),
                 Value<int> occurredAt = const Value.absent(),
                 Value<int> createdAt = const Value.absent(),
@@ -6960,6 +7029,7 @@ class $TransactionsTableManager
                 amountMinor: amountMinor,
                 type: type,
                 savingsMonth: savingsMonth,
+                paidFromSavings: paidFromSavings,
                 categoryId: categoryId,
                 occurredAt: occurredAt,
                 createdAt: createdAt,
@@ -6977,6 +7047,7 @@ class $TransactionsTableManager
                 required int amountMinor,
                 required String type,
                 Value<String?> savingsMonth = const Value.absent(),
+                Value<int> paidFromSavings = const Value.absent(),
                 required String categoryId,
                 required int occurredAt,
                 required int createdAt,
@@ -6992,6 +7063,7 @@ class $TransactionsTableManager
                 amountMinor: amountMinor,
                 type: type,
                 savingsMonth: savingsMonth,
+                paidFromSavings: paidFromSavings,
                 categoryId: categoryId,
                 occurredAt: occurredAt,
                 createdAt: createdAt,

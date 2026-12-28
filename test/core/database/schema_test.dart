@@ -75,6 +75,18 @@ void main() {
     },
   );
 
+  test('Only an expense can be paid from savings', () async {
+    Future<void> insert(String type, int paid) => database.customStatement(
+      'INSERT INTO transactions '
+      '(profile_id, transaction_id, amount_minor, type, category_id, '
+      'occurred_at, created_at, updated_at, paid_from_savings) '
+      "VALUES ('a', 'tx', 1, '$type', 'food', 0, 0, 0, $paid)",
+    );
+    await expectLater(insert('income', 1), constraintError('CHECK'));
+    await expectLater(insert('savings', 1), constraintError('CHECK'));
+    await expectLater(insert('expense', 2), constraintError('CHECK'));
+  });
+
   test('Rejects zero amounts even when domain validation is bypassed', () async {
     await expectLater(
       database.customStatement(

@@ -22,6 +22,7 @@ class HomeTab extends StatelessWidget {
     required this.month,
     required this.transactions,
     required this.summary,
+    required this.savingsLeft,
     required this.analytics,
     required this.formatTotal,
     required this.onAdd,
@@ -39,6 +40,9 @@ class HomeTab extends StatelessWidget {
 
   /// Null when the month's totals exceed the supported range.
   final BudgetSummary? summary;
+
+  /// All savings not yet spent; null until loaded.
+  final BigInt? savingsLeft;
   final SpendingAnalytics analytics;
   final String Function(BigInt) formatTotal;
   final VoidCallback? onAdd;
@@ -57,6 +61,10 @@ class HomeTab extends StatelessWidget {
             summary: summary,
             formatAmount: (minor) =>
                 formatProfileMoney(context, profile, minor),
+            savingsLeft: switch (savingsLeft) {
+              final left? => formatTotal(left),
+              null => null,
+            },
           ),
         const SizedBox(height: 16),
         DueEntriesCard(profile: profile),

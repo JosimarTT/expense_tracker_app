@@ -152,6 +152,7 @@ class _Seeder {
     String categoryId, {
     TransactionType type = TransactionType.expense,
     String notes = '',
+    bool paidFromSavings = false,
   }) {
     final id = _id('entry');
     _entries.add(
@@ -163,6 +164,7 @@ class _Seeder {
         type: type,
         categoryId: categoryId,
         occurredAt: occurredAt,
+        paidFromSavings: paidFromSavings,
       ),
     );
     return id;
@@ -183,6 +185,7 @@ class _Seeder {
             type: entry.type.name,
             categoryId: entry.categoryId,
             occurredAt: toWallClockMillis(entry.occurredAt),
+            paidFromSavings: Value(entry.paidFromSavings ? 1 : 0),
             createdAt: timestamp,
             updatedAt: timestamp,
           ),
@@ -371,6 +374,14 @@ class _Seeder {
       }
     }
     _entry(id, _now, 675, 'dining', notes: 'Coffee');
+    _entry(
+      id,
+      _now.subtract(const Duration(minutes: 1)),
+      129900,
+      'other_expense',
+      notes: 'New laptop',
+      paidFromSavings: true,
+    );
     final duplicates = [
       for (var days = 10; days <= 30; days += 10)
         _entry(id, _daysFromToday(-days), 1999, 'dining', notes: 'Duplicate'),

@@ -112,6 +112,8 @@ void main() {
     await tester.tap(find.text('Income').last);
     await tester.pumpAndSettle();
     expect(selectedCategory(tester), 'gift');
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pumpAndSettle();
   });
 
   testWidgets('An unusable recent category falls back to the first one', (
@@ -127,6 +129,8 @@ void main() {
     );
     expect(selectedCategory(tester), 'food');
     expect(find.text('Duplicate'), findsNothing);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pumpAndSettle();
   });
 
   for (final archived in [false, true]) {

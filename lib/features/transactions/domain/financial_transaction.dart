@@ -20,6 +20,7 @@ class FinancialTransaction {
     required this.categoryId,
     required DateTime occurredAt,
     this.savingsMonth,
+    this.paidFromSavings = false,
   }) : notes = notes?.trim() ?? '',
        occurredAt = occurredAt.toUtc() {
     if (id.trim().isEmpty ||
@@ -34,6 +35,9 @@ class FinancialTransaction {
         'Enter an amount greater than zero.',
       );
     }
+    if (paidFromSavings && type != TransactionType.expense) {
+      throw ArgumentError('Only an expense can be paid from savings.');
+    }
   }
 
   final String id;
@@ -44,4 +48,7 @@ class FinancialTransaction {
   final String categoryId;
   final DateTime occurredAt;
   final String? savingsMonth;
+
+  /// An expense paid with earlier savings rather than the month's income.
+  final bool paidFromSavings;
 }

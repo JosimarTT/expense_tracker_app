@@ -80,6 +80,7 @@ class LocalSavingsRepository implements SavingsRepository {
                     row.profileId.equals(profileId) &
                     row.deletedAt.isNull() &
                     row.savingsMonth.isNull() &
+                    row.paidFromSavings.equals(0) &
                     row.occurredAt.isBiggerOrEqualValue(
                       toWallClockMillis(start),
                     ) &

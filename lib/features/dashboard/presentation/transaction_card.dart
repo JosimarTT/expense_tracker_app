@@ -67,6 +67,7 @@ class TransactionCard extends StatelessWidget {
     final details = [
       if (transaction.notes.isNotEmpty) Text(transaction.notes),
       if (!sideAmount) ...[amountLabel, dateLabel],
+      if (transaction.paidFromSavings) const Text('Paid from savings'),
       if (transaction.savingsMonth != null)
         const Text('Automatic; edit source transactions to recalculate'),
     ];

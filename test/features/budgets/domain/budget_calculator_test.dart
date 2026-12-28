@@ -22,6 +22,7 @@ FinancialTransaction entry(
   String category = 'food',
   String profile = 'a',
   DateTime? date,
+  bool paidFromSavings = false,
 }) => FinancialTransaction(
   id: id,
   profileId: profile,
@@ -30,6 +31,7 @@ FinancialTransaction entry(
   type: type,
   categoryId: category,
   occurredAt: date ?? DateTime(2026, 10, 15),
+  paidFromSavings: paidFromSavings,
 );
 
 const categoryBuckets = {'food': 'needs', 'dining': 'wants'};
@@ -80,6 +82,36 @@ void main() {
       expect(savings.progress, 0.2);
     },
   );
+
+  test('Spending from savings is an expense outside the budget buckets', () {
+    final result = calculator.calculate(
+      rule: monthlyRule(),
+      categoryBuckets: categoryBuckets,
+      transactions: [
+        entry('salary', 500000, TransactionType.income),
+        entry('rent', 200000, TransactionType.expense),
+        entry(
+          'laptop',
+          200000,
+          TransactionType.expense,
+          category: 'dining',
+          paidFromSavings: true,
+        ),
+      ],
+    );
+    expect(result.expenseMinor, 400000);
+    expect(result.expenseFromSavingsMinor, 200000);
+    expect(result.buckets.map((bucket) => bucket.spentMinor), [200000, 0, 0]);
+  });
+
+  test('Only an expense can be paid from savings', () {
+    for (final type in [TransactionType.income, TransactionType.savings]) {
+      expect(
+        () => entry('x', 1, type, paidFromSavings: true),
+        throwsArgumentError,
+      );
+    }
+  });
 
   test('Savings transactions contribute to savings progress, not expenses', () {
     final result = calculator.calculate(

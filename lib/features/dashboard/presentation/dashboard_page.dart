@@ -5,7 +5,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 
 import '../../../app/providers.dart';
-import '../../../core/money/minor_units.dart';
 import '../../../core/widgets/adaptive_form.dart';
 import '../../../core/widgets/confirm_delete.dart';
 import '../../../core/widgets/error_snack_bar.dart';
@@ -212,9 +211,8 @@ class _ProfileDashboardState extends ConsumerState<_ProfileDashboard> {
   String _formatAmount(int minor) =>
       formatProfileMoney(context, widget.profile, minor);
 
-  String _formatTotal(BigInt amount) => amount.abs() > maxMinorUnitsBig
-      ? 'Total exceeds supported range'
-      : _formatAmount(amount.toInt());
+  String _formatTotal(BigInt amount) =>
+      formatProfileTotal(context, widget.profile, amount);
 
   void _showMonth(DateTime month) =>
       _scopeNotifier.setDates(DateScope.month(month));
@@ -360,6 +358,7 @@ class _ProfileDashboardState extends ConsumerState<_ProfileDashboard> {
       // Keep entries editable even when an aggregate cannot be represented.
       summary = null;
     }
+    final savingsLeft = ref.watch(savingsLeftProvider(id)).value;
     final canEditBudget = rule == null || rule.hasStandardBuckets;
     final canAdd = categories.requireValue.any(
       (category) => !category.isArchived && !category.isSystem,
@@ -471,6 +470,7 @@ class _ProfileDashboardState extends ConsumerState<_ProfileDashboard> {
           month: _homeMonth,
           transactions: monthTransactions,
           summary: summary,
+          savingsLeft: savingsLeft,
           analytics: analytics,
           formatTotal: _formatTotal,
           onAdd: canAdd ? addTransaction : null,

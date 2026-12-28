@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/money/minor_units.dart';
 import '../../../core/money/money_format.dart';
 import '../../../core/widgets/device_locale.dart';
 import '../domain/profile.dart';
@@ -15,3 +16,12 @@ String formatProfileMoney(
   profile.currencyScale,
   locale: deviceLocale(context),
 );
+
+/// [formatProfileMoney] for an exact total, which may exceed the range.
+String formatProfileTotal(
+  BuildContext context,
+  LocalProfile profile,
+  BigInt minor,
+) => minor.abs() > maxMinorUnitsBig
+    ? 'Total exceeds supported range'
+    : formatProfileMoney(context, profile, minor.toInt());

@@ -50,6 +50,7 @@ class LocalTransactionRepository implements TransactionRepository {
                   type: TransactionType.values.byName(row.read<String>('type')),
                   categoryId: row.read<String>('category_id'),
                   savingsMonth: row.readNullable<String>('savings_month'),
+                  paidFromSavings: row.read<int>('paid_from_savings') == 1,
                   occurredAt: fromWallClockMillis(row.read<int>('occurred_at')),
                 ),
             ],
@@ -70,7 +71,8 @@ class LocalTransactionRepository implements TransactionRepository {
           'SELECT t.type AS type, COUNT(*) AS n, '
           'MIN(t.occurred_at) AS first_at, MAX(t.occurred_at) AS last_at, '
           'SUM(t.amount_minor / 1000000) AS hi, '
-          'SUM(t.amount_minor % 1000000) AS lo '
+          'SUM(t.amount_minor % 1000000) AS lo, '
+          '$_fromSavingsSums '
           'FROM transactions t ${where.sql} GROUP BY t.type',
           variables: where.variables,
           readsFrom: _tables,
@@ -154,7 +156,8 @@ class LocalTransactionRepository implements TransactionRepository {
                 'SELECT b.idx AS idx, t.type AS type, COUNT(*) AS n, '
                 'MIN(t.occurred_at) AS first_at, MAX(t.occurred_at) AS last_at, '
                 'SUM(t.amount_minor / 1000000) AS hi, '
-                'SUM(t.amount_minor % 1000000) AS lo '
+                'SUM(t.amount_minor % 1000000) AS lo, '
+                '$_fromSavingsSums '
                 'FROM transactions t JOIN b '
                 'ON t.occurred_at >= b.s AND t.occurred_at < b.e '
                 '${where.sql} GROUP BY b.idx, t.type',
@@ -178,6 +181,10 @@ class LocalTransactionRepository implements TransactionRepository {
   }
 
   static const _maxPeriods = 1000;
+
+  static const _fromSavingsSums =
+      'SUM(t.paid_from_savings * (t.amount_minor / 1000000)) AS savings_hi, '
+      'SUM(t.paid_from_savings * (t.amount_minor % 1000000)) AS savings_lo';
 
   @override
   Stream<Map<TransactionType, String>> watchRecentCategoryIds(
@@ -221,7 +228,7 @@ class LocalTransactionRepository implements TransactionRepository {
   };
 
   TransactionTotals _totalsFrom(List<QueryRow> rows) {
-    BigInt? income, expense, savings;
+    BigInt? income, expense, savings, expenseFromSavings;
     DateTime? first, last;
     var incomeN = 0, expenseN = 0, savingsN = 0;
     for (final r in rows) {
@@ -236,6 +243,7 @@ class LocalTransactionRepository implements TransactionRepository {
           incomeN = n;
         case TransactionType.expense:
           expense = _exactSum(r);
+          expenseFromSavings = _exactSum(r, prefix: 'savings_');
           expenseN = n;
         case TransactionType.savings:
           savings = _exactSum(r);
@@ -246,6 +254,7 @@ class LocalTransactionRepository implements TransactionRepository {
       income: income,
       expense: expense,
       savings: savings,
+      expenseFromSavings: expenseFromSavings,
       incomeCount: incomeN,
       expenseCount: expenseN,
       savingsCount: savingsN,
@@ -254,9 +263,9 @@ class LocalTransactionRepository implements TransactionRepository {
     );
   }
 
-  BigInt _exactSum(QueryRow row) =>
-      BigInt.from(row.read<int>('hi')) * BigInt.from(1000000) +
-      BigInt.from(row.read<int>('lo'));
+  BigInt _exactSum(QueryRow row, {String prefix = ''}) =>
+      BigInt.from(row.read<int>('${prefix}hi')) * BigInt.from(1000000) +
+      BigInt.from(row.read<int>('${prefix}lo'));
 
   ({String sql, List<Variable> variables}) _where(
     String profileId,
@@ -394,6 +403,7 @@ class LocalTransactionRepository implements TransactionRepository {
               notes: Value(transaction.notes),
               amountMinor: transaction.amountMinor,
               type: transaction.type.name,
+              paidFromSavings: Value(transaction.paidFromSavings ? 1 : 0),
               categoryId: transaction.categoryId,
               occurredAt: toWallClockMillis(transaction.occurredAt),
               createdAt: existing?.createdAt ?? now,

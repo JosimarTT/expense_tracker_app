@@ -37,6 +37,8 @@ CREATE TABLE transactions (
     amount_minor INTEGER NOT NULL CHECK (amount_minor > 0),
     type TEXT NOT NULL CHECK (type IN ('income', 'expense', 'savings')),
     savings_month TEXT,
+    paid_from_savings INTEGER NOT NULL DEFAULT 0
+        CHECK (paid_from_savings = 0 OR (paid_from_savings = 1 AND type = 'expense')),
     category_id TEXT NOT NULL,
     occurred_at INTEGER NOT NULL,
     created_at INTEGER NOT NULL,

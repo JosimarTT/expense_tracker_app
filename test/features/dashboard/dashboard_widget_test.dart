@@ -313,7 +313,9 @@ void main() {
         if (sideBySide) {
           expect(savings.top, incomeCard.top);
           expect(savings.left, incomeCard.right + 12);
-          expect(savings.size, incomeCard.size);
+          expect(savings.width, incomeCard.width);
+          // Savings left adds one line under the amount.
+          expect(savings.height, greaterThan(incomeCard.height));
         } else {
           expect(savings.top, incomeCard.bottom + 12);
           expect(incomeCard.width, expenses.width);
@@ -2186,8 +2188,9 @@ void main() {
             final texts = tester.widgetList<Text>(
               find.descendant(of: card, matching: find.byType(Text)),
             );
-            // Expenses also compares itself with income.
-            expect(texts, hasLength(label == 'Expenses' ? 3 : 2));
+            // Expenses also compares itself with income, and Savings adds
+            // what is left.
+            expect(texts, hasLength(label == 'Income' ? 2 : 3));
             for (final text in texts) {
               expect(text.style?.color, foreground);
             }

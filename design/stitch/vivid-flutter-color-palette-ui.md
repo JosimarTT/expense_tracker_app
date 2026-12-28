@@ -271,7 +271,12 @@ components with different intrinsic spacing:
   FittedBox). Income and Savings stack when a label or amount does not fit
   on one line in half the width. Savings uses `skyForeground` (#2C5F93,
   5.8:1) on `skyLight`, and `darkInfo` on the dark warm surface; it has no
-  sign prefix.
+  sign prefix. Savings adds the all-time "X left" (`bodyLarge`) under the amount;
+  it counts toward the width that stacks the two cards. Expenses keeps the
+  whole month's spending. When some of it was paid from savings, the amount
+  stands alone, "From income X · N% of income" (`bodyLarge`) follows 4px under
+  it, then the bar for that part, and "From savings X" 8px under the bar.
+  Without income, omit the percentage and the bar.
 - Prefer zero card margins and explicit parent gaps. Transaction cards retain
   their explicit 8px bottom margin to separate rows.
 - Preserve the 24px card radius, flat surfaces, touch targets, and text scaling.
@@ -464,9 +469,16 @@ user data.
   names and amounts wrap and are never truncated. A loading
   failure shows a retry action. Automatic entries that fail keep their banner.
 - Home savings uses actual savings transactions, not income minus expenses,
-  scoped to the selected profile and month. Show the saved amount only, in the
-  summary row, and hide it with the summary when totals exceed the supported
-  range.
+  scoped to the selected profile and month. Show the saved amount in the
+  summary row with the all-time savings left under it (omitted until loaded), and
+  hide it with the summary when totals exceed the supported range. Savings left
+  may be negative.
+- Spending from savings: the transaction form shows a "Paid from savings" switch
+  under Category, for expenses only, with "Savings left: X" as its subtitle once
+  loaded. Changing the type drops the choice. Marked rows add a "Paid from
+  savings" line. Expense totals, category charts, trends and the comparison
+  include this spending. The Stats summary adds "Paid from savings: X" under
+  Expenses when above zero, and no savings-left line.
 - Profile settings: three standard cards of divided rows, 16px apart. The first has
   Edit profile, Create profile, Manage categories and Scheduled transactions, each
   with a leading icon and a chevron. The second has the automatic savings switch and the
@@ -623,7 +635,8 @@ user data.
   Keep the last loaded chart content while a new scope loads, without replacing
   the whole screen with a spinner. Aggregate errors have an explicit retry action.
   A compact monthly/period summary below the analytics shows income, expenses,
-  savings, and remaining to allocate (income minus expenses minus savings).
+  savings, and remaining to allocate (income minus expenses not paid from
+  savings, minus savings).
   Preserve negative remainders and zero-income values; do not substitute an
   ambiguous "used" percentage or progress bar. Budget editing, percentages,
   and bucket progress follow the summary only in Month mode, using the existing

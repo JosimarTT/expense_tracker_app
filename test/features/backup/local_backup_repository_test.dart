@@ -24,9 +24,10 @@ Future<void> fill(AppDatabase db, String profile) async {
   await insert(
     'INSERT INTO transactions (profile_id, transaction_id, notes, '
     'amount_minor, type, category_id, occurred_at, created_at, updated_at, '
-    "deleted_at) VALUES ('$profile', 'large', '', 9223372036854775807, "
-    "'expense', 'food', -1000, 1, 2, NULL), ('$profile', 'gone', 'Old', 5, "
-    "'expense', 'food', 1000, 1, 2, 3)",
+    'deleted_at, paid_from_savings) '
+    "VALUES ('$profile', 'large', '', 9223372036854775807, "
+    "'expense', 'food', -1000, 1, 2, NULL, 1), ('$profile', 'gone', 'Old', 5, "
+    "'expense', 'food', 1000, 1, 2, 3, 0)",
   );
   await insert(
     'INSERT INTO budgets (profile_id, budget_id, name, month, created_at, '
@@ -110,7 +111,7 @@ void main() {
     for (final (contents, message) in [
       ('not json', 'not an Expense Tracker backup'),
       (changed((file) => file['app'] = 'other'), 'not an Expense Tracker'),
-      (changed((file) => file['format_version'] = 2), 'incompatible version'),
+      (changed((file) => file['format_version'] = 1), 'incompatible version'),
       (changed((file) => (file['tables'] as Map).remove('budgets')), 'damaged'),
       (
         changed(
@@ -216,7 +217,7 @@ void main() {
 
   test('a schema change needs a new backup format version', () {
     // After changing these columns, increase backupFormatVersion.
-    expect(backupFormatVersion, 1);
+    expect(backupFormatVersion, 2);
     expect(
       {
         for (final table in source.allTables)
@@ -235,8 +236,8 @@ void main() {
             'local_revision is_synced',
         'transactions':
             'profile_id transaction_id notes amount_minor type savings_month '
-            'category_id occurred_at created_at updated_at deleted_at '
-            'local_revision is_synced',
+            'paid_from_savings category_id occurred_at created_at updated_at '
+            'deleted_at local_revision is_synced',
         'budgets':
             'profile_id budget_id name month created_at updated_at deleted_at '
             'local_revision is_synced',

@@ -189,6 +189,10 @@ class _StatsAnalyticsPanelState extends ConsumerState<StatsAnalyticsPanel> {
                   const SizedBox(height: 12),
                   Text('Income: ${formatAmount(rangeTotals.income)}'),
                   Text('Expenses: ${formatAmount(rangeTotals.expense)}'),
+                  if (rangeTotals.expenseFromSavings > BigInt.zero)
+                    Text(
+                      'Paid from savings: ${formatAmount(rangeTotals.expenseFromSavings)}',
+                    ),
                   Text('Savings: ${formatAmount(rangeTotals.savings)}'),
                   const SizedBox(height: 8),
                   const Text('Remaining to allocate'),

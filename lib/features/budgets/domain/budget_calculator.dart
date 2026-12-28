@@ -23,13 +23,18 @@ class BudgetSummary {
     required this.incomeMinor,
     required this.expenseMinor,
     this.savingsMinor = 0,
+    this.expenseFromSavingsMinor = 0,
     required Iterable<BucketProgress> buckets,
   }) : buckets = List.unmodifiable(buckets);
 
   final int incomeMinor;
   final int expenseMinor;
   final int savingsMinor;
+
+  /// The part of [expenseMinor] paid from savings, which is in no bucket.
+  final int expenseFromSavingsMinor;
   final List<BucketProgress> buckets;
+  int get expenseFromIncomeMinor => expenseMinor - expenseFromSavingsMinor;
 }
 
 class BudgetCalculator {
@@ -54,6 +59,7 @@ class BudgetCalculator {
     var income = 0;
     var expenses = 0;
     var savings = 0;
+    var fromSavings = 0;
     final spent = {for (final bucket in rule.buckets) bucket.id: 0};
     for (final transaction in transactions) {
       if (transaction.profileId != rule.profileId ||
@@ -67,13 +73,19 @@ class BudgetCalculator {
         savings = _add(savings, transaction.amountMinor);
       } else {
         expenses = _add(expenses, transaction.amountMinor);
-        final bucketId = categoryBuckets[transaction.categoryId];
-        if (spent[bucketId] case final current?) {
-          spent[bucketId!] = current + transaction.amountMinor;
+        if (transaction.paidFromSavings) {
+          fromSavings += transaction.amountMinor;
+        } else {
+          final bucketId = categoryBuckets[transaction.categoryId];
+          if (spent[bucketId] case final current?) {
+            spent[bucketId!] = current + transaction.amountMinor;
+          }
         }
       }
       final remaining =
-          BigInt.from(income) - BigInt.from(expenses) - BigInt.from(savings);
+          BigInt.from(income) -
+          BigInt.from(expenses - fromSavings) -
+          BigInt.from(savings);
       if (remaining < -maxMinorUnitsBig - BigInt.one) {
         throw StateError(
           'Remaining amount exceeds the supported 64-bit minor-unit range.',
@@ -108,6 +120,7 @@ class BudgetCalculator {
       incomeMinor: income,
       expenseMinor: expenses,
       savingsMinor: savings,
+      expenseFromSavingsMinor: fromSavings,
       buckets: [
         for (var index = 0; index < rule.buckets.length; index++)
           BucketProgress(

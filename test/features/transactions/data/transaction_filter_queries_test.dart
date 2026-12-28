@@ -18,6 +18,7 @@ void main() {
     TransactionType type = TransactionType.expense,
     String notes = '',
     DateTime? at,
+    bool paidFromSavings = false,
   }) => repository.save(
     FinancialTransaction(
       id: id,
@@ -27,6 +28,7 @@ void main() {
       type: type,
       categoryId: category,
       occurredAt: at ?? DateTime.utc(2026, 10, 14, 12),
+      paidFromSavings: paidFromSavings,
     ),
   );
 
@@ -220,6 +222,45 @@ void main() {
     expect(totals.expenseCount, 2);
     expect(totals.count, 3);
     expect(totals.savings, BigInt.zero);
+  });
+
+  test('Spending from savings is exact in totals and savings left', () async {
+    const big = 4611686018427387000;
+    const save = TransactionType.savings;
+    await add('saved', 5000, category: 'save', type: save);
+    await add('pay', 900, category: 'pay', type: TransactionType.income);
+    await add('normal', 100);
+    await add('x', big, paidFromSavings: true);
+    await add('y', big, category: 'rent', paidFromSavings: true);
+    await add('gone', 7, paidFromSavings: true);
+    await repository.delete(profileId: 'a', transactionId: 'gone');
+    await add('other', 3, profile: 'b', paidFromSavings: true);
+
+    final totals = await repository.watchTotals('a', TransactionFilter()).first;
+    final fromSavings = BigInt.from(big) * BigInt.two;
+    expect(totals.expense, fromSavings + BigInt.from(100));
+    expect(totals.expenseFromSavings, fromSavings);
+    expect(totals.remaining, BigInt.from(900 - 100 - 5000));
+    expect(totals.savingsLeft, BigInt.from(5000) - fromSavings);
+
+    final months = await repository
+        .watchPeriodTotals(
+          'a',
+          TransactionFilter.month(DateTime(2026, 10)),
+          PeriodGranularity.month,
+        )
+        .first;
+    expect(months.single.totals.expenseFromSavings, fromSavings);
+
+    final rows =
+        (await repository.watchPage('a', TransactionFilter()).first).items;
+    expect(
+      rows.where((row) => row.paidFromSavings).map((row) => row.id),
+      unorderedEquals(['x', 'y']),
+    );
+    await add('x', 1);
+    final edited = await repository.watchTotals('a', TransactionFilter()).first;
+    expect(edited.expenseFromSavings, BigInt.from(big));
   });
 
   test('Period totals bucket by local day, week and month', () async {

@@ -12,6 +12,7 @@ import '../../../core/widgets/app_dropdown.dart';
 import '../../../core/widgets/date_field.dart';
 import '../../profiles/domain/profile.dart';
 import '../../profiles/presentation/category_avatar.dart';
+import '../../profiles/presentation/profile_money.dart';
 import '../domain/financial_transaction.dart';
 import 'transaction_type_icon.dart';
 import '../../profiles/domain/category.dart';
@@ -92,6 +93,7 @@ class _TransactionDialogState extends ConsumerState<TransactionDialog> {
       widget.existing?.occurredAt.toLocal() ??
       widget.initialDate ??
       DateTime.now();
+  late bool _paidFromSavings = widget.existing?.paidFromSavings ?? false;
   bool _saving = false;
   String? _error;
 
@@ -119,6 +121,7 @@ class _TransactionDialogState extends ConsumerState<TransactionDialog> {
         type: _type,
         categoryId: _categoryId,
         occurredAt: _date,
+        paidFromSavings: _paidFromSavings,
       );
       await ref.read(transactionRepositoryProvider).save(value);
       if (mounted) Navigator.pop(context);
@@ -160,6 +163,24 @@ class _TransactionDialogState extends ConsumerState<TransactionDialog> {
         ),
       );
     }
+  }
+
+  Widget _paidFromSavingsSwitch() {
+    final left = ref.watch(savingsLeftProvider(widget.profile.id)).value;
+    return SwitchListTile(
+      key: const Key('paid-from-savings'),
+      contentPadding: EdgeInsets.zero,
+      title: const Text('Paid from savings'),
+      subtitle: left == null
+          ? null
+          : Text(
+              'Savings left: ${formatProfileTotal(context, widget.profile, left)}',
+            ),
+      value: _paidFromSavings,
+      onChanged: _saving
+          ? null
+          : (value) => setState(() => _paidFromSavings = value),
+    );
   }
 
   @override
@@ -206,6 +227,7 @@ class _TransactionDialogState extends ConsumerState<TransactionDialog> {
               : (value) => setState(() {
                   if (value == _type) return;
                   _type = value!;
+                  _paidFromSavings = false;
                   _categoryId = _defaultCategoryId(_type);
                 }),
         ),
@@ -231,6 +253,7 @@ class _TransactionDialogState extends ConsumerState<TransactionDialog> {
               ? null
               : (value) => setState(() => _categoryId = value!),
         ),
+        if (_type == TransactionType.expense) _paidFromSavingsSwitch(),
         DateField(
           label: 'Date',
           value: _date,

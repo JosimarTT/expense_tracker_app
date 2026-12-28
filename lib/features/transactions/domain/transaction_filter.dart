@@ -104,6 +104,7 @@ class TransactionTotals {
     BigInt? income,
     BigInt? expense,
     BigInt? savings,
+    BigInt? expenseFromSavings,
     this.incomeCount = 0,
     this.expenseCount = 0,
     this.savingsCount = 0,
@@ -111,11 +112,15 @@ class TransactionTotals {
     this.lastOccurredAt,
   }) : income = income ?? BigInt.zero,
        expense = expense ?? BigInt.zero,
-       savings = savings ?? BigInt.zero;
+       savings = savings ?? BigInt.zero,
+       expenseFromSavings = expenseFromSavings ?? BigInt.zero;
 
   final BigInt income;
   final BigInt expense;
   final BigInt savings;
+
+  /// The part of [expense] paid from savings.
+  final BigInt expenseFromSavings;
   final int incomeCount;
   final int expenseCount;
   final int savingsCount;
@@ -124,7 +129,12 @@ class TransactionTotals {
 
   int get count => incomeCount + expenseCount + savingsCount;
 
-  BigInt get remaining => income - expense - savings;
+  /// What this period's income still covers; spending from savings is not paid
+  /// by it.
+  BigInt get remaining => income - (expense - expenseFromSavings) - savings;
+
+  /// Savings not yet spent. Meaningful only for an unfiltered, all-time total.
+  BigInt get savingsLeft => savings - expenseFromSavings;
 }
 
 enum PeriodGranularity {

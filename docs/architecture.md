@@ -103,7 +103,7 @@ opens. Profile isolation is not authentication or encryption.
 | --- | --- | --- |
 | `profiles` | `profile_id` | Local financial workspace: name, avatar, currency, scale, and the automatic savings setting with its first month. Not a login identity. |
 | `categories` | `(profile_id, category_id)` | Income, expense, or savings classification, icon, color, Needs/Wants budget bucket, and archive state. |
-| `transactions` | `(profile_id, transaction_id)` | Type, category, positive amount, optional notes, and date. The category type must match. `savings_month` is set only on generated unused-money entries and is unique per profile. Indexed by profile and date. |
+| `transactions` | `(profile_id, transaction_id)` | Type, category, positive amount, optional notes, and date. The category type must match. `savings_month` is set only on generated unused-money entries and is unique per profile. `paid_from_savings`, 0 or 1, is allowed on expenses only. Indexed by profile and date. |
 | `budgets` | `(profile_id, budget_id)` | Named rule for one calendar month. |
 | `budget_buckets` | `(profile_id, budget_id, bucket_id)` | Bucket labels and allocation percentages. |
 | `transaction_schedules` | `(profile_id, schedule_id)` | Transaction template, recurrence, posting mode, paused state, and the index of the next occurrence. |
@@ -158,7 +158,8 @@ multiple of 100.
 - Expenses count toward the Needs or Wants bucket set on their category. It is not
   copied into budgets, so changing it applies to every month, past ones included.
   All savings transactions count toward the bucket with
-  the ID `savings`, not toward expenses.
+  the ID `savings`, not toward expenses. Expenses paid from savings are in the
+  expense total but in no bucket.
 - Totals outside the signed 64-bit range are reported instead of wrapping, and
   entries stay editable so the user can correct them.
 
@@ -170,8 +171,19 @@ buckets. Deleting a budget from Stats keeps its transactions.
 ## Savings
 
 Savings is a transaction type beside income and expense. It records money set
-aside; the app has no accounts or balances and moves no money. The remaining
-amount is `income - expenses - savings`.
+aside; the app has no accounts or balances and moves no money.
+
+An expense can be marked as paid from savings. It stays an expense in its
+category, charts and totals, but the month's income does not pay for it:
+
+- The remaining amount is
+  `income - (expenses - paid from savings) - savings`.
+- Savings left is all savings, automatic entries included, minus all expenses
+  paid from savings, over every date. It can be negative, since only recorded
+  savings are known. It is calculated, not stored.
+- A month's savings and its savings target count money added; spending from
+  savings does not reduce them.
+- Schedules cannot be marked.
 
 A profile can also save unused money automatically:
 
@@ -216,7 +228,7 @@ years, with an optional end date.
 ## Backup and restore
 
 A backup is one unencrypted JSON file:
-`{"app": "expense_tracker", "format_version": 1, "created_at": …, "tables": {…}}`.
+`{"app": "expense_tracker", "format_version": 2, "created_at": …, "tables": {…}}`.
 `tables` holds every row of every table, tombstones and settings included, as
 Drift's generated JSON. Amounts stay integers.
 

@@ -176,6 +176,28 @@ void main() {
     );
   });
 
+  test('Spending from savings does not reduce unused money', () async {
+    await savings.setAutoSavings('a', true, now);
+    await save('salary', 100000, TransactionType.income);
+    Future<void> laptop({required bool fromSavings}) => transactions.save(
+      FinancialTransaction(
+        id: 'laptop',
+        profileId: 'a',
+        amountMinor: 30000,
+        type: TransactionType.expense,
+        categoryId: 'groceries',
+        occurredAt: DateTime(2026, 10, 20),
+        paidFromSavings: fromSavings,
+      ),
+    );
+    await laptop(fromSavings: true);
+    now = DateTime(2026, 11);
+    await savings.recalculateUnusedMoney('a', now);
+    expect((await generated()).single.amountMinor, 100000);
+    await laptop(fromSavings: false);
+    expect((await generated()).single.amountMinor, 70000);
+  });
+
   test('Edits, deletes, savings changes and moving entries between months recalculate without feedback loops', () async {
     await savings.setAutoSavings('a', true, now);
     await save('salary', 100000, TransactionType.income);

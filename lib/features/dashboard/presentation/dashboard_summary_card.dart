@@ -12,11 +12,15 @@ class DashboardSummaryCard extends StatelessWidget {
   const DashboardSummaryCard({
     required this.summary,
     required this.formatAmount,
+    this.savingsLeft,
     super.key,
   });
 
   final BudgetSummary summary;
   final String Function(int) formatAmount;
+
+  /// The formatted all-time savings left; null hides the line.
+  final String? savingsLeft;
 
   @override
   Widget build(BuildContext context) {
@@ -30,7 +34,15 @@ class DashboardSummaryCard extends StatelessWidget {
       background: semantic.expenseContainer,
       accent: semantic.onExpenseContainer,
       incomeShare: summary.incomeMinor > 0
-          ? (summary.expenseMinor, summary.incomeMinor)
+          ? (summary.expenseFromIncomeMinor, summary.incomeMinor)
+          : null,
+      // Spending from savings splits the total, so that the percentage is read
+      // against the part that income paid for.
+      incomePart: summary.expenseFromSavingsMinor > 0
+          ? 'From income ${formatAmount(summary.expenseFromIncomeMinor)}'
+          : null,
+      note: summary.expenseFromSavingsMinor > 0
+          ? 'From savings ${formatAmount(summary.expenseFromSavingsMinor)}'
           : null,
     );
     final income = _SummaryMetric(
@@ -48,6 +60,7 @@ class DashboardSummaryCard extends StatelessWidget {
       icon: TransactionType.savings.icon,
       background: semantic.infoContainer,
       accent: semantic.onInfoContainer,
+      note: savingsLeft == null ? null : '$savingsLeft left',
     );
     return Column(
       key: const Key('dashboard-summary'),
@@ -90,6 +103,8 @@ class _SummaryMetric extends StatelessWidget {
     required this.background,
     required this.accent,
     this.incomeShare,
+    this.incomePart,
+    this.note,
   });
   final String label;
   final String amount;
@@ -101,17 +116,26 @@ class _SummaryMetric extends StatelessWidget {
   /// Expenses and a positive income, to compare them. Null hides the comparison.
   final (int, int)? incomeShare;
 
+  /// The part of the amount that income paid for, when it is not all of it.
+  final String? incomePart;
+
+  /// A further line about the amount.
+  final String? note;
+
   static const _padding = 16.0;
   static const _iconSize = 24.0;
   static const _iconGap = 4.0;
 
   /// The width that keeps the label and the amount on one line each.
   double minWidth(BuildContext context) {
-    final labelStyle = Theme.of(context).textTheme.titleMedium;
-    final content = math.max(
-      _iconSize + _iconGap + textWidth(context, label, labelStyle),
+    final theme = Theme.of(context).textTheme;
+    var content = math.max(
+      _iconSize + _iconGap + textWidth(context, label, theme.titleMedium),
       textWidth(context, amount, amountStyle),
     );
+    if (note case final note?) {
+      content = math.max(content, textWidth(context, note, theme.bodyLarge));
+    }
     // One extra pixel absorbs rounding.
     return content + 2 * _padding + 1;
   }
@@ -141,20 +165,29 @@ class _SummaryMetric extends StatelessWidget {
           ),
           const SizedBox(height: 4),
           if (incomeShare case (final spent, final income)) ...[
-            // The percentage moves below the amount when both do not fit.
-            Wrap(
-              alignment: WrapAlignment.spaceBetween,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              spacing: 8,
-              children: [
-                Text(amount, style: amountStyle?.copyWith(color: accent)),
-                Text(
-                  '${_percent(spent, income)}% of income',
-                  style: Theme.of(context).textTheme.bodyLarge
-                      ?.copyWith(color: accent),
-                ),
-              ],
-            ),
+            if (incomePart case final part?) ...[
+              Text(amount, style: amountStyle?.copyWith(color: accent)),
+              const SizedBox(height: 4),
+              Text(
+                '$part · ${_percent(spent, income)}% of income',
+                style: Theme.of(context).textTheme.bodyLarge
+                    ?.copyWith(color: accent),
+              ),
+            ] else
+              // The percentage moves below the amount when both do not fit.
+              Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 8,
+                children: [
+                  Text(amount, style: amountStyle?.copyWith(color: accent)),
+                  Text(
+                    '${_percent(spent, income)}% of income',
+                    style: Theme.of(context).textTheme.bodyLarge
+                        ?.copyWith(color: accent),
+                  ),
+                ],
+              ),
             const SizedBox(height: 8),
             // The text above already states the value.
             ExcludeSemantics(
@@ -166,8 +199,23 @@ class _SummaryMetric extends StatelessWidget {
                 backgroundColor: Theme.of(context).colorScheme.surface,
               ),
             ),
-          ] else
+          ] else ...[
             Text(amount, style: amountStyle?.copyWith(color: accent)),
+            if (incomePart case final part?)
+              Text(
+                part,
+                style: Theme.of(context).textTheme.bodyLarge
+                    ?.copyWith(color: accent),
+              ),
+          ],
+          if (note case final note?) ...[
+            if (incomeShare != null) const SizedBox(height: 8),
+            Text(
+              note,
+              style: Theme.of(context).textTheme.bodyLarge
+                  ?.copyWith(color: accent),
+            ),
+          ],
         ],
       ),
     ),

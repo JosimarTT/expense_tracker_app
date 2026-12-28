@@ -29,6 +29,8 @@ The phone's own backups (Google or iCloud) may include the database.
   counts as a need or a want; a new month starts from your latest percentages.
 - **Savings:** savings transactions count toward the savings target. An optional
   setting records each month's unused money as savings after the month ends.
+  An expense can be paid from savings: it stays out of the budget, and Home
+  shows it apart from income spending, with the savings left.
 - **Schedules:** one-time or repeating transactions, posted automatically when the
   app opens or resumes, or confirmed one by one from Home or the Schedules page,
   with an adjustable amount. Due entries can be skipped. Schedules can be paused,
