@@ -690,7 +690,7 @@ void main() {
       await tester.scrollUntilVisible(find.text('Coffee'), 100);
       await tester.ensureVisible(find.text('Coffee'));
       await tester.pumpAndSettle();
-      expect(find.byIcon(Icons.delete_outline), findsNothing);
+      expect(find.byIcon(Icons.delete_outline_rounded), findsNothing);
       await tester.tap(find.text('Coffee'));
       await tester.pumpAndSettle();
       expect(find.text('Edit transaction'), findsOneWidget);
@@ -704,7 +704,7 @@ void main() {
       expect(find.text('Edit transaction'), findsOneWidget);
       await tester.tap(find.text('Cancel'));
       await tester.pumpAndSettle();
-      expect(find.byIcon(Icons.delete_outline), findsNothing);
+      expect(find.byIcon(Icons.delete_outline_rounded), findsNothing);
       expect(find.byTooltip('Delete Coffee'), findsNothing);
       // Our own background fills behind the rounded card only while swiping.
       final background = find.byKey(const Key('swipe-delete-background'));
@@ -1910,6 +1910,94 @@ void main() {
     expect(find.byTooltip('Previous month'), findsNothing);
     expect(find.byTooltip('Next month'), findsNothing);
     expect(find.byTooltip('Settings and tracker management'), findsNothing);
+    await close(tester);
+  });
+
+  Future<void> openProfileTab(WidgetTester tester) async {
+    await tester.tap(find.byKey(const Key('dashboard-tab-3')));
+    await settle(tester);
+  }
+
+  Finder selected(String label) => find.descendant(
+    of: find.byType(ProfileSelector),
+    matching: find.text(label),
+  );
+
+  Future<void> addOtherProfile(WidgetTester tester) => tester.runAsync(
+    () => LocalProfileRepository(db).create(
+      const LocalProfile(
+        id: 'b',
+        name: 'Other',
+        currencyCode: 'EUR',
+        currencyScale: 2,
+      ),
+    ),
+  );
+
+  testWidgets('Editing from the Profile tab updates the selector', (
+    tester,
+  ) async {
+    await open(tester);
+    await openProfileTab(tester);
+    await tester.tap(find.byKey(const Key('edit-profile')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField), 'Household');
+    await tester.ensureVisible(find.text('Save'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Save'));
+    await settle(tester);
+    expect(selected('Household (USD)'), findsOneWidget);
+    await close(tester);
+  });
+
+  testWidgets('The selected profile opens again until it is deleted', (
+    tester,
+  ) async {
+    await addOtherProfile(tester);
+    await open(tester);
+    expect(selected('Personal (USD)'), findsOneWidget);
+    await tester.tap(find.byType(ProfileSelector));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Other (EUR)').last);
+    await settle(tester);
+    await close(tester);
+
+    await open(tester);
+    expect(selected('Other (EUR)'), findsOneWidget);
+    await openProfileTab(tester);
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('delete-profile')),
+      200,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('delete-profile')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('schedules'), findsOneWidget);
+    await tester.enterText(find.byType(TextField), 'DELETE');
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('confirm-delete-profile')));
+    await settle(tester);
+    await close(tester);
+
+    await open(tester);
+    expect(selected('Personal (USD)'), findsOneWidget);
+    await close(tester);
+  });
+
+  testWidgets('A newly created profile opens again', (tester) async {
+    await open(tester);
+    await openProfileTab(tester);
+    await tester.tap(find.byKey(const Key('create-profile')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField), 'Trip');
+    await tester.ensureVisible(find.text('Create'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Create'));
+    await settle(tester);
+    await close(tester);
+
+    await open(tester);
+    expect(selected('Trip (USD)'), findsOneWidget);
     await close(tester);
   });
 

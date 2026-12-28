@@ -29,7 +29,8 @@ class _DeleteProfileDialogState extends State<DeleteProfileDialog> {
       children: [
         Text(
           'Delete "${widget.profileName}" and permanently erase all of its '
-          'transactions, categories, and budgets from this device. This cannot be undone.',
+          'transactions, schedules, categories, and budgets from this device. '
+          'This cannot be undone.',
         ),
         const SizedBox(height: 16),
         const Text('Type DELETE to confirm.'),

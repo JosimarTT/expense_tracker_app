@@ -41,7 +41,7 @@ class _SwipeToDeleteState extends State<SwipeToDelete> {
                 child: Padding(
                   padding: const EdgeInsets.only(right: 24),
                   child: Icon(
-                    Icons.delete_outline,
+                    Icons.delete_outline_rounded,
                     color: colors.onErrorContainer,
                   ),
                 ),

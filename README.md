@@ -12,9 +12,9 @@ The phone's own backups (Google or iCloud) may include the database.
 ## Features
 
 - **Profiles:** separate workspaces, each with an avatar and one of 18 currencies.
-  The currency is fixed after creation. The app opens on the first profile; the
-  active selection is not saved between launches. Deleting a profile requires
-  typing `DELETE` and permanently removes all its data.
+  The name and avatar can be edited; the currency is fixed after creation. The
+  app opens on the last selected profile. Deleting a profile requires typing
+  `DELETE` and permanently removes all its data.
 - **Transactions:** income, expenses, and savings with a category, date, and
   optional notes. Tap to edit; swipe left to delete.
 - **Search and filters:** search notes, categories, and amounts. Filter by month,

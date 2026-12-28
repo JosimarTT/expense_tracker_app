@@ -32,6 +32,14 @@ class LocalSettingsRepository implements SettingsRepository {
   Future<void> setPaletteChoice(PaletteChoice choice) =>
       _save(AppSettingsCompanion(palette: Value(choice.name)));
 
+  @override
+  Stream<String?> watchActiveProfileId() =>
+      _watch().map((row) => row?.activeProfileId);
+
+  @override
+  Future<void> setActiveProfileId(String profileId) =>
+      _save(AppSettingsCompanion(activeProfileId: Value(profileId)));
+
   Stream<AppSetting?> _watch() =>
       _database.select(_database.appSettings).watchSingleOrNull();
 

@@ -6,6 +6,7 @@ import '../../../core/widgets/error_snack_bar.dart';
 import '../../profiles/domain/profile.dart';
 import '../../profiles/presentation/category_manager_page.dart';
 import '../../profiles/presentation/delete_profile_dialog.dart';
+import '../../profiles/presentation/profile_dialog.dart';
 import '../../schedules/presentation/schedules_page.dart';
 import '../../settings/presentation/appearance_settings.dart';
 
@@ -90,6 +91,15 @@ class _ProfileTabState extends ConsumerState<ProfileTab> {
           child: Column(
             children: [
               ListTile(
+                key: const Key('edit-profile'),
+                contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+                leading: const Icon(Icons.edit_outlined),
+                title: const Text('Edit profile'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => showProfileDialog(context, existing: profile),
+              ),
+              const Divider(height: 1),
+              ListTile(
                 key: const Key('create-profile'),
                 contentPadding: const EdgeInsets.symmetric(horizontal: 16),
                 leading: const Icon(Icons.person_add_alt_1),
@@ -153,7 +163,7 @@ class _ProfileTabState extends ConsumerState<ProfileTab> {
         OutlinedButton.icon(
           key: const Key('delete-profile'),
           onPressed: _deleteProfile,
-          icon: const Icon(Icons.delete_forever_outlined),
+          icon: const Icon(Icons.delete_outline_rounded),
           label: const Text('Delete profile'),
           style: OutlinedButton.styleFrom(
             foregroundColor: Theme.of(context).colorScheme.error,

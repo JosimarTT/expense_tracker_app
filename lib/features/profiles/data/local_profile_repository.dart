@@ -78,6 +78,37 @@ class LocalProfileRepository implements ProfileRepository {
     });
   }
 
+  @override
+  Future<void> update({
+    required String profileId,
+    required String name,
+    required ProfileAvatar avatar,
+  }) {
+    requireId(profileId);
+    final trimmed = name.trim();
+    if (trimmed.isEmpty) {
+      throw ArgumentError('Profile name is required.');
+    }
+    return _database.transaction(() async {
+      final profile = await _database.findActiveProfile(profileId);
+      if (profile == null) {
+        throw StateError('The selected profile no longer exists.');
+      }
+      if (profile.name == trimmed && profile.avatarKey == avatar.name) return;
+      await (_database.update(
+        _database.profiles,
+      )..where((row) => row.profileId.equals(profileId))).write(
+        ProfilesCompanion(
+          name: Value(trimmed),
+          avatarKey: Value(avatar.name),
+          updatedAt: Value(DateTime.now().toUtc().millisecondsSinceEpoch),
+          localRevision: Value(profile.localRevision + 1),
+          isSynced: const Value(0),
+        ),
+      );
+    });
+  }
+
   static const _starterCategories = [
     TransactionCategory(
       id: 'investments',

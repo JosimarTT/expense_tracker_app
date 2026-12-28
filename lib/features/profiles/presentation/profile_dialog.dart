@@ -14,24 +14,29 @@ import 'currency_picker_dialog.dart';
 import 'currency_widgets.dart';
 import 'profile_avatar.dart';
 
-Future<String?> showProfileDialog(BuildContext context) =>
-    showAdaptiveForm<String>(
-      context: context,
-      builder: (_) => const ProfileDialog(),
-    );
+/// Creates a profile, or edits [existing]. Returns the saved profile's ID.
+Future<String?> showProfileDialog(
+  BuildContext context, {
+  LocalProfile? existing,
+}) => showAdaptiveForm<String>(
+  context: context,
+  builder: (_) => ProfileDialog(existing: existing),
+);
 
 class ProfileDialog extends ConsumerStatefulWidget {
-  const ProfileDialog({super.key});
+  const ProfileDialog({this.existing, super.key});
+
+  final LocalProfile? existing;
 
   @override
   ConsumerState<ProfileDialog> createState() => _ProfileDialogState();
 }
 
 class _ProfileDialogState extends ConsumerState<ProfileDialog> {
-  final _name = TextEditingController();
+  late final _name = TextEditingController(text: widget.existing?.name);
   final _formKey = GlobalKey<FormState>();
   final _nameFieldKey = GlobalKey();
-  ProfileAvatar _avatar = ProfileAvatar.neko;
+  late ProfileAvatar _avatar = widget.existing?.avatar ?? ProfileAvatar.neko;
   String _currency = 'USD';
   String? _error;
   String? _nameError;
@@ -85,24 +90,39 @@ class _ProfileDialogState extends ConsumerState<ProfileDialog> {
       );
       return;
     }
+    final existing = widget.existing;
     try {
-      final profile = LocalProfile(
-        id: ref.read(idGeneratorProvider).generate(),
-        name: _name.text.trim(),
-        currencyCode: _currency,
-        currencyScale: Currency.fromCode(_currency).scale,
-        avatar: _avatar,
-      );
-      await ref.read(profileRepositoryProvider).create(profile);
+      final repository = ref.read(profileRepositoryProvider);
+      final String id;
+      if (existing == null) {
+        id = ref.read(idGeneratorProvider).generate();
+        await repository.create(
+          LocalProfile(
+            id: id,
+            name: _name.text.trim(),
+            currencyCode: _currency,
+            currencyScale: Currency.fromCode(_currency).scale,
+            avatar: _avatar,
+          ),
+        );
+      } else {
+        id = existing.id;
+        await repository.update(
+          profileId: id,
+          name: _name.text.trim(),
+          avatar: _avatar,
+        );
+      }
       if (mounted) {
         setState(() => _saving = false);
-        Navigator.pop(context, profile.id);
+        Navigator.pop(context, id);
       }
     } on Object catch (error) {
       if (mounted) {
         setState(() {
           _saving = false;
-          _error = 'Could not create profile: ${errorMessage(error)}';
+          final action = existing == null ? 'create' : 'update';
+          _error = 'Could not $action profile: ${errorMessage(error)}';
         });
       }
     }
@@ -112,7 +132,9 @@ class _ProfileDialogState extends ConsumerState<ProfileDialog> {
     final name = value?.trim() ?? '';
     if (name.isEmpty) return 'Enter a profile name.';
     if (profiles.any(
-      (profile) => profile.name.trim().toLowerCase() == name.toLowerCase(),
+      (profile) =>
+          profile.id != widget.existing?.id &&
+          profile.name.trim().toLowerCase() == name.toLowerCase(),
     )) {
       return 'A profile with this name already exists.';
     }
@@ -132,6 +154,7 @@ class _ProfileDialogState extends ConsumerState<ProfileDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final editing = widget.existing != null;
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final palette = theme.extension<AppPalette>()!;
@@ -163,7 +186,7 @@ class _ProfileDialogState extends ConsumerState<ProfileDialog> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Create local profile',
+                          editing ? 'Edit profile' : 'Create local profile',
                           style: theme.textTheme.titleLarge,
                         ),
                         const SizedBox(height: 4),
@@ -177,7 +200,9 @@ class _ProfileDialogState extends ConsumerState<ProfileDialog> {
                     ),
                   ),
                   IconButton(
-                    tooltip: 'Close profile creation',
+                    tooltip: editing
+                        ? 'Close profile editing'
+                        : 'Close profile creation',
                     onPressed: _saving ? null : () => Navigator.pop(context),
                     icon: const Icon(Icons.close),
                   ),
@@ -248,71 +273,77 @@ class _ProfileDialogState extends ConsumerState<ProfileDialog> {
                   _nameError = null;
                 }),
               ),
-              const SizedBox(height: 20),
-              Text(
-                'PROFILE CURRENCY',
-                style: theme.textTheme.titleMedium?.copyWith(
-                  fontSize: 13,
-                  letterSpacing: 0.5,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Material(
-                color: colors.surfaceContainerLow,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(20),
-                  side: BorderSide(color: colors.outline),
-                ),
-                clipBehavior: Clip.antiAlias,
-                child: ListTile(
-                  key: const Key('profile-currency'),
-                  leading: CurrencyBadge(code: _currency),
-                  title: Text('$_currency - ${currency.name}'),
-                  subtitle: Text(
-                    'Example: ${formatMoney(1250, _currency, currency.scale, locale: locale)}',
+              if (!editing) ...[
+                const SizedBox(height: 20),
+                Text(
+                  'PROFILE CURRENCY',
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontSize: 13,
+                    letterSpacing: 0.5,
                   ),
-                  trailing: const Icon(Icons.search),
-                  onTap: _saving ? null : _chooseCurrency,
                 ),
-              ),
-              const SizedBox(height: 8),
-              PopularCurrencyChips(
-                selectedCode: _currency,
-                onSelected: _saving
-                    ? null
-                    : (code) => setState(() => _currency = code),
-              ),
-              const SizedBox(height: 16),
-              Container(
-                key: const Key('currency-notice'),
-                decoration: BoxDecoration(
-                  color: theme.brightness == Brightness.dark
-                      ? colors.surfaceContainerLow
-                      : palette.primarySubtle.withValues(alpha: 0.7),
-                  borderRadius: BorderRadius.circular(18),
-                  border: Border.all(
+                const SizedBox(height: 8),
+                Material(
+                  color: colors.surfaceContainerLow,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(20),
+                    side: BorderSide(color: colors.outline),
+                  ),
+                  clipBehavior: Clip.antiAlias,
+                  child: ListTile(
+                    key: const Key('profile-currency'),
+                    leading: CurrencyBadge(code: _currency),
+                    title: Text('$_currency - ${currency.name}'),
+                    subtitle: Text(
+                      'Example: ${formatMoney(1250, _currency, currency.scale, locale: locale)}',
+                    ),
+                    trailing: const Icon(Icons.search),
+                    onTap: _saving ? null : _chooseCurrency,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                PopularCurrencyChips(
+                  selectedCode: _currency,
+                  onSelected: _saving
+                      ? null
+                      : (code) => setState(() => _currency = code),
+                ),
+                const SizedBox(height: 16),
+                Container(
+                  key: const Key('currency-notice'),
+                  decoration: BoxDecoration(
                     color: theme.brightness == Brightness.dark
-                        ? colors.outlineVariant
-                        : palette.noticeBorder.withValues(alpha: 0.7),
+                        ? colors.surfaceContainerLow
+                        : palette.primarySubtle.withValues(alpha: 0.7),
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(
+                      color: theme.brightness == Brightness.dark
+                          ? colors.outlineVariant
+                          : palette.noticeBorder.withValues(alpha: 0.7),
+                    ),
                   ),
-                ),
-                padding: const EdgeInsets.all(14),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Icon(Icons.lock_outline, size: 18, color: palette.progress),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(
-                        'Currency cannot be changed later. Your data is saved on this device.',
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          color: colors.onSurface,
+                  padding: const EdgeInsets.all(14),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Icon(
+                        Icons.lock_outline,
+                        size: 18,
+                        color: palette.progress,
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          'Currency cannot be changed later. Your data is saved on this device.',
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: colors.onSurface,
+                          ),
                         ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
+              ],
               if (profilesState.hasError) ...[
                 const SizedBox(height: 16),
                 Semantics(
@@ -339,7 +370,13 @@ class _ProfileDialogState extends ConsumerState<ProfileDialog> {
                     borderRadius: BorderRadius.circular(16),
                   ),
                 ),
-                child: Text(_saving ? 'Saving...' : 'Create'),
+                child: Text(
+                  _saving
+                      ? 'Saving...'
+                      : editing
+                      ? 'Save'
+                      : 'Create',
+                ),
               ),
               TextButton(
                 onPressed: _saving ? null : () => Navigator.pop(context),

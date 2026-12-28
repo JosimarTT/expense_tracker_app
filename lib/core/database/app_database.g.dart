@@ -4999,8 +4999,24 @@ class AppSettings extends Table with TableInfo<AppSettings, AppSetting> {
     $customConstraints: 'NOT NULL DEFAULT \'sky\' CHECK (palette IN (\'sky\', \'honey\', \'sage\'))',
     defaultValue: const CustomExpression('\'sky\''),
   );
+  static const VerificationMeta _activeProfileIdMeta = const VerificationMeta(
+    'activeProfileId',
+  );
+  late final GeneratedColumn<String> activeProfileId = GeneratedColumn<String>(
+    'active_profile_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    $customConstraints: 'REFERENCES profiles(profile_id) ON DELETE SET NULL',
+  );
   @override
-  List<GeneratedColumn> get $columns => [settingsId, themeMode, palette];
+  List<GeneratedColumn> get $columns => [
+    settingsId,
+    themeMode,
+    palette,
+    activeProfileId,
+  ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -5031,6 +5047,15 @@ class AppSettings extends Table with TableInfo<AppSettings, AppSetting> {
         palette.isAcceptableOrUnknown(data['palette']!, _paletteMeta),
       );
     }
+    if (data.containsKey('active_profile_id')) {
+      context.handle(
+        _activeProfileIdMeta,
+        activeProfileId.isAcceptableOrUnknown(
+          data['active_profile_id']!,
+          _activeProfileIdMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -5052,6 +5077,10 @@ class AppSettings extends Table with TableInfo<AppSettings, AppSetting> {
         DriftSqlType.string,
         data['${effectivePrefix}palette'],
       )!,
+      activeProfileId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}active_profile_id'],
+      ),
     );
   }
 
@@ -5068,10 +5097,12 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
   final int settingsId;
   final String themeMode;
   final String palette;
+  final String? activeProfileId;
   const AppSetting({
     required this.settingsId,
     required this.themeMode,
     required this.palette,
+    this.activeProfileId,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -5079,6 +5110,9 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
     map['settings_id'] = Variable<int>(settingsId);
     map['theme_mode'] = Variable<String>(themeMode);
     map['palette'] = Variable<String>(palette);
+    if (!nullToAbsent || activeProfileId != null) {
+      map['active_profile_id'] = Variable<String>(activeProfileId);
+    }
     return map;
   }
 
@@ -5087,6 +5121,9 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
       settingsId: Value(settingsId),
       themeMode: Value(themeMode),
       palette: Value(palette),
+      activeProfileId: activeProfileId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(activeProfileId),
     );
   }
 
@@ -5099,6 +5136,7 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
       settingsId: serializer.fromJson<int>(json['settings_id']),
       themeMode: serializer.fromJson<String>(json['theme_mode']),
       palette: serializer.fromJson<String>(json['palette']),
+      activeProfileId: serializer.fromJson<String?>(json['active_profile_id']),
     );
   }
   @override
@@ -5108,15 +5146,23 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
       'settings_id': serializer.toJson<int>(settingsId),
       'theme_mode': serializer.toJson<String>(themeMode),
       'palette': serializer.toJson<String>(palette),
+      'active_profile_id': serializer.toJson<String?>(activeProfileId),
     };
   }
 
-  AppSetting copyWith({int? settingsId, String? themeMode, String? palette}) =>
-      AppSetting(
-        settingsId: settingsId ?? this.settingsId,
-        themeMode: themeMode ?? this.themeMode,
-        palette: palette ?? this.palette,
-      );
+  AppSetting copyWith({
+    int? settingsId,
+    String? themeMode,
+    String? palette,
+    Value<String?> activeProfileId = const Value.absent(),
+  }) => AppSetting(
+    settingsId: settingsId ?? this.settingsId,
+    themeMode: themeMode ?? this.themeMode,
+    palette: palette ?? this.palette,
+    activeProfileId: activeProfileId.present
+        ? activeProfileId.value
+        : this.activeProfileId,
+  );
   AppSetting copyWithCompanion(AppSettingsCompanion data) {
     return AppSetting(
       settingsId: data.settingsId.present
@@ -5124,6 +5170,9 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
           : this.settingsId,
       themeMode: data.themeMode.present ? data.themeMode.value : this.themeMode,
       palette: data.palette.present ? data.palette.value : this.palette,
+      activeProfileId: data.activeProfileId.present
+          ? data.activeProfileId.value
+          : this.activeProfileId,
     );
   }
 
@@ -5132,45 +5181,53 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
     return (StringBuffer('AppSetting(')
           ..write('settingsId: $settingsId, ')
           ..write('themeMode: $themeMode, ')
-          ..write('palette: $palette')
+          ..write('palette: $palette, ')
+          ..write('activeProfileId: $activeProfileId')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(settingsId, themeMode, palette);
+  int get hashCode =>
+      Object.hash(settingsId, themeMode, palette, activeProfileId);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is AppSetting &&
           other.settingsId == this.settingsId &&
           other.themeMode == this.themeMode &&
-          other.palette == this.palette);
+          other.palette == this.palette &&
+          other.activeProfileId == this.activeProfileId);
 }
 
 class AppSettingsCompanion extends UpdateCompanion<AppSetting> {
   final Value<int> settingsId;
   final Value<String> themeMode;
   final Value<String> palette;
+  final Value<String?> activeProfileId;
   const AppSettingsCompanion({
     this.settingsId = const Value.absent(),
     this.themeMode = const Value.absent(),
     this.palette = const Value.absent(),
+    this.activeProfileId = const Value.absent(),
   });
   AppSettingsCompanion.insert({
     this.settingsId = const Value.absent(),
     this.themeMode = const Value.absent(),
     this.palette = const Value.absent(),
+    this.activeProfileId = const Value.absent(),
   });
   static Insertable<AppSetting> custom({
     Expression<int>? settingsId,
     Expression<String>? themeMode,
     Expression<String>? palette,
+    Expression<String>? activeProfileId,
   }) {
     return RawValuesInsertable({
       if (settingsId != null) 'settings_id': settingsId,
       if (themeMode != null) 'theme_mode': themeMode,
       if (palette != null) 'palette': palette,
+      if (activeProfileId != null) 'active_profile_id': activeProfileId,
     });
   }
 
@@ -5178,11 +5235,13 @@ class AppSettingsCompanion extends UpdateCompanion<AppSetting> {
     Value<int>? settingsId,
     Value<String>? themeMode,
     Value<String>? palette,
+    Value<String?>? activeProfileId,
   }) {
     return AppSettingsCompanion(
       settingsId: settingsId ?? this.settingsId,
       themeMode: themeMode ?? this.themeMode,
       palette: palette ?? this.palette,
+      activeProfileId: activeProfileId ?? this.activeProfileId,
     );
   }
 
@@ -5198,6 +5257,9 @@ class AppSettingsCompanion extends UpdateCompanion<AppSetting> {
     if (palette.present) {
       map['palette'] = Variable<String>(palette.value);
     }
+    if (activeProfileId.present) {
+      map['active_profile_id'] = Variable<String>(activeProfileId.value);
+    }
     return map;
   }
 
@@ -5206,7 +5268,8 @@ class AppSettingsCompanion extends UpdateCompanion<AppSetting> {
     return (StringBuffer('AppSettingsCompanion(')
           ..write('settingsId: $settingsId, ')
           ..write('themeMode: $themeMode, ')
-          ..write('palette: $palette')
+          ..write('palette: $palette, ')
+          ..write('activeProfileId: $activeProfileId')
           ..write(')'))
         .toString();
   }
@@ -5246,6 +5309,16 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     scheduleOccurrences,
     appSettings,
   ];
+  @override
+  StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'profiles',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('app_settings', kind: UpdateKind.update)],
+    ),
+  ]);
 }
 
 typedef $ProfilesCreateCompanionBuilder = ProfilesCompanion Function({
@@ -5360,6 +5433,25 @@ final class $ProfilesReferences
     final cache = $_typedResult.readTableOrNull(
       _transactionSchedulesRefsTable($_db),
     );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<AppSettings, List<AppSetting>>
+  _appSettingsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.appSettings,
+    aliasName: 'profiles__profile_id__app_settings__active_profile_id',
+  );
+
+  $AppSettingsProcessedTableManager get appSettingsRefs {
+    final manager = $AppSettingsTableManager($_db, $_db.appSettings).filter(
+      (f) => f.activeProfileId.profileId.sqlEquals(
+        $_itemColumn<String>('profile_id')!,
+      ),
+    );
+
+    final cache = $_typedResult.readTableOrNull(_appSettingsRefsTable($_db));
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: cache),
     );
@@ -5525,6 +5617,31 @@ class $ProfilesFilterComposer extends Composer<_$AppDatabase, Profiles> {
           }) => $TransactionSchedulesFilterComposer(
             $db: $db,
             $table: $db.transactionSchedules,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> appSettingsRefs(
+    Expression<bool> Function($AppSettingsFilterComposer f) f,
+  ) {
+    final $AppSettingsFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.profileId,
+      referencedTable: $db.appSettings,
+      getReferencedColumn: (t) => t.activeProfileId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $AppSettingsFilterComposer(
+            $db: $db,
+            $table: $db.appSettings,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -5757,6 +5874,31 @@ class $ProfilesAnnotationComposer extends Composer<_$AppDatabase, Profiles> {
     );
     return f(composer);
   }
+
+  Expression<T> appSettingsRefs<T extends Object>(
+    Expression<T> Function($AppSettingsAnnotationComposer a) f,
+  ) {
+    final $AppSettingsAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.profileId,
+      referencedTable: $db.appSettings,
+      getReferencedColumn: (t) => t.activeProfileId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $AppSettingsAnnotationComposer(
+            $db: $db,
+            $table: $db.appSettings,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $ProfilesTableManager
@@ -5777,6 +5919,7 @@ class $ProfilesTableManager
             bool transactionsRefs,
             bool budgetsRefs,
             bool transactionSchedulesRefs,
+            bool appSettingsRefs,
           })
         > {
   $ProfilesTableManager(_$AppDatabase db, Profiles table)
@@ -5864,6 +6007,7 @@ class $ProfilesTableManager
                 transactionsRefs = false,
                 budgetsRefs = false,
                 transactionSchedulesRefs = false,
+                appSettingsRefs = false,
               }) {
                 return PrefetchHooks(
                   db: db,
@@ -5872,6 +6016,7 @@ class $ProfilesTableManager
                     if (transactionsRefs) db.transactions,
                     if (budgetsRefs) db.budgets,
                     if (transactionSchedulesRefs) db.transactionSchedules,
+                    if (appSettingsRefs) db.appSettings,
                   ],
                   addJoins: null,
                   getPrefetchedDataCallback: (items) async {
@@ -5946,6 +6091,25 @@ class $ProfilesTableManager
                           referencedColumn: 'profile_id',
                           typedResults: items,
                         ),
+                      if (appSettingsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Profile,
+                          Profiles,
+                          AppSetting,
+                          AppSettings
+                        >(
+                          currentTable: table,
+                          referencedTable: $ProfilesReferences
+                              ._appSettingsRefsTable(db),
+                          managerFromTypedResult: (p0) => $ProfilesReferences(
+                            db,
+                            table,
+                            p0,
+                          ).appSettingsRefs,
+                          currentColumn: 'profile_id',
+                          referencedColumn: 'active_profile_id',
+                          typedResults: items,
+                        ),
                     ];
                   },
                 );
@@ -5971,6 +6135,7 @@ typedef $ProfilesProcessedTableManager =
         bool transactionsRefs,
         bool budgetsRefs,
         bool transactionSchedulesRefs,
+        bool appSettingsRefs,
       })
     >;
 typedef $CategoriesCreateCompanionBuilder = CategoriesCompanion Function({
@@ -8443,12 +8608,36 @@ typedef $AppSettingsCreateCompanionBuilder = AppSettingsCompanion Function({
   Value<int> settingsId,
   Value<String> themeMode,
   Value<String> palette,
+  Value<String?> activeProfileId,
 });
 typedef $AppSettingsUpdateCompanionBuilder = AppSettingsCompanion Function({
   Value<int> settingsId,
   Value<String> themeMode,
   Value<String> palette,
+  Value<String?> activeProfileId,
 });
+
+final class $AppSettingsReferences
+    extends BaseReferences<_$AppDatabase, AppSettings, AppSetting> {
+  $AppSettingsReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static Profiles _activeProfileIdTable(_$AppDatabase db) => db.profiles
+      .createAlias('app_settings__active_profile_id__profiles__profile_id');
+
+  $ProfilesProcessedTableManager? get activeProfileId {
+    final $_column = $_itemColumn<String>('active_profile_id');
+    if ($_column == null) return null;
+    final manager = $ProfilesTableManager(
+      $_db,
+      $_db.profiles,
+    ).filter((f) => f.profileId.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_activeProfileIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
 
 class $AppSettingsFilterComposer extends Composer<_$AppDatabase, AppSettings> {
   $AppSettingsFilterComposer({
@@ -8472,6 +8661,29 @@ class $AppSettingsFilterComposer extends Composer<_$AppDatabase, AppSettings> {
     column: $table.palette,
     builder: (column) => ColumnFilters(column),
   );
+
+  $ProfilesFilterComposer get activeProfileId {
+    final $ProfilesFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.activeProfileId,
+      referencedTable: $db.profiles,
+      getReferencedColumn: (t) => t.profileId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $ProfilesFilterComposer(
+            $db: $db,
+            $table: $db.profiles,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
 }
 
 class $AppSettingsOrderingComposer
@@ -8497,6 +8709,29 @@ class $AppSettingsOrderingComposer
     column: $table.palette,
     builder: (column) => ColumnOrderings(column),
   );
+
+  $ProfilesOrderingComposer get activeProfileId {
+    final $ProfilesOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.activeProfileId,
+      referencedTable: $db.profiles,
+      getReferencedColumn: (t) => t.profileId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $ProfilesOrderingComposer(
+            $db: $db,
+            $table: $db.profiles,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
 }
 
 class $AppSettingsAnnotationComposer
@@ -8518,6 +8753,29 @@ class $AppSettingsAnnotationComposer
 
   GeneratedColumn<String> get palette =>
       $composableBuilder(column: $table.palette, builder: (column) => column);
+
+  $ProfilesAnnotationComposer get activeProfileId {
+    final $ProfilesAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.activeProfileId,
+      referencedTable: $db.profiles,
+      getReferencedColumn: (t) => t.profileId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $ProfilesAnnotationComposer(
+            $db: $db,
+            $table: $db.profiles,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
 }
 
 class $AppSettingsTableManager
@@ -8531,9 +8789,9 @@ class $AppSettingsTableManager
           $AppSettingsAnnotationComposer,
           $AppSettingsCreateCompanionBuilder,
           $AppSettingsUpdateCompanionBuilder,
-          (AppSetting, BaseReferences<_$AppDatabase, AppSettings, AppSetting>),
+          (AppSetting, $AppSettingsReferences),
           AppSetting,
-          PrefetchHooks Function()
+          PrefetchHooks Function({bool activeProfileId})
         > {
   $AppSettingsTableManager(_$AppDatabase db, AppSettings table)
     : super(
@@ -8551,34 +8809,72 @@ class $AppSettingsTableManager
                 Value<int> settingsId = const Value.absent(),
                 Value<String> themeMode = const Value.absent(),
                 Value<String> palette = const Value.absent(),
+                Value<String?> activeProfileId = const Value.absent(),
               }) => AppSettingsCompanion(
                 settingsId: settingsId,
                 themeMode: themeMode,
                 palette: palette,
+                activeProfileId: activeProfileId,
               ),
           createCompanionCallback:
               ({
                 Value<int> settingsId = const Value.absent(),
                 Value<String> themeMode = const Value.absent(),
                 Value<String> palette = const Value.absent(),
+                Value<String?> activeProfileId = const Value.absent(),
               }) => AppSettingsCompanion.insert(
                 settingsId: settingsId,
                 themeMode: themeMode,
                 palette: palette,
+                activeProfileId: activeProfileId,
               ),
           withReferenceMapper: (p0) => p0
               .map(
                 (e) => (
                   e.readTable<AppSettings, AppSetting>(table),
-                  BaseReferences<_$AppDatabase, AppSettings, AppSetting>(
-                    db,
-                    table,
-                    e,
-                  ),
+                  $AppSettingsReferences(db, table, e),
                 ),
               )
               .toList(),
-          prefetchHooksCallback: null,
+          prefetchHooksCallback: ({activeProfileId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (activeProfileId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.activeProfileId,
+                        referencedTable: $AppSettingsReferences
+                            ._activeProfileIdTable(db),
+                        referencedColumn: $AppSettingsReferences
+                            ._activeProfileIdTable(db)
+                            .profileId,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
         ),
       );
 }
@@ -8593,9 +8889,9 @@ typedef $AppSettingsProcessedTableManager =
       $AppSettingsAnnotationComposer,
       $AppSettingsCreateCompanionBuilder,
       $AppSettingsUpdateCompanionBuilder,
-      (AppSetting, BaseReferences<_$AppDatabase, AppSettings, AppSetting>),
+      (AppSetting, $AppSettingsReferences),
       AppSetting,
-      PrefetchHooks Function()
+      PrefetchHooks Function({bool activeProfileId})
     >;
 
 class $AppDatabaseManager {

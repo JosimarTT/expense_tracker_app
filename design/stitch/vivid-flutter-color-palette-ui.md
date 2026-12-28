@@ -333,6 +333,8 @@ instruction that all current buttons already implement one.
 - Currency is immutable once a profile is created. Do not imply a change action.
 - Cancel/close preserves the active profile. Do not show backup-restore actions
   until restore is implemented.
+- Editing reuses this form with the title "Edit profile", a "Save" button and
+  only the avatar and name; it shows no currency section or notice.
 
 ### 7.2 Currency selector and symbol badge
 
@@ -399,6 +401,8 @@ instruction that all current buttons already implement one.
 - Confirm actions that remove data with `confirmDelete`: an error-colored filled
   button (`error` / `onError`). Reversible actions such as archiving keep the
   primary button.
+- Every delete icon is `Icons.delete_outline_rounded`, including the swipe
+  background.
 - Show notices and empty messages without artwork in a `MessageCard` (standard
   card, muted icon, 12px gap), not as loose text on the page background.
 - Validate required values inline, preserve input on failure, and reveal the field
@@ -461,8 +465,8 @@ user data.
   summary row, and hide it with the summary when totals exceed the supported
   range.
 - Profile settings: two standard cards of divided rows, 16px apart. The first has
-  Create profile, Manage categories and Scheduled transactions, each with a
-  leading icon and a chevron. The second has the automatic savings switch and the
+  Edit profile, Create profile, Manage categories and Scheduled transactions, each
+  with a leading icon and a chevron. The second has the automatic savings switch and the
   appearance rows, each with a leading icon. Delete profile follows as an error-colored
   outlined button.
 - Profile appearance: a "Dark mode" switch and a "Color palette" row. The switch

@@ -119,5 +119,6 @@ CREATE TABLE schedule_occurrences (
 CREATE TABLE app_settings (
     settings_id INTEGER NOT NULL PRIMARY KEY CHECK (settings_id = 1),
     theme_mode TEXT NOT NULL DEFAULT 'system' CHECK (theme_mode IN ('system', 'light', 'dark')),
-    palette TEXT NOT NULL DEFAULT 'sky' CHECK (palette IN ('sky', 'honey', 'sage'))
+    palette TEXT NOT NULL DEFAULT 'sky' CHECK (palette IN ('sky', 'honey', 'sage')),
+    active_profile_id TEXT REFERENCES profiles(profile_id) ON DELETE SET NULL
 );

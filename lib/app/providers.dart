@@ -76,6 +76,10 @@ final paletteChoiceProvider = StreamProvider<PaletteChoice>(
   (ref) => ref.watch(settingsRepositoryProvider).watchPaletteChoice(),
 );
 
+final activeProfileIdProvider = StreamProvider<String?>(
+  (ref) => ref.watch(settingsRepositoryProvider).watchActiveProfileId(),
+);
+
 final profilesProvider = StreamProvider<List<LocalProfile>>(
   (ref) => ref.watch(profileRepositoryProvider).watchProfiles(),
 );

@@ -57,6 +57,31 @@ void main() {
     },
   );
 
+  test(
+    'the active profile is saved apart from appearance and cleared on delete',
+    () async {
+      final repository = LocalSettingsRepository(db);
+      final profiles = LocalProfileRepository(db);
+      await profiles.create(
+        const LocalProfile(
+          id: 'a',
+          name: 'Personal',
+          currencyCode: 'USD',
+          currencyScale: 2,
+        ),
+      );
+      expect(await repository.watchActiveProfileId().first, isNull);
+      await repository.setThemeChoice(ThemeChoice.dark);
+      await repository.setActiveProfileId('a');
+      await repository.setPaletteChoice(PaletteChoice.sage);
+      expect(await repository.watchActiveProfileId().first, 'a');
+      expect(await repository.watchThemeChoice().first, ThemeChoice.dark);
+      await profiles.deletePermanently('a');
+      expect(await repository.watchActiveProfileId().first, isNull);
+      expect(await repository.watchPaletteChoice().first, PaletteChoice.sage);
+    },
+  );
+
   for (final device in Brightness.values) {
     testWidgets('Appearance rows restyle the app on a $device device', (
       tester,

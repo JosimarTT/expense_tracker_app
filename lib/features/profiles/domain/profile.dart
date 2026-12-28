@@ -21,5 +21,12 @@ class LocalProfile {
 abstract interface class ProfileRepository {
   Stream<List<LocalProfile>> watchProfiles();
   Future<void> create(LocalProfile profile);
+
+  /// Renames a profile or changes its avatar; the currency is fixed.
+  Future<void> update({
+    required String profileId,
+    required String name,
+    required ProfileAvatar avatar,
+  });
   Future<void> deletePermanently(String profileId);
 }

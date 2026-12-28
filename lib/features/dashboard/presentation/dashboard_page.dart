@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
@@ -48,15 +50,29 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
     setState(() => _creatingProfile = true);
     try {
       final id = await showProfileDialog(context);
-      if (id != null && mounted) setState(() => _selectedProfileId = id);
+      if (id != null && mounted) unawaited(_selectProfile(id));
     } finally {
       if (mounted) setState(() => _creatingProfile = false);
+    }
+  }
+
+  /// Switches at once, then saves the choice for the next launch.
+  Future<void> _selectProfile(String id) async {
+    setState(() => _selectedProfileId = id);
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await ref.read(settingsRepositoryProvider).setActiveProfileId(id);
+    } on Object catch (error) {
+      if (mounted) {
+        showErrorSnackBar(messenger, 'remember the selected profile', error);
+      }
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final profiles = ref.watch(profilesProvider);
+    final savedId = ref.watch(activeProfileIdProvider);
     return Scaffold(
       body: profiles.when(
         loading: () => const Center(child: CircularProgressIndicator()),
@@ -69,10 +85,13 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
           if (items.isEmpty) {
             return WelcomeView(onCreateProfile: _createProfile);
           }
+          // Wait for the saved choice, so another profile never shows first.
+          if (_selectedProfileId == null && savedId.isLoading) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          final wantedId = _selectedProfileId ?? savedId.value;
           final selected =
-              items
-                  .where((profile) => profile.id == _selectedProfileId)
-                  .firstOrNull ??
+              items.where((profile) => profile.id == wantedId).firstOrNull ??
               items.first;
           return ScheduleProcessor(
             profiles: items,
@@ -80,7 +99,7 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
               key: ValueKey(selected.id),
               profile: selected,
               profiles: items,
-              onSelected: (id) => setState(() => _selectedProfileId = id),
+              onSelected: _selectProfile,
               onCreateProfile: _creatingProfile ? null : _createProfile,
             ),
           );

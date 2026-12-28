@@ -225,4 +225,54 @@ void main() {
       expect(await repository.watchProfiles().first, hasLength(2));
     },
   );
+
+  test('Update changes only that profile and marks it for sync', () async {
+    Future<List<Object?>> row(String id) async {
+      final saved = await (db.select(
+        db.profiles,
+      )..where((row) => row.profileId.equals(id))).getSingle();
+      return [
+        saved.name,
+        saved.avatarKey,
+        saved.currencyCode,
+        saved.localRevision,
+        saved.isSynced,
+      ];
+    }
+
+    await db.customStatement('UPDATE profiles SET is_synced = 1');
+    await repository.update(
+      profileId: 'a',
+      name: 'a',
+      avatar: ProfileAvatar.neko,
+    );
+    expect(await row('a'), ['a', 'neko', 'USD', 1, 1]);
+
+    await repository.update(
+      profileId: 'a',
+      name: '  Travel  ',
+      avatar: ProfileAvatar.boba,
+    );
+    expect(await row('a'), ['Travel', 'boba', 'USD', 2, 0]);
+    expect(await row('b'), ['b', 'neko', 'USD', 1, 1]);
+  });
+
+  test('Update rejects a blank name and a missing profile', () async {
+    await expectLater(
+      () => repository.update(
+        profileId: 'a',
+        name: '  ',
+        avatar: ProfileAvatar.neko,
+      ),
+      throwsArgumentError,
+    );
+    await expectLater(
+      repository.update(
+        profileId: 'missing',
+        name: 'Name',
+        avatar: ProfileAvatar.neko,
+      ),
+      throwsStateError,
+    );
+  });
 }

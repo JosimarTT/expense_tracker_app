@@ -291,7 +291,7 @@ class _CategoryManagerPageState extends ConsumerState<CategoryManagerPage> {
                     onPressed: snapshot.data == true
                         ? () => _delete(category)
                         : null,
-                    icon: const Icon(Icons.delete_forever_outlined),
+                    icon: const Icon(Icons.delete_outline_rounded),
                   ),
           ),
       ],

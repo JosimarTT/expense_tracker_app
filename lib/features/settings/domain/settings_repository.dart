@@ -11,4 +11,8 @@ abstract interface class SettingsRepository {
   Future<void> setThemeChoice(ThemeChoice choice);
   Stream<PaletteChoice> watchPaletteChoice();
   Future<void> setPaletteChoice(PaletteChoice choice);
+
+  /// The last selected profile; null if none is saved or it was deleted.
+  Stream<String?> watchActiveProfileId();
+  Future<void> setActiveProfileId(String profileId);
 }

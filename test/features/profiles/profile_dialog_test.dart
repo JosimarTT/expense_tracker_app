@@ -15,12 +15,23 @@ class _RecordingRepository implements ProfileRepository {
   _RecordingRepository({this.profiles = const []});
 
   final created = <LocalProfile>[];
+  final updated = <(String, String, ProfileAvatar)>[];
   final List<LocalProfile> profiles;
   var save = Completer<void>();
 
   @override
   Future<void> create(LocalProfile profile) {
     created.add(profile);
+    return save.future;
+  }
+
+  @override
+  Future<void> update({
+    required String profileId,
+    required String name,
+    required ProfileAvatar avatar,
+  }) {
+    updated.add((profileId, name, avatar));
     return save.future;
   }
 
@@ -40,6 +51,7 @@ Future<void> _openForm(
   AppPalette palette = AppPalette.honey,
   double scale = 1,
   ValueChanged<String?>? onResult,
+  LocalProfile? existing,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -59,7 +71,10 @@ Future<void> _openForm(
           body: Builder(
             builder: (context) => TextButton(
               onPressed: () async {
-                final result = await showProfileDialog(context);
+                final result = await showProfileDialog(
+                  context,
+                  existing: existing,
+                );
                 onResult?.call(result);
               },
               child: const Text('Open'),
@@ -428,4 +443,65 @@ void main() {
     expect(repository.created, isEmpty);
     expect(find.byType(ProfileDialog), findsOneWidget);
   });
+
+  testWidgets(
+    'editing prefills, checks other names and keeps input on failure',
+    (tester) async {
+      const personal = LocalProfile(
+        id: 'p',
+        name: 'Personal',
+        currencyCode: 'EUR',
+        currencyScale: 2,
+        avatar: ProfileAvatar.kuma,
+      );
+      final repository = _RecordingRepository(
+        profiles: const [
+          personal,
+          LocalProfile(
+            id: 'w',
+            name: 'Work',
+            currencyCode: 'USD',
+            currencyScale: 2,
+          ),
+        ],
+      );
+      String? savedId;
+      await _openForm(
+        tester,
+        repository,
+        existing: personal,
+        onResult: (id) => savedId = id,
+      );
+      expect(find.text('Edit profile'), findsOneWidget);
+      expect(find.text('Create'), findsNothing);
+      expect(find.text('PROFILE CURRENCY'), findsNothing);
+      expect(find.byKey(const Key('profile-currency')), findsNothing);
+      expect(find.byKey(const Key('currency-notice')), findsNothing);
+      expect(find.widgetWithText(TextFormField, 'Personal'), findsOneWidget);
+      expect(find.byIcon(Icons.check_circle), findsOneWidget);
+
+      await tester.enterText(find.byType(TextFormField), ' work ');
+      await tapVisible(tester, find.text('Save'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('A profile with this name already exists.'),
+        findsOneWidget,
+      );
+      expect(repository.updated, isEmpty);
+
+      await tester.enterText(find.byType(TextFormField), 'PERSONAL');
+      await tapVisible(tester, find.text('Save'));
+      repository.save.completeError(StateError('disk full'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Could not update profile:'), findsOneWidget);
+
+      repository.save = Completer<void>()..complete();
+      await tapVisible(tester, find.text('Save'));
+      await tester.pumpAndSettle();
+      expect(repository.updated.last, ('p', 'PERSONAL', ProfileAvatar.kuma));
+      expect(repository.created, isEmpty);
+      expect(savedId, 'p');
+      expect(find.byType(ProfileDialog), findsNothing);
+    },
+  );
 }
