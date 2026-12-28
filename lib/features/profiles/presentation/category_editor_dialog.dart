@@ -102,6 +102,7 @@ class _CategoryEditorDialogState extends ConsumerState<CategoryEditorDialog> {
           onChanged: (_) => setState(() {}),
           decoration: const InputDecoration(labelText: 'Category name'),
         ),
+        const SizedBox(height: 12),
         DropdownButtonFormField<TransactionType>(
           isExpanded: true,
           initialValue: _type,
@@ -122,7 +123,8 @@ class _CategoryEditorDialogState extends ConsumerState<CategoryEditorDialog> {
           ],
           onChanged: _saving ? null : (value) => setState(() => _type = value!),
         ),
-        if (_type == TransactionType.expense)
+        if (_type == TransactionType.expense) ...[
+          const SizedBox(height: 12),
           DropdownButtonFormField<String>(
             isExpanded: true,
             key: const Key('category-budget-bucket'),
@@ -138,8 +140,10 @@ class _CategoryEditorDialogState extends ConsumerState<CategoryEditorDialog> {
                 ? null
                 : (value) => setState(() => _budgetBucket = value!),
           ),
+        ],
         const SizedBox(height: 16),
         Text('Icon', style: Theme.of(context).textTheme.labelLarge),
+        const SizedBox(height: 8),
         Wrap(
           spacing: 4,
           children: [
@@ -161,10 +165,12 @@ class _CategoryEditorDialogState extends ConsumerState<CategoryEditorDialog> {
               ),
           ],
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 16),
         Text('Color', style: Theme.of(context).textTheme.labelLarge),
+        const SizedBox(height: 8),
         Wrap(
           spacing: 8,
+          runSpacing: 8,
           children: [
             for (final color in CategoryPresentationOptions.colors)
               Semantics(
@@ -185,7 +191,7 @@ class _CategoryEditorDialogState extends ConsumerState<CategoryEditorDialog> {
               ),
           ],
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 16),
         Row(
           children: [
             CategoryAvatar(iconKey: _icon, colorArgb: _color),

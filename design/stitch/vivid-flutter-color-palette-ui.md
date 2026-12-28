@@ -272,7 +272,7 @@ implicitly restyled by this convention.
 | Component | Corner radius | Size/border |
 |---|---|---|
 | Card/dialog | 24 | Flat, standard border 1 |
-| Bottom sheet | 32 at top | Show drag handle |
+| Bottom sheet | 32 at top | Drag handle when draggable; form sheets have none |
 | Input/currency selector | 20 | Input resting border 1.2 light / 1 dark; focus 2 |
 | General filled/elevated action | Stadium | Minimum height 54 |
 | Profile Create button | 16 | Minimum height 56; full available form width |
@@ -353,7 +353,9 @@ instruction that all current buttons already implement one.
   width, a dialog otherwise. Tapping outside or dragging never closes it.
   Forms other than profile creation use `AdaptiveForm`: a scrolling title and
   fields, with the actions pinned below. On short screens or with large text the
-  actions scroll with the fields. Confirmations and lists stay dialogs.
+  actions scroll with the fields. Form sheets cannot be dragged, so they show no
+  drag handle and keep a fixed 24px padding above the title. Stacked fields have
+  12px between them. Confirmations and lists stay dialogs.
 - Validate required values inline, preserve input on failure, and reveal the field
   with the error when it is outside the viewport.
 - While saving, disable repeat submission and controls; show saving text.

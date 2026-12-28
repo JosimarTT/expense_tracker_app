@@ -8,6 +8,7 @@ import 'package:expense_tracker_app/core/ids/id_generator.dart';
 import 'package:expense_tracker_app/core/widgets/adaptive_form.dart';
 import 'package:expense_tracker_app/features/budgets/presentation/budget_dialog.dart';
 import 'package:expense_tracker_app/features/profiles/data/local_profile_repository.dart';
+import 'package:expense_tracker_app/features/profiles/domain/category_options.dart';
 import 'package:expense_tracker_app/features/profiles/domain/profile.dart';
 import 'package:expense_tracker_app/features/profiles/presentation/category_editor_dialog.dart';
 import 'package:expense_tracker_app/features/profiles/presentation/category_manager_dialog.dart';
@@ -266,6 +267,62 @@ void main() {
         await close(tester);
       });
     }
+  }
+
+  testWidgets('Category sheet spaces its title and color rows', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await pump(
+      tester,
+      MaterialApp(
+        theme: AppTheme.light,
+        home: const Scaffold(body: CategoryManagerDialog(profileId: 'a')),
+      ),
+    );
+    await tester.tap(find.text('Add category'));
+    await settle(tester);
+
+    expect(
+      tester.getTopLeft(find.text('New category')).dy -
+          tester.getTopLeft(find.byType(BottomSheet)).dy,
+      24,
+    );
+    final swatches = [
+      for (final color in CategoryPresentationOptions.colors)
+        tester.getRect(find.byKey(ValueKey('category-color-$color'))),
+    ];
+    final secondRow = swatches.firstWhere((r) => r.top > swatches.first.top);
+    expect(secondRow.top - swatches.first.bottom, 8);
+    await close(tester);
+  });
+
+  for (final (name, form) in <(String, Widget)>[
+    (
+      'Transaction',
+      const TransactionDialog(profile: profile, categories: categories),
+    ),
+    ('Budget', BudgetDialog(profileId: 'a', month: today)),
+    (
+      'Schedule',
+      const ScheduleEditorDialog(profile: profile, categories: categories),
+    ),
+  ]) {
+    testWidgets('$name form separates its fields', (tester) async {
+      await pump(
+        tester,
+        MaterialApp(
+          theme: AppTheme.light,
+          home: Scaffold(body: form),
+        ),
+      );
+      final fields = find.byType(InputDecorator);
+      expect(
+        tester.getRect(fields.at(1)).top - tester.getRect(fields.at(0)).bottom,
+        12,
+      );
+      await close(tester);
+    });
   }
 
   testWidgets('An invalid amount shows a readable message', (tester) async {

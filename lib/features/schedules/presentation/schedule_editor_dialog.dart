@@ -147,6 +147,7 @@ class _ScheduleEditorDialogState extends ConsumerState<ScheduleEditorDialog> {
     title: widget.existing == null ? 'New schedule' : 'Edit schedule',
     content: Column(
       mainAxisSize: MainAxisSize.min,
+      spacing: 12,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         TextField(

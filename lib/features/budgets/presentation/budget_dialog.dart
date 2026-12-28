@@ -98,16 +98,14 @@ class _BudgetDialogState extends ConsumerState<BudgetDialog> {
     title: 'Monthly budget',
     content: Column(
       mainAxisSize: MainAxisSize.min,
+      spacing: 12,
       children: [
         const Text(
           'Percentages must total 100%. All savings transactions count toward the Savings target, separately from expenses.',
         ),
         if (widget.existing == null && widget.template != null)
-          Padding(
-            padding: const EdgeInsets.only(top: 12),
-            child: Text(
-              'Copied from ${DateFormat.yMMMM().format(widget.template!.month)}. Review and save.',
-            ),
+          Text(
+            'Copied from ${DateFormat.yMMMM().format(widget.template!.month)}. Review and save.',
           ),
         for (var index = 0; index < 3; index++)
           TextField(

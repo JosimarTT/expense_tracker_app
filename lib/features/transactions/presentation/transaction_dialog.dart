@@ -131,6 +131,7 @@ class _TransactionDialogState extends ConsumerState<TransactionDialog> {
     title: widget.existing == null ? 'Add transaction' : 'Edit transaction',
     content: Column(
       mainAxisSize: MainAxisSize.min,
+      spacing: 12,
       children: [
         TextField(
           controller: _amount,
