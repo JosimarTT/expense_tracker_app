@@ -517,6 +517,12 @@ user data.
 - Transaction amounts show + for income, - for expenses, and no sign for savings,
   which are set aside rather than earned or spent.
 - Dates use English month names: month first in the US region, day first elsewhere.
+- Add transaction starts on today. When another month is viewed (Home's month, or
+  the month scope on Transactions and Stats), it starts on the same day and time
+  in that month, limited to its last day. It preselects, per type, the category
+  of the entry added last by hand. Edit transaction has a "Duplicate" text button
+  between Cancel and Save. It turns the open form into an unsaved Add form dated
+  today, replacing an archived category with the first active one.
 - Transactions: searchable category/notes/amount, All/Income/Expense/Savings filters,
   newest/oldest sorting, and Today/Yesterday/calendar-date groups. Category is
   the primary label; notes are secondary. Normal transaction rows place the

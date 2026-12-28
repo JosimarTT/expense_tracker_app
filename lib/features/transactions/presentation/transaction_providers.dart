@@ -19,3 +19,10 @@ final monthWindowTransactionsProvider = StreamProvider.autoDispose
           )
           .map((page) => page.items),
     );
+
+final recentCategoryIdsProvider = StreamProvider.autoDispose
+    .family<Map<TransactionType, String>, String>(
+      (ref, profileId) => ref
+          .watch(transactionRepositoryProvider)
+          .watchRecentCategoryIds(profileId),
+    );

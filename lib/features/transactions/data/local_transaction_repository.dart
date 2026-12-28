@@ -179,6 +179,41 @@ class LocalTransactionRepository implements TransactionRepository {
 
   static const _maxPeriods = 1000;
 
+  @override
+  Stream<Map<TransactionType, String>> watchRecentCategoryIds(
+    String profileId,
+  ) {
+    requireId(profileId);
+    // SQLite takes category_id from the row that holds MAX(created_at).
+    return _database
+        .customSelect(
+          'SELECT t.type AS type, t.category_id AS category_id, '
+          'MAX(t.created_at) FROM transactions t '
+          'JOIN categories c ON c.profile_id = t.profile_id '
+          'AND c.category_id = t.category_id '
+          'WHERE t.profile_id = ?1 AND t.deleted_at IS NULL '
+          'AND t.savings_month IS NULL AND c.deleted_at IS NULL '
+          'AND t.transaction_id NOT IN ('
+          'SELECT o.transaction_id FROM schedule_occurrences o '
+          'WHERE o.profile_id = ?1 AND o.transaction_id IS NOT NULL) '
+          'GROUP BY t.type',
+          variables: [Variable.withString(profileId)],
+          readsFrom: {
+            _database.transactions,
+            _database.categories,
+            _database.scheduleOccurrences,
+          },
+        )
+        .watch()
+        .map(
+          (rows) => {
+            for (final row in rows)
+              TransactionType.values.byName(row.read<String>('type')): row
+                  .read<String>('category_id'),
+          },
+        );
+  }
+
   Set<TableInfo<Table, Object?>> get _tables => {
     _database.transactions,
     _database.categories,

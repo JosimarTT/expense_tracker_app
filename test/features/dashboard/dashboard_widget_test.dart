@@ -21,6 +21,8 @@ import 'package:expense_tracker_app/features/profiles/presentation/category_mana
 import 'package:expense_tracker_app/features/profiles/presentation/profile_selector.dart';
 import 'package:expense_tracker_app/features/transactions/data/local_transaction_repository.dart';
 import 'package:expense_tracker_app/features/transactions/domain/financial_transaction.dart';
+import 'package:expense_tracker_app/features/transactions/domain/new_transaction_date.dart';
+import 'package:expense_tracker_app/features/transactions/presentation/transaction_dialog.dart';
 import 'package:expense_tracker_app/features/transactions/presentation/transaction_scope_provider.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
@@ -1132,6 +1134,45 @@ void main() {
       find.text(r'$50.00 saved · This budget has no savings target'),
       200,
     );
+    await close(tester);
+  });
+
+  testWidgets('Add starts on the viewed month and the recent category', (
+    tester,
+  ) async {
+    await tester.runAsync(() => save('Seed', TransactionType.expense, 100));
+    await open(tester);
+    Future<void> expectAdd(DateTime? viewedMonth) async {
+      await tester.tap(find.byKey(const Key('add-transaction')));
+      await tester.pumpAndSettle();
+      final form = tester.widget<TransactionDialog>(
+        find.byType(TransactionDialog),
+      );
+      final expected = newTransactionDate(viewedMonth, DateTime.now());
+      expect(DateUtils.isSameDay(form.initialDate, expected), isTrue);
+      expect(form.recentCategoryIds, {TransactionType.expense: 'groceries'});
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+    }
+
+    final previous = DateTime(today.year, today.month - 1);
+    await tester.tap(find.byTooltip('Previous month'));
+    await tester.pumpAndSettle();
+    await expectAdd(previous);
+
+    // Transactions has its own month, apart from Home's.
+    await tester.tap(find.byKey(const Key('dashboard-tab-1')));
+    await settle(tester);
+    final scope = ProviderScope.containerOf(
+      tester.element(find.byType(Scaffold).first),
+    ).read(transactionScopeProvider('a').notifier);
+    final older = DateTime(today.year, today.month - 3);
+    scope.setDates(DateScope.month(older));
+    await settle(tester);
+    await expectAdd(older);
+    scope.setDates(const DateScope.allTime());
+    await settle(tester);
+    await expectAdd(null);
     await close(tester);
   });
 

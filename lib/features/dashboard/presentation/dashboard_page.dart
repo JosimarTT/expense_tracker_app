@@ -22,6 +22,7 @@ import '../../transactions/domain/financial_transaction.dart';
 import '../../transactions/domain/transaction_filter.dart';
 import '../../transactions/presentation/transaction_providers.dart';
 import '../../transactions/presentation/transaction_scope_provider.dart';
+import '../../transactions/domain/new_transaction_date.dart';
 import '../../transactions/presentation/transaction_dialog.dart';
 import '../domain/spending_analytics.dart';
 import 'dashboard_bottom_bar.dart';
@@ -240,6 +241,9 @@ class _ProfileDashboardState extends ConsumerState<_ProfileDashboard> {
     final window = (profileId: id, month: budgetMonth);
     final transactions = ref.watch(monthWindowTransactionsProvider(window));
     final budgets = ref.watch(budgetsProvider(id));
+    // Only preselects a category, so it neither blocks nor fails the page.
+    final recentCategoryIds =
+        ref.watch(recentCategoryIdsProvider(id)).value ?? const {};
     if (categories.hasError || transactions.hasError || budgets.hasError) {
       return _LoadError(
         message: 'Could not load this profile. Try again.',
@@ -315,13 +319,23 @@ class _ProfileDashboardState extends ConsumerState<_ProfileDashboard> {
     final canAdd = categories.requireValue.any(
       (category) => !category.isArchived && !category.isSystem,
     );
-    void addTransaction() => showAdaptiveForm<void>(
-      context: context,
-      builder: (_) => TransactionDialog(
-        profile: widget.profile,
-        categories: categories.requireValue,
-      ),
-    );
+    void addTransaction() {
+      final date = newTransactionDate(switch (_tab) {
+        DashboardTab.home => _homeMonth,
+        DashboardTab.transactions || DashboardTab.stats => scope.dates.month,
+        DashboardTab.profile => null,
+      }, DateTime.now());
+      showAdaptiveForm<void>(
+        context: context,
+        builder: (_) => TransactionDialog(
+          profile: widget.profile,
+          categories: categories.requireValue,
+          initialDate: date,
+          recentCategoryIds: recentCategoryIds,
+        ),
+      );
+    }
+
     void editBudget() => showAdaptiveForm<void>(
       context: context,
       builder: (_) => BudgetDialog(

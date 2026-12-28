@@ -21,6 +21,8 @@ class TransactionDialog extends ConsumerStatefulWidget {
     required this.profile,
     required this.categories,
     this.existing,
+    this.initialDate,
+    this.recentCategoryIds = const {},
     super.key,
   });
 
@@ -28,11 +30,19 @@ class TransactionDialog extends ConsumerStatefulWidget {
   final List<TransactionCategory> categories;
   final FinancialTransaction? existing;
 
+  /// The date of a new entry; today when null.
+  final DateTime? initialDate;
+
+  /// Preselected category per type for a new entry.
+  final Map<TransactionType, String> recentCategoryIds;
+
   @override
   ConsumerState<TransactionDialog> createState() => _TransactionDialogState();
 }
 
 class _TransactionDialogState extends ConsumerState<TransactionDialog> {
+  /// The entry being edited; null when adding, also after Duplicate.
+  late FinancialTransaction? _existing = widget.existing;
   late final _notes = TextEditingController(text: widget.existing?.notes);
   late final _decimalSeparator = inputDecimalSeparator(deviceLocale(context));
   late final _amount = TextEditingController(
@@ -61,13 +71,27 @@ class _TransactionDialogState extends ConsumerState<TransactionDialog> {
   List<TransactionCategory> get _selectableCategories => [
     for (final category in widget.categories)
       if ((!category.isArchived && !category.isSystem) ||
-          category.id == widget.existing?.categoryId)
+          category.id == _existing?.categoryId)
         category,
   ];
+  Iterable<TransactionCategory> _activeCategories(TransactionType type) =>
+      _selectableCategories.where(
+        (category) => category.type == type && !category.isArchived,
+      );
+  String _defaultCategoryId(TransactionType type) {
+    final active = _activeCategories(type);
+    final recent = _existing == null ? widget.recentCategoryIds[type] : null;
+    return (active.where((category) => category.id == recent).firstOrNull ??
+            active.first)
+        .id;
+  }
+
   late String _categoryId =
-      widget.existing?.categoryId ??
-      _selectableCategories.firstWhere((category) => category.type == _type).id;
-  late DateTime _date = widget.existing?.occurredAt.toLocal() ?? DateTime.now();
+      widget.existing?.categoryId ?? _defaultCategoryId(_type);
+  late DateTime _date =
+      widget.existing?.occurredAt.toLocal() ??
+      widget.initialDate ??
+      DateTime.now();
   bool _saving = false;
   String? _error;
 
@@ -85,7 +109,7 @@ class _TransactionDialogState extends ConsumerState<TransactionDialog> {
     });
     try {
       final value = FinancialTransaction(
-        id: widget.existing?.id ?? ref.read(idGeneratorProvider).generate(),
+        id: _existing?.id ?? ref.read(idGeneratorProvider).generate(),
         profileId: widget.profile.id,
         notes: _notes.text,
         amountMinor: parseScaledDecimal(
@@ -107,6 +131,16 @@ class _TransactionDialogState extends ConsumerState<TransactionDialog> {
       }
     }
   }
+
+  /// Turns the edit form into an unsaved copy dated today.
+  void _duplicate() => setState(() {
+    final archived = !_activeCategories(_type)
+        .any((category) => category.id == _categoryId);
+    _existing = null;
+    _date = DateTime.now();
+    _error = null;
+    if (archived) _categoryId = _activeCategories(_type).first.id;
+  });
 
   Future<void> _pickDate() async {
     final selected = await showDatePicker(
@@ -131,7 +165,7 @@ class _TransactionDialogState extends ConsumerState<TransactionDialog> {
   @override
   Widget build(BuildContext context) => AdaptiveForm(
     saving: _saving,
-    title: widget.existing == null ? 'Add transaction' : 'Edit transaction',
+    title: _existing == null ? 'Add transaction' : 'Edit transaction',
     content: Column(
       mainAxisSize: MainAxisSize.min,
       spacing: 12,
@@ -172,12 +206,7 @@ class _TransactionDialogState extends ConsumerState<TransactionDialog> {
               : (value) => setState(() {
                   if (value == _type) return;
                   _type = value!;
-                  _categoryId = _selectableCategories
-                      .firstWhere(
-                        (category) =>
-                            category.type == _type && !category.isArchived,
-                      )
-                      .id;
+                  _categoryId = _defaultCategoryId(_type);
                 }),
         ),
         AppDropdown<String>(
@@ -229,6 +258,13 @@ class _TransactionDialogState extends ConsumerState<TransactionDialog> {
         onPressed: _saving ? null : () => Navigator.pop(context),
         child: const Text('Cancel'),
       ),
+      if (_existing != null)
+        TextButton(
+          onPressed: _saving || _activeCategories(_type).isEmpty
+              ? null
+              : _duplicate,
+          child: const Text('Duplicate'),
+        ),
       FilledButton(
         onPressed: _saving ? null : _save,
         child: Text(_saving ? 'Saving...' : 'Save'),

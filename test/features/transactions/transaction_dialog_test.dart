@@ -1,0 +1,194 @@
+import 'package:drift/native.dart';
+import 'package:expense_tracker_app/app/providers.dart';
+import 'package:expense_tracker_app/app/theme/app_theme.dart';
+import 'package:expense_tracker_app/core/database/app_database.dart';
+import 'package:expense_tracker_app/core/widgets/adaptive_form.dart';
+import 'package:expense_tracker_app/core/widgets/app_dropdown.dart';
+import 'package:expense_tracker_app/core/widgets/date_field.dart';
+import 'package:expense_tracker_app/features/profiles/data/local_category_repository.dart';
+import 'package:expense_tracker_app/features/profiles/data/local_profile_repository.dart';
+import 'package:expense_tracker_app/features/profiles/domain/category.dart';
+import 'package:expense_tracker_app/features/profiles/domain/profile.dart';
+import 'package:expense_tracker_app/features/transactions/data/local_transaction_repository.dart';
+import 'package:expense_tracker_app/features/transactions/domain/financial_transaction.dart';
+import 'package:expense_tracker_app/features/transactions/presentation/transaction_dialog.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../support/transactions.dart';
+
+const profile = LocalProfile(
+  id: 'a',
+  name: 'Personal',
+  currencyCode: 'USD',
+  currencyScale: 2,
+);
+
+TransactionCategory category(
+  String id, {
+  TransactionType type = TransactionType.expense,
+  bool isArchived = false,
+}) => TransactionCategory(
+  id: id,
+  name: id,
+  type: type,
+  iconKey: 'category',
+  colorArgb: 0xFF93B7E0,
+  isArchived: isArchived,
+  defaultBudgetBucket: null,
+);
+
+void main() {
+  late AppDatabase db;
+  setUp(() async {
+    db = AppDatabase.forTesting(NativeDatabase.memory());
+    await LocalProfileRepository(db).create(profile);
+  });
+  tearDown(() => db.close());
+
+  Future<void> settle(WidgetTester tester) async {
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 50)),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> open(WidgetTester tester, TransactionDialog dialog) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [databaseProvider.overrideWithValue(db)],
+        child: MaterialApp(
+          theme: AppTheme.light,
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => TextButton(
+                onPressed: () => showAdaptiveForm<void>(
+                  context: context,
+                  builder: (_) => dialog,
+                ),
+                child: const Text('Open'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Open'));
+    await tester.pumpAndSettle();
+  }
+
+  String selectedCategory(WidgetTester tester) => tester
+      .widget<AppDropdown<String>>(find.byType(AppDropdown<String>))
+      .value!;
+  DateTime date(WidgetTester tester) =>
+      tester.widget<DateField>(find.byType(DateField)).value!;
+
+  testWidgets('A new entry starts on the recent category of each type', (
+    tester,
+  ) async {
+    await open(
+      tester,
+      TransactionDialog(
+        profile: profile,
+        categories: [
+          category('food'),
+          category('car'),
+          category('salary', type: TransactionType.income),
+          category('gift', type: TransactionType.income),
+        ],
+        initialDate: DateTime(2025, 3, 4, 5, 6),
+        recentCategoryIds: const {
+          TransactionType.expense: 'car',
+          TransactionType.income: 'gift',
+        },
+      ),
+    );
+    expect(selectedCategory(tester), 'car');
+    expect(date(tester), DateTime(2025, 3, 4, 5, 6));
+
+    await tester.tap(find.byType(AppDropdown<TransactionType>));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Income').last);
+    await tester.pumpAndSettle();
+    expect(selectedCategory(tester), 'gift');
+  });
+
+  testWidgets('An unusable recent category falls back to the first one', (
+    tester,
+  ) async {
+    await open(
+      tester,
+      TransactionDialog(
+        profile: profile,
+        categories: [category('food'), category('old', isArchived: true)],
+        recentCategoryIds: const {TransactionType.expense: 'old'},
+      ),
+    );
+    expect(selectedCategory(tester), 'food');
+    expect(find.text('Duplicate'), findsNothing);
+  });
+
+  for (final archived in [false, true]) {
+    testWidgets(
+      'Duplicate adds a copy dated today (archived category: $archived)',
+      (tester) async {
+        final original = FinancialTransaction(
+          id: 'original',
+          profileId: 'a',
+          notes: 'Lunch',
+          amountMinor: 1250,
+          type: TransactionType.expense,
+          categoryId: 'dining',
+          occurredAt: DateTime(2025, 1, 2, 9),
+        );
+        final repository = LocalTransactionRepository(db);
+        await tester.runAsync(() async {
+          await repository.save(original);
+          if (archived) {
+            await LocalCategoryRepository(
+              db,
+            ).setArchived(profileId: 'a', categoryId: 'dining', archived: true);
+          }
+        });
+        await open(
+          tester,
+          TransactionDialog(
+            profile: profile,
+            categories: [
+              category('groceries'),
+              category('dining', isArchived: archived),
+            ],
+            existing: original,
+          ),
+        );
+        await tester.enterText(find.byType(TextField).first, '20.00');
+        await tester.tap(find.text('Duplicate'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Add transaction'), findsOneWidget);
+        expect(find.text('Duplicate'), findsNothing);
+        expect(DateUtils.isSameDay(date(tester), DateTime.now()), isTrue);
+        final copyCategory = archived ? 'groceries' : 'dining';
+        expect(selectedCategory(tester), copyCategory);
+
+        await tester.tap(find.text('Save'));
+        await settle(tester);
+        final rows = (await tester.runAsync(
+          () => repository.watchAll('a').first,
+        ))!;
+        expect(rows, hasLength(2));
+        final kept = rows.singleWhere((row) => row.id == 'original');
+        expect(kept.amountMinor, 1250);
+        expect(kept.categoryId, 'dining');
+        expect(kept.occurredAt, original.occurredAt);
+        final copy = rows.singleWhere((row) => row.id != 'original');
+        expect(copy.amountMinor, 2000);
+        expect(copy.notes, 'Lunch');
+        expect(copy.categoryId, copyCategory);
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pumpAndSettle();
+      },
+    );
+  }
+}

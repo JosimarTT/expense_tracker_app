@@ -30,6 +30,10 @@ abstract interface class TransactionRepository {
     PeriodGranularity granularity,
   );
 
+  /// Per type, the category of the entry added last by hand. Archived
+  /// categories, automatic savings and schedule entries are ignored.
+  Stream<Map<TransactionType, String>> watchRecentCategoryIds(String profileId);
+
   Future<void> save(FinancialTransaction transaction);
 
   Future<void> delete({

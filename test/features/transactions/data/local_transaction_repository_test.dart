@@ -76,6 +76,104 @@ void main() {
     expect(row.localRevision, 1);
   });
 
+  test('Recent categories follow the last entry added by hand', () async {
+    Future<void> category(
+      String profileId,
+      String id, [
+      String type = 'expense',
+    ]) => database
+        .into(database.categories)
+        .insert(
+          CategoriesCompanion.insert(
+            profileId: profileId,
+            categoryId: id,
+            name: id,
+            type: type,
+            createdAt: 0,
+            updatedAt: 0,
+          ),
+        );
+    for (final id in ['car', 'rent', 'old', 'gone']) {
+      await category('a', id);
+    }
+    await category('a', 'salary', 'income');
+    await category('b', 'car');
+    var clock = DateTime.utc(2026, 10, 1);
+    Future<void> add(
+      String id,
+      String categoryId, {
+      String profileId = 'a',
+      TransactionType type = TransactionType.expense,
+      DateTime? occurredAt,
+    }) {
+      clock = clock.add(const Duration(minutes: 1));
+      return LocalTransactionRepository(database, now: () => clock).save(
+        transaction(
+          profileId: profileId,
+          id: id,
+          categoryId: categoryId,
+          type: type,
+          occurredAt: occurredAt,
+        ),
+      );
+    }
+
+    final recent = StreamIterator(repository.watchRecentCategoryIds('a'));
+    addTearDown(recent.cancel);
+    Future<Map<TransactionType, String>> next() async {
+      expect(await recent.moveNext(), isTrue);
+      return recent.current;
+    }
+
+    expect(await next(), isEmpty);
+    await add('1', 'food', occurredAt: DateTime.utc(2026, 12, 1));
+    expect(await next(), {TransactionType.expense: 'food'});
+
+    // Added later though dated earlier, and editing does not count as adding.
+    await add('2', 'car', occurredAt: DateTime.utc(2026, 1, 1));
+    await add('pay', 'salary', type: TransactionType.income);
+    await add('1', 'food', occurredAt: DateTime.utc(2026, 12, 1));
+    await add('other', 'car', profileId: 'b');
+    await add('deleted', 'gone');
+    await repository.delete(profileId: 'a', transactionId: 'deleted');
+    await add('archived', 'old');
+    await (database.update(database.categories)
+          ..where((row) => row.categoryId.equals('old')))
+        .write(const CategoriesCompanion(deletedAt: Value(1)));
+    await add('posted', 'rent');
+    await database.customStatement(
+      "INSERT INTO transaction_schedules (profile_id, schedule_id, name, "
+      "amount_minor, type, category_id, start_date, repeat_unit, "
+      "repeat_interval, automatic, created_at, updated_at) VALUES "
+      "('a', 's', 'Rent', 1, 'expense', 'rent', '2026-10-01', 'month', 1, 1, "
+      '0, 0)',
+    );
+    await database
+        .into(database.scheduleOccurrences)
+        .insert(
+          ScheduleOccurrencesCompanion.insert(
+            profileId: 'a',
+            scheduleId: 's',
+            occurrenceIndex: 0,
+            dueDate: '2026-10-01',
+            transactionId: const Value('posted'),
+            resolvedAt: 0,
+          ),
+        );
+    // Automatic savings carry a month.
+    await database.customStatement(
+      "INSERT INTO transactions (profile_id, transaction_id, amount_minor, "
+      "type, savings_month, category_id, occurred_at, created_at, updated_at) "
+      "VALUES ('a', 'auto', 1, 'expense', '2026-09', 'rent', 0, "
+      '${clock.millisecondsSinceEpoch + 1}, 0)',
+    );
+
+    expect(await repository.watchRecentCategoryIds('a').first, {
+      TransactionType.expense: 'car',
+      TransactionType.income: 'salary',
+    });
+  });
+
   test('Persists income through a matching income category', () async {
     await database
         .into(database.categories)
