@@ -409,6 +409,10 @@ user data.
   scoped to the selected profile and month. Show the saved amount only, in the
   summary row, and hide it with the summary when totals exceed the supported
   range.
+- Profile theme: a standard flat card with 16px padding below the automatic
+  savings card, holding a "Theme" title, 8px, and System / Light / Dark
+  stadium pills with no checkmark that wrap when space is short. System is the
+  default; the choice applies to all profiles.
 - Stats budget cards: Needs, Wants, Savings, in that order, share one recipe: the
   standard flat card with 16px padding and default surface and text colors; the
   bucket name and whole percentage, written "Needs · 55%", with a bold status on

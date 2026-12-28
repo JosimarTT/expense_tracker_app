@@ -4959,6 +4959,214 @@ class ScheduleOccurrencesCompanion extends UpdateCompanion<ScheduleOccurrence> {
   }
 }
 
+class AppSettings extends Table with TableInfo<AppSettings, AppSetting> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  AppSettings(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _settingsIdMeta = const VerificationMeta(
+    'settingsId',
+  );
+  late final GeneratedColumn<int> settingsId = GeneratedColumn<int>(
+    'settings_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    $customConstraints: 'NOT NULL PRIMARY KEY CHECK (settings_id = 1)',
+  );
+  static const VerificationMeta _themeModeMeta = const VerificationMeta(
+    'themeMode',
+  );
+  late final GeneratedColumn<String> themeMode = GeneratedColumn<String>(
+    'theme_mode',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints:
+        'NOT NULL CHECK (theme_mode IN (\'system\', \'light\', \'dark\'))',
+  );
+  @override
+  List<GeneratedColumn> get $columns => [settingsId, themeMode];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'app_settings';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<AppSetting> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('settings_id')) {
+      context.handle(
+        _settingsIdMeta,
+        settingsId.isAcceptableOrUnknown(data['settings_id']!, _settingsIdMeta),
+      );
+    }
+    if (data.containsKey('theme_mode')) {
+      context.handle(
+        _themeModeMeta,
+        themeMode.isAcceptableOrUnknown(data['theme_mode']!, _themeModeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_themeModeMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {settingsId};
+  @override
+  AppSetting map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return AppSetting(
+      settingsId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}settings_id'],
+      )!,
+      themeMode: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}theme_mode'],
+      )!,
+    );
+  }
+
+  @override
+  AppSettings createAlias(String alias) {
+    return AppSettings(attachedDatabase, alias);
+  }
+
+  @override
+  bool get dontWriteConstraints => true;
+}
+
+class AppSetting extends DataClass implements Insertable<AppSetting> {
+  final int settingsId;
+  final String themeMode;
+  const AppSetting({required this.settingsId, required this.themeMode});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['settings_id'] = Variable<int>(settingsId);
+    map['theme_mode'] = Variable<String>(themeMode);
+    return map;
+  }
+
+  AppSettingsCompanion toCompanion(bool nullToAbsent) {
+    return AppSettingsCompanion(
+      settingsId: Value(settingsId),
+      themeMode: Value(themeMode),
+    );
+  }
+
+  factory AppSetting.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return AppSetting(
+      settingsId: serializer.fromJson<int>(json['settings_id']),
+      themeMode: serializer.fromJson<String>(json['theme_mode']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'settings_id': serializer.toJson<int>(settingsId),
+      'theme_mode': serializer.toJson<String>(themeMode),
+    };
+  }
+
+  AppSetting copyWith({int? settingsId, String? themeMode}) => AppSetting(
+    settingsId: settingsId ?? this.settingsId,
+    themeMode: themeMode ?? this.themeMode,
+  );
+  AppSetting copyWithCompanion(AppSettingsCompanion data) {
+    return AppSetting(
+      settingsId: data.settingsId.present
+          ? data.settingsId.value
+          : this.settingsId,
+      themeMode: data.themeMode.present ? data.themeMode.value : this.themeMode,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AppSetting(')
+          ..write('settingsId: $settingsId, ')
+          ..write('themeMode: $themeMode')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(settingsId, themeMode);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is AppSetting &&
+          other.settingsId == this.settingsId &&
+          other.themeMode == this.themeMode);
+}
+
+class AppSettingsCompanion extends UpdateCompanion<AppSetting> {
+  final Value<int> settingsId;
+  final Value<String> themeMode;
+  const AppSettingsCompanion({
+    this.settingsId = const Value.absent(),
+    this.themeMode = const Value.absent(),
+  });
+  AppSettingsCompanion.insert({
+    this.settingsId = const Value.absent(),
+    required String themeMode,
+  }) : themeMode = Value(themeMode);
+  static Insertable<AppSetting> custom({
+    Expression<int>? settingsId,
+    Expression<String>? themeMode,
+  }) {
+    return RawValuesInsertable({
+      if (settingsId != null) 'settings_id': settingsId,
+      if (themeMode != null) 'theme_mode': themeMode,
+    });
+  }
+
+  AppSettingsCompanion copyWith({
+    Value<int>? settingsId,
+    Value<String>? themeMode,
+  }) {
+    return AppSettingsCompanion(
+      settingsId: settingsId ?? this.settingsId,
+      themeMode: themeMode ?? this.themeMode,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (settingsId.present) {
+      map['settings_id'] = Variable<int>(settingsId.value);
+    }
+    if (themeMode.present) {
+      map['theme_mode'] = Variable<String>(themeMode.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AppSettingsCompanion(')
+          ..write('settingsId: $settingsId, ')
+          ..write('themeMode: $themeMode')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -4977,6 +5185,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final ScheduleOccurrences scheduleOccurrences = ScheduleOccurrences(
     this,
   );
+  late final AppSettings appSettings = AppSettings(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -4990,6 +5199,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     budgetBuckets,
     transactionSchedules,
     scheduleOccurrences,
+    appSettings,
   ];
 }
 
@@ -8180,6 +8390,145 @@ typedef $ScheduleOccurrencesProcessedTableManager =
       ScheduleOccurrence,
       PrefetchHooks Function()
     >;
+typedef $AppSettingsCreateCompanionBuilder = AppSettingsCompanion Function({
+  Value<int> settingsId,
+  required String themeMode,
+});
+typedef $AppSettingsUpdateCompanionBuilder = AppSettingsCompanion Function({
+  Value<int> settingsId,
+  Value<String> themeMode,
+});
+
+class $AppSettingsFilterComposer extends Composer<_$AppDatabase, AppSettings> {
+  $AppSettingsFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get settingsId => $composableBuilder(
+    column: $table.settingsId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get themeMode => $composableBuilder(
+    column: $table.themeMode,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $AppSettingsOrderingComposer
+    extends Composer<_$AppDatabase, AppSettings> {
+  $AppSettingsOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get settingsId => $composableBuilder(
+    column: $table.settingsId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get themeMode => $composableBuilder(
+    column: $table.themeMode,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $AppSettingsAnnotationComposer
+    extends Composer<_$AppDatabase, AppSettings> {
+  $AppSettingsAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get settingsId => $composableBuilder(
+    column: $table.settingsId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get themeMode =>
+      $composableBuilder(column: $table.themeMode, builder: (column) => column);
+}
+
+class $AppSettingsTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          AppSettings,
+          AppSetting,
+          $AppSettingsFilterComposer,
+          $AppSettingsOrderingComposer,
+          $AppSettingsAnnotationComposer,
+          $AppSettingsCreateCompanionBuilder,
+          $AppSettingsUpdateCompanionBuilder,
+          (AppSetting, BaseReferences<_$AppDatabase, AppSettings, AppSetting>),
+          AppSetting,
+          PrefetchHooks Function()
+        > {
+  $AppSettingsTableManager(_$AppDatabase db, AppSettings table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $AppSettingsFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $AppSettingsOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $AppSettingsAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> settingsId = const Value.absent(),
+                Value<String> themeMode = const Value.absent(),
+              }) => AppSettingsCompanion(
+                settingsId: settingsId,
+                themeMode: themeMode,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> settingsId = const Value.absent(),
+                required String themeMode,
+              }) => AppSettingsCompanion.insert(
+                settingsId: settingsId,
+                themeMode: themeMode,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<AppSettings, AppSetting>(table),
+                  BaseReferences<_$AppDatabase, AppSettings, AppSetting>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $AppSettingsProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      AppSettings,
+      AppSetting,
+      $AppSettingsFilterComposer,
+      $AppSettingsOrderingComposer,
+      $AppSettingsAnnotationComposer,
+      $AppSettingsCreateCompanionBuilder,
+      $AppSettingsUpdateCompanionBuilder,
+      (AppSetting, BaseReferences<_$AppDatabase, AppSettings, AppSetting>),
+      AppSetting,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -8197,4 +8546,6 @@ class $AppDatabaseManager {
       $TransactionSchedulesTableManager(_db, _db.transactionSchedules);
   $ScheduleOccurrencesTableManager get scheduleOccurrences =>
       $ScheduleOccurrencesTableManager(_db, _db.scheduleOccurrences);
+  $AppSettingsTableManager get appSettings =>
+      $AppSettingsTableManager(_db, _db.appSettings);
 }

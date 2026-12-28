@@ -45,7 +45,8 @@ for development previews; neither is connected to the app.
 
 ## Interface theme
 
-The app follows the device's light or dark setting. Themes are in
+The app follows the device's light or dark setting by default. The Profile tab
+offers System, Light and Dark; the choice applies to all profiles. Themes are in
 `lib/app/theme/app_theme.dart` and palette tokens in
 `lib/app/theme/app_colors.dart`. Widgets use `Theme.of(context)` and the
 `AppSemanticColors` extension, not hardcoded colors. The design system is the

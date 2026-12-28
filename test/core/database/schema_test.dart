@@ -131,6 +131,7 @@ void main() {
           'budget_buckets',
           'transaction_schedules',
           'schedule_occurrences',
+          'app_settings',
         });
         await prior.close();
         prior = AppDatabase.forTesting(NativeDatabase(file));

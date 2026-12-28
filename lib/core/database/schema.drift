@@ -114,3 +114,9 @@ CREATE TABLE schedule_occurrences (
     PRIMARY KEY (profile_id, schedule_id, occurrence_index),
     FOREIGN KEY (profile_id, schedule_id) REFERENCES transaction_schedules(profile_id, schedule_id)
 );
+
+-- App-wide device settings in a single row; no row means all defaults.
+CREATE TABLE app_settings (
+    settings_id INTEGER NOT NULL PRIMARY KEY CHECK (settings_id = 1),
+    theme_mode TEXT NOT NULL CHECK (theme_mode IN ('system', 'light', 'dark'))
+);

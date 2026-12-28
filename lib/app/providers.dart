@@ -15,6 +15,8 @@ import '../features/profiles/domain/profile.dart';
 import '../features/budgets/data/local_budget_repository.dart';
 import '../features/budgets/domain/entities/budget_rule.dart';
 import '../features/budgets/domain/repositories/budget_repository.dart';
+import '../features/settings/data/local_settings_repository.dart';
+import '../features/settings/domain/settings_repository.dart';
 
 final databaseProvider = Provider<AppDatabase>((ref) {
   final database = AppDatabase();
@@ -58,6 +60,14 @@ final categoryRepositoryProvider = Provider<CategoryRepository>(
 
 final budgetRepositoryProvider = Provider<BudgetRepository>(
   (ref) => LocalBudgetRepository(ref.watch(databaseProvider)),
+);
+
+final settingsRepositoryProvider = Provider<SettingsRepository>(
+  (ref) => LocalSettingsRepository(ref.watch(databaseProvider)),
+);
+
+final themeChoiceProvider = StreamProvider<ThemeChoice>(
+  (ref) => ref.watch(settingsRepositoryProvider).watchThemeChoice(),
 );
 
 final profilesProvider = StreamProvider<List<LocalProfile>>(

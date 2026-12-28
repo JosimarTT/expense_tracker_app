@@ -45,6 +45,7 @@ lib/
     profiles/           # domain, data, presentation: profiles and categories
     savings/            # domain, data: automatic unused-money savings
     schedules/          # domain, data, presentation
+    settings/           # domain, data, presentation: the theme choice
     sync/               # domain, data: development preview only
     transactions/       # domain, data, presentation
 test/                   # Mirrors app, core, dev, and features
@@ -109,10 +110,11 @@ opens. Profile isolation is not authentication or encryption.
 | `budget_buckets` | `(profile_id, budget_id, bucket_id)` | Bucket labels and allocation percentages. |
 | `transaction_schedules` | `(profile_id, schedule_id)` | Transaction template, recurrence, posting mode, paused state, and the index of the next occurrence. |
 | `schedule_occurrences` | `(profile_id, schedule_id, occurrence_index)` | Log of posted and skipped occurrences. `transaction_id` is null for a skipped one. |
+| `app_settings` | `settings_id` (always 1) | Device settings shared by all profiles: the theme choice. No row means all defaults. |
 
 ### Change metadata
 
-Every table except `schedule_occurrences` includes:
+Every table except `schedule_occurrences` and `app_settings` includes:
 
 - `created_at`, `updated_at`, and nullable `deleted_at`. For categories,
   `deleted_at` means archived; elsewhere it is a tombstone.

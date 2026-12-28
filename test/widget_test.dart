@@ -278,6 +278,10 @@ void main() {
         await tester.runAsync(() => db.select(db.profiles).get()),
         hasLength(2),
       );
+      await tester.scrollUntilVisible(
+        find.byKey(const Key('delete-profile')),
+        200,
+      );
       await tester.tap(find.byKey(const Key('delete-profile')));
       await tester.pumpAndSettle();
       await tester.enterText(
