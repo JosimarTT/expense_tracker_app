@@ -254,7 +254,8 @@ class _CategoryManagerPageState extends ConsumerState<CategoryManagerPage> {
 
   Widget _tile(TransactionCategory category) => ListTile(
     key: ValueKey('managed-category-${category.id}'),
-    contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+    // The icon button's own padding completes the 16px inset.
+    contentPadding: const EdgeInsets.only(left: 16, right: 4),
     leading: CategoryAvatar(
       iconKey: category.iconKey,
       colorArgb: category.colorArgb,

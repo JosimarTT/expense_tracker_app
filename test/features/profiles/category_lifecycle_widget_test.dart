@@ -132,6 +132,16 @@ void main() {
       ]) {
         expect(find.byKey(ValueKey('category-group-$group')), findsOneWidget);
       }
+      // The row's outer icons sit at the same distance from its edges.
+      final tile = find.byKey(const ValueKey('managed-category-alpha'));
+      Finder inTile(Finder finder) =>
+          find.descendant(of: tile, matching: finder);
+      expect(
+        tester.getRect(tile).right -
+            tester.getRect(inTile(find.byIcon(Icons.archive_outlined))).right,
+        tester.getRect(inTile(find.byType(CategoryAvatar))).left -
+            tester.getRect(tile).left,
+      );
       for (final row in rows) {
         expect(row.leading, isA<CategoryAvatar>());
         expect(
