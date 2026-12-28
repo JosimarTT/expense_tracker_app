@@ -80,6 +80,12 @@ void main() {
         find.byIcon(Icons.check_circle),
         code == 'USD' ? findsOneWidget : findsNothing,
       );
+      if (code == 'USD') {
+        expect(
+          tester.getCenter(find.byIcon(Icons.check_circle)).dy,
+          closeTo(tester.getCenter(row).dy, 0.1),
+        );
+      }
       expect(find.text('Popular currencies'), findsNothing);
       expect(find.textContaining('decimal places'), findsNothing);
     }

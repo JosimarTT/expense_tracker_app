@@ -132,7 +132,6 @@ class _CurrencyPickerDialogState extends State<CurrencyPickerDialog> {
                           child: Padding(
                             padding: const EdgeInsets.all(12),
                             child: Row(
-                              crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 CurrencyBadge(code: currency.code),
                                 const SizedBox(width: 12),

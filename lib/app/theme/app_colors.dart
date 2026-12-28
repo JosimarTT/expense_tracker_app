@@ -7,9 +7,6 @@ abstract final class AppColors {
   static const coral = Color(0xFFB8433F);
   static const coralLight = Color(0xFFFEECE8);
   static const coralForeground = Color(0xFFA03A37);
-  static const currencyBadgeBackground = Color(0xFFFEECE8);
-  static const currencyBadgeBorder = Color(0xFFFBD0C8);
-  static const currencyBadgeForeground = Color(0xFFA03A37);
   static const mint = Color(0xFF2F7A4D);
   static const mintLight = Color(0xFFE0EFD5);
   static const mintForeground = Color(0xFF24653E);

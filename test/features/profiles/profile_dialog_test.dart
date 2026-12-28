@@ -87,12 +87,6 @@ Future<void> tapVisible(WidgetTester tester, Finder finder) async {
 }
 
 void main() {
-  test('profile currency colors match the screen reference', () {
-    expect(AppColors.currencyBadgeBackground, const Color(0xFFFEECE8));
-    expect(AppColors.currencyBadgeBorder, const Color(0xFFFBD0C8));
-    expect(AppColors.currencyBadgeForeground, const Color(0xFFA03A37));
-  });
-
   testWidgets('says once where data is saved', (tester) async {
     await _openForm(tester, _RecordingRepository());
 
@@ -180,13 +174,13 @@ void main() {
         );
         expect(
           (badgeContainer.decoration! as BoxDecoration).color,
-          isDark ? palette.darkSurfaceWarm : AppColors.currencyBadgeBackground,
+          Theme.of(tester.element(currencyBadge)).colorScheme.surface,
         );
         expect(
           ((badgeContainer.decoration! as BoxDecoration).border! as Border)
               .top
               .color,
-          isDark ? palette.darkBorder : AppColors.currencyBadgeBorder,
+          Theme.of(tester.element(currencyBadge)).colorScheme.outlineVariant,
         );
         expect(
           tester
@@ -195,7 +189,7 @@ void main() {
               )
               .style!
               .color,
-          isDark ? AppColors.coralLight : AppColors.currencyBadgeForeground,
+          Theme.of(tester.element(currencyBadge)).colorScheme.onSurface,
         );
         final piggyStyle = tester
             .widget<OutlinedButton>(find.byKey(const ValueKey('avatar-piggy')))
@@ -208,6 +202,17 @@ void main() {
           find.byKey(const ValueKey('quick-currency-USD')),
         );
         expect(selectedChip.selectedColor, palette.primary);
+        expect(
+          tester
+              .widget<Icon>(
+                find.descendant(
+                  of: find.byKey(const ValueKey('quick-currency-USD')),
+                  matching: find.byIcon(Icons.check),
+                ),
+              )
+              .color,
+          AppColors.textHeadline,
+        );
         expect(selectedChip.elevation, 0);
         expect(selectedChip.pressElevation, 0);
         expect(

@@ -129,14 +129,7 @@ backgrounds to the profile-creation avatar cards: those use one shared surface.
 
 ### 3.5 Component-specific colors
 
-| Token | Hex | Role |
-|---|---|---|
-| currencyBadgeBackground | #FEECE8 | Light currency-symbol badge fill |
-| currencyBadgeBorder | #FBD0C8 | Light currency-symbol badge outline |
-| currencyBadgeForeground | #A03A37 | Light currency-symbol text |
-
-The currency badge uses the soft coral family in every palette; the notice uses the
-palette tokens in 3.1. Do not reuse them for global errors.
+The currency badge is neutral (7.2); the notice uses the palette tokens in 3.1.
 White foregrounds are `#FFFFFF`; transparent surface tint is intentional.
 
 ### 3.6 Category colors
@@ -344,10 +337,12 @@ instruction that all current buttons already implement one.
 
 - Selector row: warm fill, input border, 20px radius; show symbol, ISO code,
   currency name, a formatted example, and the search affordance.
-- Light symbol badge uses the three currencyBadge tokens, all opaque.
-- Dark symbol badge uses darkSurfaceWarm, darkBorder, and coralLight text.
+- Symbol badge, in both modes: `surface` fill, `outlineVariant` border and
+  `onSurface` symbol. It carries no accent color, so it suits every palette.
 - The badge is decorative; the selector's textual code/name carries its meaning.
 - Currency picker dialog: max width 480 and 85% of available height; padding 20.
+- Picker rows center the badge, text and check vertically. The selected row
+  uses `primaryContainer` and a trailing check.
 - Search matches supported names/codes/countries. Show explicit no-results text,
   result counts, and a clear-search affordance. Cancellation preserves selection.
 
