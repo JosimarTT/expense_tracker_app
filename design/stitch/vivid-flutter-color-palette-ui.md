@@ -472,9 +472,13 @@ user data.
   Restore backup, each with a leading icon and a one-line explanation that says
   "Exporting…" or "Restoring…" while it runs; both rows are disabled meanwhile.
   Delete profile follows as an error-colored outlined button.
-- Restoring over existing profiles needs a `confirmDelete` confirmation with a
-  "Restore" button, naming the backup's date and its number of profiles and
-  transactions. Afterwards the app shows Home.
+- Restoring from the Profile tab opens a "Restore backup" form with the backup's
+  date and one checkbox row per profile in it, all ticked, the box leading. Each
+  row says whether it replaces a profile on this device, with both transaction
+  counts, or adds one, noting a shared name. "Restore" is disabled with nothing
+  ticked. Replacing needs a further `confirmDelete` confirmation with a "Replace"
+  button naming the profiles. Afterwards the app shows Home. The welcome screen
+  restores everything without asking.
 - Profile appearance: a "Dark mode" switch and a "Color palette" row. The switch
   always shows what is in use. The app follows the device until the switch is first
   changed, then keeps that choice; no row returns to following it. The palette row

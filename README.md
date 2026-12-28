@@ -40,8 +40,9 @@ The phone's own backups (Google or iCloud) may include the database.
 Savings are records only: the app has no accounts or balances and moves no money.
 
 Backup: the Profile tab exports all profiles and settings to one unencrypted JSON
-file and restores it, replacing all data. The welcome screen can restore too. A
-backup from a different data format version is rejected.
+file. Restoring there lets you choose profiles: each one replaces its copy on the
+device or is added, and other profiles stay. The welcome screen restores the whole
+backup. A backup from a different data format version is rejected.
 
 Not implemented: CSV export and import, cloud sync, authentication,
 subscriptions, shared editing, receipt scanning, bank integrations, account

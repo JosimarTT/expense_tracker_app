@@ -3,38 +3,51 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/providers.dart';
+import '../../../core/widgets/adaptive_form.dart';
 import '../../../core/widgets/confirm_delete.dart';
 import '../../../core/widgets/error_snack_bar.dart';
+import 'restore_dialog.dart';
 
-/// Picks a backup file and replaces all data with it, asking first if
-/// [confirm]. True when the data was replaced.
+/// Picks a backup file and restores it. With [everything] it replaces all data;
+/// otherwise the user chooses profiles. True when data changed.
 ///
 /// [context] and [ref] must outlive the replaced data.
 Future<bool> restoreBackup(
   BuildContext context,
   WidgetRef ref, {
-  required bool confirm,
+  required bool everything,
 }) async {
   final messenger = ScaffoldMessenger.of(context);
   try {
     final contents = await ref.read(backupFilesProvider).pick();
     if (contents == null || !context.mounted) return false;
     final repository = ref.read(backupRepositoryProvider);
-    final info = repository.inspect(contents);
-    if (confirm) {
-      final confirmed = await confirmDelete(
-        context,
-        title: 'Replace all data?',
-        message:
-            'This backup from ${DateFormat.yMMMd().format(info.createdAt)} has '
-            '${_count(info.profileCount, 'profile')} and '
-            '${_count(info.transactionCount, 'transaction')}. All current data '
-            'in the app will be replaced. This cannot be undone.',
-        confirmLabel: 'Restore',
+    final info = await repository.inspect(contents);
+    Set<String>? ids;
+    if (!everything) {
+      if (!context.mounted) return false;
+      ids = await showAdaptiveForm<Set<String>>(
+        context: context,
+        builder: (_) => RestoreDialog(info),
       );
-      if (!confirmed) return false;
+      if (ids == null || !context.mounted) return false;
+      final replaced = [
+        for (final profile in info.profiles)
+          if (ids.contains(profile.id)) ?profile.deviceName,
+      ];
+      if (replaced.isNotEmpty) {
+        final confirmed = await confirmDelete(
+          context,
+          title: 'Replace on this device?',
+          message:
+              '${replaced.map((name) => '"$name"').join(', ')} will be '
+              'replaced with the backup. This cannot be undone.',
+          confirmLabel: 'Replace',
+        );
+        if (!confirmed) return false;
+      }
     }
-    await repository.restore(contents);
+    await repository.restore(contents, profileIds: ids);
     messenger.showSnackBar(const SnackBar(content: Text('Backup restored.')));
     return true;
   } on Object catch (error) {
@@ -42,8 +55,6 @@ Future<bool> restoreBackup(
     return false;
   }
 }
-
-String _count(int count, String noun) => '$count $noun${count == 1 ? '' : 's'}';
 
 /// The Profile tab's export and restore rows.
 class BackupSettings extends ConsumerStatefulWidget {
@@ -118,7 +129,9 @@ class _BackupSettingsState extends ConsumerState<BackupSettings> {
             leading: const Icon(Icons.restore),
             title: const Text('Restore backup'),
             subtitle: Text(
-              _restoring ? 'Restoring…' : 'Replaces all data in the app.',
+              _restoring
+                  ? 'Restoring…'
+                  : 'Choose which profiles to bring back.',
             ),
             enabled: !busy && widget.onRestore != null,
             onTap: _restore,

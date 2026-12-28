@@ -62,15 +62,21 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
     }
   }
 
-  Future<void> _restoreBackup({required bool confirm}) async {
+  Future<void> _restoreBackup({required bool everything}) async {
     if (_restoring) return;
     setState(() => _restoring = true);
     try {
-      if (await restoreBackup(context, ref, confirm: confirm) && mounted) {
+      final restored = await restoreBackup(
+        context,
+        ref,
+        everything: everything,
+      );
+      if (restored && mounted) {
         // Filters may name categories that the restore removed.
         ref.invalidate(transactionScopeProvider);
         setState(() {
-          _selectedProfileId = null;
+          // The backup brings its own selected profile.
+          if (everything) _selectedProfileId = null;
           // A new processor also posts the restored schedules that are due.
           _restores++;
         });
@@ -111,7 +117,7 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
               onCreateProfile: _restoring ? null : _createProfile,
               onRestoreBackup: _creatingProfile || _restoring
                   ? null
-                  : () => _restoreBackup(confirm: false),
+                  : () => _restoreBackup(everything: true),
               restoring: _restoring,
             );
           }
@@ -134,7 +140,11 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
               onCreateProfile: _creatingProfile ? null : _createProfile,
               onRestoreBackup: _restoring
                   ? null
-                  : () => _restoreBackup(confirm: true),
+                  : () async {
+                      // Added profiles must not take the shown one's place.
+                      await _selectProfile(selected.id);
+                      if (mounted) await _restoreBackup(everything: false);
+                    },
             ),
           );
         },

@@ -46,9 +46,9 @@ Future<void> settle(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
-Future<void> createProfile(AppDatabase db, String name) =>
+Future<void> createProfile(AppDatabase db, String name, {String id = 'a'}) =>
     LocalProfileRepository(db).create(
-      LocalProfile(id: 'a', name: name, currencyCode: 'USD', currencyScale: 2),
+      LocalProfile(id: id, name: name, currencyCode: 'USD', currencyScale: 2),
     );
 
 /// A backup of a "Travel" profile, with the same ID as the app's profile and
@@ -138,56 +138,97 @@ void main() {
       files.savedName,
       matches(r'^expense-tracker-backup-\d{4}-\d{2}-\d{2}\.json$'),
     );
-    expect(
-      LocalBackupRepository(db).inspect(files.savedContents!).profileCount,
-      1,
+    final info = await tester.runAsync(
+      () => LocalBackupRepository(db).inspect(files.savedContents!),
     );
+    expect(info!.profiles.single.name, 'Personal');
     await close(tester);
   });
 
-  testWidgets('a confirmed restore replaces the data and starts over on Home', (
+  testWidgets(
+    'a confirmed restore replaces the profile and starts over on Home',
+    (tester) async {
+      final backup = await tester.runAsync(travelBackup);
+      await tester.runAsync(() => createProfile(db, 'Personal'));
+      await open(tester);
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(ProfileSelector)),
+      );
+      container.read(transactionScopeProvider('a').notifier).setQuery('old');
+
+      // Canceling the picker, the choice or the confirmation keeps everything.
+      final restore = find.widgetWithText(FilledButton, 'Restore');
+      await tapProfileRow(tester, 'restore-backup');
+      expect(restore, findsNothing);
+      files.picked = backup;
+      await tapProfileRow(tester, 'restore-backup');
+      expect(find.textContaining('Backup of Dec 28, 2026'), findsOneWidget);
+      expect(
+        find.textContaining('Replaces "Personal" on this device'),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('Cancel'));
+      await settle(tester);
+      await tapProfileRow(tester, 'restore-backup');
+      await tester.tap(restore);
+      await tester.pumpAndSettle();
+      expect(find.text('Replace on this device?'), findsOneWidget);
+      await tester.tap(find.text('Cancel'));
+      await settle(tester);
+      expect(await names(tester), ['Personal']);
+
+      await tapProfileRow(tester, 'restore-backup');
+      await tester.tap(restore);
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, 'Replace'));
+      await settle(tester);
+      await settle(tester);
+
+      expect(await names(tester), ['Travel']);
+      expect(find.text('Backup restored.'), findsOneWidget);
+      expect(find.text('Profile & settings'), findsNothing);
+      expect(
+        find.descendant(
+          of: find.byType(ProfileSelector),
+          matching: find.text('Travel (USD)'),
+        ),
+        findsOneWidget,
+      );
+      expect(container.read(transactionScopeProvider('a')).filter.query, '');
+      expect(
+        await tester.runAsync(() => db.select(db.transactions).get()),
+        hasLength(1),
+      );
+      await close(tester);
+    },
+  );
+
+  testWidgets('adding a profile keeps the current one and asks nothing more', (
     tester,
   ) async {
-    final backup = await tester.runAsync(travelBackup);
-    await tester.runAsync(() => createProfile(db, 'Personal'));
+    files.picked = await tester.runAsync(travelBackup);
+    await tester.runAsync(() => createProfile(db, 'Mine', id: 'mine'));
     await open(tester);
-    final container = ProviderScope.containerOf(
-      tester.element(find.byType(ProfileSelector)),
-    );
-    container.read(transactionScopeProvider('a').notifier).setQuery('old');
+    await tapProfileRow(tester, 'restore-backup');
+    expect(find.textContaining('Adds a new profile'), findsOneWidget);
 
-    // Canceling the picker or the confirmation keeps everything.
-    await tapProfileRow(tester, 'restore-backup');
-    expect(find.text('Replace all data?'), findsNothing);
-    files.picked = backup;
-    await tapProfileRow(tester, 'restore-backup');
-    expect(
-      find.textContaining('Dec 28, 2026 has 1 profile and 0 transactions'),
-      findsOneWidget,
-    );
-    await tester.tap(find.text('Cancel'));
-    await settle(tester);
-    expect(await names(tester), ['Personal']);
-
-    await tapProfileRow(tester, 'restore-backup');
-    await tester.tap(find.widgetWithText(FilledButton, 'Restore'));
+    final restore = find.widgetWithText(FilledButton, 'Restore');
+    await tester.tap(find.byKey(const Key('restore-a')));
+    await tester.pumpAndSettle();
+    expect(tester.widget<FilledButton>(restore).onPressed, isNull);
+    await tester.tap(find.byKey(const Key('restore-a')));
+    await tester.pumpAndSettle();
+    await tester.tap(restore);
     await settle(tester);
     await settle(tester);
 
-    expect(await names(tester), ['Travel']);
-    expect(find.text('Backup restored.'), findsOneWidget);
-    expect(find.text('Profile & settings'), findsNothing);
+    expect(await names(tester), unorderedEquals(['Mine', 'Travel']));
     expect(
       find.descendant(
         of: find.byType(ProfileSelector),
-        matching: find.text('Travel (USD)'),
+        matching: find.text('Mine (USD)'),
       ),
       findsOneWidget,
-    );
-    expect(container.read(transactionScopeProvider('a')).filter.query, '');
-    expect(
-      await tester.runAsync(() => db.select(db.transactions).get()),
-      hasLength(1),
     );
     await close(tester);
   });
@@ -202,7 +243,7 @@ void main() {
     await settle(tester);
 
     expect(find.byType(WelcomeView), findsNothing);
-    expect(find.text('Replace all data?'), findsNothing);
+    expect(find.byType(CheckboxListTile), findsNothing);
     expect(await names(tester), ['Travel']);
     await close(tester);
   });
@@ -222,7 +263,7 @@ void main() {
       ),
       findsOneWidget,
     );
-    expect(find.text('Replace all data?'), findsNothing);
+    expect(find.byType(CheckboxListTile), findsNothing);
     expect(await names(tester), ['Personal']);
     await close(tester);
   });

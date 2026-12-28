@@ -78,10 +78,10 @@ void main() {
 
   test('a restore replaces all data with exactly the backup', () async {
     final backup = await LocalBackupRepository(source).export(now);
-    final info = LocalBackupRepository(target).inspect(backup);
+    final info = await LocalBackupRepository(target).inspect(backup);
     expect(info.createdAt, now);
-    expect(info.profileCount, 1);
-    expect(info.transactionCount, 1);
+    expect(info.profiles.single.transactionCount, 1);
+    expect(info.profiles.single.deviceName, isNull);
 
     await LocalBackupRepository(target).restore(backup);
 
@@ -127,7 +127,7 @@ void main() {
           contains(message),
         ),
       );
-      expect(() => repository.inspect(contents), rejected);
+      await expectLater(repository.inspect(contents), rejected);
       await expectLater(repository.restore(contents), rejected);
     }
 
@@ -138,6 +138,77 @@ void main() {
           (file) => firstRow(file, 'transactions')['category_id'] = 'missing',
         ),
       ),
+      throwsStateError,
+    );
+    expect(await tables(target), before);
+  });
+
+  /// The rows of [profile] in every table but the settings.
+  Future<Map<String, Object>> rowsOf(AppDatabase db, String profile) async => {
+    for (final MapEntry(:key, :value) in (await tables(db)).entries)
+      if (key != 'app_settings')
+        key: [
+          for (final row in value as List)
+            if ((row as Map)['profile_id'] == profile) row,
+        ],
+  };
+
+  test('restoring chosen profiles keeps all other data and settings', () async {
+    await fill(source, 'b');
+    await fill(source, 'c');
+    await fill(target, 'a');
+    await target.customStatement(
+      "UPDATE profiles SET name = 'ünï b ' WHERE profile_id = 'other'",
+    );
+    await target.customStatement(
+      "UPDATE transactions SET notes = 'newer' WHERE profile_id = 'a'",
+    );
+    await target.customStatement(
+      "UPDATE app_settings SET theme_mode = 'light', active_profile_id = 'a'",
+    );
+    final repository = LocalBackupRepository(target);
+    final backup = await LocalBackupRepository(source).export(now);
+    final other = await rowsOf(target, 'other');
+    final settings = (await tables(target))['app_settings'];
+
+    final info = await repository.inspect(backup);
+    expect(
+      [
+        for (final profile in info.profiles)
+          (
+            profile.id,
+            profile.deviceName,
+            profile.deviceTransactionCount,
+            profile.sharesName,
+          ),
+      ],
+      unorderedEquals([
+        ('a', 'Ünï a', 1, false),
+        ('b', null, 0, true),
+        ('c', null, 0, false),
+      ]),
+    );
+
+    await repository.restore(backup, profileIds: {'a', 'b'});
+
+    expect(await rowsOf(target, 'a'), await rowsOf(source, 'a'));
+    expect(await rowsOf(target, 'b'), await rowsOf(source, 'b'));
+    expect(await rowsOf(target, 'other'), other);
+    expect(
+      (await target.select(target.profiles).get()).map((row) => row.profileId),
+      unorderedEquals(['a', 'b', 'other']),
+    );
+    // Replacing the selected profile keeps it selected.
+    expect((await tables(target))['app_settings'], settings);
+
+    // A failure while writing keeps the profile that was being replaced.
+    final before = await tables(target);
+    final broken = jsonDecode(backup) as Map<String, dynamic>;
+    for (final row in (broken['tables'] as Map)['transactions'] as List) {
+      (row as Map)['category_id'] = 'missing';
+    }
+    await expectLater(
+      repository.restore(jsonEncode(broken), profileIds: {'a'}),
       throwsStateError,
     );
     expect(await tables(target), before);

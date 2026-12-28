@@ -220,13 +220,17 @@ A backup is one unencrypted JSON file:
 `tables` holds every row of every table, tombstones and settings included, as
 Drift's generated JSON. Amounts stay integers.
 
-- Restore replaces all data in one database transaction. The whole file is parsed
-  first, and any failure leaves the existing data unchanged.
+- A restore runs in one database transaction. The whole file is parsed first, and
+  any failure leaves the existing data unchanged.
+- From the Profile tab the user picks profiles. A picked profile whose ID is on
+  the device is replaced, others are added, and everything else, settings
+  included, stays. Versions of a profile are never merged.
+- From the welcome screen the restore replaces all data and settings.
 - Only the current `format_version` is accepted. Increase it after any schema
   change; a test pins the columns. Before public release older backups are simply
   rejected. After release, a version bump needs code that converts older files.
-- After a restore the dashboard starts over: it drops the selected profile and
-  transaction filters, opens Home, and posts due schedules.
+- After a restore the dashboard starts over: it drops transaction filters, opens
+  Home, and posts due schedules.
 
 ## Reporting
 
