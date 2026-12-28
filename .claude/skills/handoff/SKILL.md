@@ -9,7 +9,7 @@ Update `.claude/CURRENT_TASK.md`. Read it once if it was not already read this s
 
 It is a short pointer for the next session, not a log. Limit: 40 lines, one or two lines per entry. Sections:
 
-- **State:** Uncommitted or unvalidated work and checks not run. Drop committed, validated work.
+- **State:** Uncommitted work and its failed or unrun checks. Committed work counts as checked: drop it, and record no device checks.
 - **Next Steps:** Approved immediate actions and blockers, or "None".
 - **Backlog:** Deferred items and items waiting for approval.
 - **Decisions:** Settled choices that still affect open items and are not in the code or docs.
