@@ -10,6 +10,8 @@ import '../../../core/widgets/card_header.dart';
 import '../../../core/widgets/text_width.dart';
 import '../../budgets/domain/budget_calculator.dart';
 import '../../budgets/domain/entities/budget_rule.dart';
+import '../../transactions/domain/entities/financial_transaction.dart';
+import '../../transactions/presentation/transaction_type_icon.dart';
 
 class DashboardSummaryCard extends StatelessWidget {
   const DashboardSummaryCard({
@@ -29,7 +31,7 @@ class DashboardSummaryCard extends StatelessWidget {
       label: 'Expenses',
       amount: '-${money(summary.expenseMinor)}',
       amountStyle: theme.textTheme.headlineMedium,
-      icon: Icons.call_made_rounded,
+      icon: TransactionType.expense.icon,
       background: semantic.expenseContainer,
       accent: semantic.onExpenseContainer,
       incomeShare: summary.incomeMinor > 0
@@ -40,7 +42,7 @@ class DashboardSummaryCard extends StatelessWidget {
       label: 'Income',
       amount: '+${money(summary.incomeMinor)}',
       amountStyle: theme.textTheme.titleLarge,
-      icon: Icons.call_received_rounded,
+      icon: TransactionType.income.icon,
       background: semantic.incomeContainer,
       accent: semantic.onIncomeContainer,
     );
@@ -48,7 +50,7 @@ class DashboardSummaryCard extends StatelessWidget {
       label: 'Savings',
       amount: money(summary.savingsMinor),
       amountStyle: theme.textTheme.titleLarge,
-      icon: Icons.savings_rounded,
+      icon: TransactionType.savings.icon,
       background: semantic.infoContainer,
       accent: semantic.onInfoContainer,
     );

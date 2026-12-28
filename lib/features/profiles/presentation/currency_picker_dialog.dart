@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/money/currency.dart';
+import '../../../core/widgets/selected_row_fill.dart';
 import 'currency_widgets.dart';
 
 class CurrencyPickerDialog extends StatefulWidget {
@@ -37,13 +38,7 @@ class _CurrencyPickerDialogState extends State<CurrencyPickerDialog> {
     final currencies = Currency.supported
         .where((item) => item.matches(query))
         .toList();
-    // Dark primaryContainer matches unselected rows, so dark mode tints them.
-    final selectedFill = colors.brightness == Brightness.dark
-        ? Color.alphaBlend(
-            colors.primary.withValues(alpha: 0.2),
-            colors.surfaceContainerLow,
-          )
-        : colors.primaryContainer;
+    final selectedFill = selectedRowFill(colors, colors.surfaceContainerLow);
     return Dialog(
       insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
       child: ConstrainedBox(

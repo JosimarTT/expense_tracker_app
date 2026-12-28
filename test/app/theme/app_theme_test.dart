@@ -60,6 +60,17 @@ void main() {
       );
     });
 
+    test('$name rounds action menus', () {
+      expect(
+        theme.popupMenuTheme.shape,
+        isA<RoundedRectangleBorder>().having(
+          (shape) => shape.borderRadius,
+          'borderRadius',
+          BorderRadius.circular(20),
+        ),
+      );
+    });
+
     test('$name follows the exact Stitch palette tokens', () {
       final isDark = brightness == Brightness.dark;
       final scheme = theme.colorScheme;

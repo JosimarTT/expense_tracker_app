@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/widgets/app_dropdown.dart';
 import '../domain/profile.dart';
 import 'profile_avatar.dart';
 
@@ -21,55 +22,26 @@ class ProfileSelector extends StatelessWidget {
       '${profile.name} (${profile.currencyCode})';
 
   @override
-  Widget build(BuildContext context) => DropdownButtonFormField<String>(
+  Widget build(BuildContext context) => AppDropdown<String>(
     key: ValueKey(selected.id),
-    initialValue: selected.id,
-    isExpanded: true,
-    itemHeight: null,
+    value: selected.id,
+    style: Theme.of(context).textTheme.titleMedium,
     decoration: InputDecoration(
       labelText: compact ? null : 'Active profile',
       fillColor: compact ? Theme.of(context).colorScheme.surface : null,
       contentPadding: compact
           ? const EdgeInsets.symmetric(horizontal: 12, vertical: 10)
           : null,
-      prefixIcon: Padding(
-        padding: const EdgeInsets.all(8),
-        child: Semantics(
-          label: '${selected.avatar.label} avatar',
-          child: ProfileAvatarIcon(avatar: selected.avatar),
-        ),
-      ),
     ),
-    selectedItemBuilder: (context) => [
+    options: [
       for (final profile in profiles)
-        Align(
-          alignment: AlignmentDirectional.centerStart,
-          child: Tooltip(
-            message: '${_label(profile)} - ${profile.avatar.label}',
-            child: Text(
-              _label(profile),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ),
-        ),
-    ],
-    items: [
-      for (final profile in profiles)
-        DropdownMenuItem(
+        DropdownOption(
           value: profile.id,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 8),
-            child: Row(
-              children: [
-                Semantics(
-                  label: '${profile.avatar.label} avatar',
-                  child: ProfileAvatarIcon(avatar: profile.avatar),
-                ),
-                const SizedBox(width: 12),
-                Expanded(child: Text(_label(profile))),
-              ],
-            ),
+          label: _label(profile),
+          tooltip: '${_label(profile)} - ${profile.avatar.label}',
+          leading: Semantics(
+            label: '${profile.avatar.label} avatar',
+            child: ProfileAvatarIcon(avatar: profile.avatar),
           ),
         ),
     ],

@@ -7,9 +7,12 @@ import '../../../core/money/amount_input_formatter.dart';
 import '../../../core/money/decimal_input.dart';
 import '../../../core/money/money_format.dart';
 import '../../../core/widgets/adaptive_form.dart';
+import '../../../core/widgets/app_dropdown.dart';
 import '../../../core/widgets/date_field.dart';
 import '../../profiles/domain/profile.dart';
+import '../../profiles/presentation/category_avatar.dart';
 import '../domain/entities/financial_transaction.dart';
+import 'transaction_type_icon.dart';
 
 class TransactionDialog extends ConsumerStatefulWidget {
   const TransactionDialog({
@@ -149,18 +152,20 @@ class _TransactionDialogState extends ConsumerState<TransactionDialog> {
             labelText: 'Amount (${widget.profile.currencyCode})',
           ),
         ),
-        DropdownButtonFormField<TransactionType>(
-          isExpanded: true,
-          style: Theme.of(context).textTheme.bodyLarge,
-          initialValue: _type,
+        AppDropdown<TransactionType>(
+          value: _type,
           decoration: const InputDecoration(labelText: 'Type'),
-          items: [
+          options: [
             for (final type in TransactionType.values)
               if (_selectableCategories.any(
                     (category) => category.type == type && !category.isArchived,
                   ) ||
                   type == _type)
-                DropdownMenuItem(value: type, child: Text(type.label)),
+                DropdownOption(
+                  value: type,
+                  label: type.label,
+                  leading: TransactionTypeIcon(type: type),
+                ),
           ],
           onChanged: _saving
               ? null
@@ -175,17 +180,23 @@ class _TransactionDialogState extends ConsumerState<TransactionDialog> {
                       .id;
                 }),
         ),
-        DropdownButtonFormField<String>(
-          isExpanded: true,
-          style: Theme.of(context).textTheme.bodyLarge,
+        AppDropdown<String>(
           key: ValueKey(_type),
-          initialValue: _category,
+          value: _category,
           decoration: const InputDecoration(labelText: 'Category'),
-          items: [
+          options: [
             for (final category in _selectableCategories.where(
               (category) => category.type == _type,
             ))
-              DropdownMenuItem(value: category.id, child: Text(category.name)),
+              DropdownOption(
+                value: category.id,
+                label: category.name,
+                leading: CategoryAvatar(
+                  iconKey: category.iconKey,
+                  colorArgb: category.colorArgb,
+                  radius: 16,
+                ),
+              ),
           ],
           onChanged: _saving
               ? null

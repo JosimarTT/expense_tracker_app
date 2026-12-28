@@ -287,6 +287,7 @@ implicitly restyled by this convention.
 | Component | Corner radius | Size/border |
 |---|---|---|
 | Card/dialog | 24 | Flat, standard border 1 |
+| Dropdown and action menu | 20 | Default menu surface and elevation |
 | Bottom sheet | 32 at top | Drag handle when draggable; form sheets have none |
 | Input/currency selector/date field | 20 | Input resting border 1.2 light / 1 dark; focus 2 |
 | Month and date-range control | 20 | Surface fill, input resting border, 48 high like the profile selector |
@@ -376,6 +377,19 @@ instruction that all current buttons already implement one.
   drag handle and keep a fixed 24px padding above the title. Stacked fields have
   12px between them. Entered values use `bodyLarge` in every field, dropdowns
   included. Confirmations stay dialogs.
+- Dropdown menu: use `AppDropdown` for a short list, and a searchable picker
+  (like the currency picker) for a long one. The menu opens in 100ms (instantly
+  with reduced motion), just below the field and at its width; near the bottom of
+  the screen it moves up to fit. It has 20px corners and no padding above the
+  first row or below the last, so their fill follows the corners. The selected row has a
+  trailing check and the picker's selected fill, across the full menu width:
+  `primaryContainer` in light mode, 20% `primary` over the menu surface in dark
+  mode. Long entries wrap; the closed field stays on one line and shows no check.
+  Action menus have the same corners and no selection mark.
+- Dropdown icons show in the menu and in the closed field. Transaction types use
+  the Home cards' icons in their `onIncomeContainer`, `onExpenseContainer` and
+  `onInfoContainer` colors (`TransactionTypeIcon`). Categories use their 32px
+  artwork tile, profiles their avatar. Other options have no icon.
 - Pick dates with `DateField`: an input with a label, the date and a calendar
   icon, tappable as a whole. An optional date has a clear button. Do not use a
   text button for a date.
@@ -646,7 +660,8 @@ user data.
 - Category artwork sits on a tile of the category color mixed 35% into white, in
   both themes, so the dark outlines stay visible.
 - Reuse existing navigation and modal helpers; do not stack duplicate create forms.
-- Keep existing Material route/interaction transitions. Profile validation reveal
+- Keep existing Material route/interaction transitions. Dropdown menus open in
+  100ms. Profile validation reveal
   scroll uses 200ms. No new decorative animation or custom motion curve is specified.
 - Respect reduced-animation preferences when adding motion in the future.
 

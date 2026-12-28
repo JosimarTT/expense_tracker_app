@@ -7,9 +7,12 @@ import '../../../core/money/amount_input_formatter.dart';
 import '../../../core/money/decimal_input.dart';
 import '../../../core/money/money_format.dart';
 import '../../../core/widgets/adaptive_form.dart';
+import '../../../core/widgets/app_dropdown.dart';
 import '../../../core/widgets/date_field.dart';
 import '../../profiles/domain/profile.dart';
+import '../../profiles/presentation/category_avatar.dart';
 import '../../transactions/domain/entities/financial_transaction.dart';
+import '../../transactions/presentation/transaction_type_icon.dart';
 import '../domain/transaction_schedule.dart';
 
 class ScheduleEditorDialog extends ConsumerStatefulWidget {
@@ -158,12 +161,10 @@ class _ScheduleEditorDialogState extends ConsumerState<ScheduleEditorDialog> {
             hintText: 'Salary, rent, subscription...',
           ),
         ),
-        DropdownButtonFormField<TransactionType>(
-          isExpanded: true,
-          style: Theme.of(context).textTheme.bodyLarge,
-          initialValue: _type,
+        AppDropdown<TransactionType>(
+          value: _type,
           decoration: const InputDecoration(labelText: 'Type'),
-          items: [
+          options: [
             for (final type in TransactionType.values)
               if (type == _type ||
                   widget.categories.any(
@@ -172,7 +173,11 @@ class _ScheduleEditorDialogState extends ConsumerState<ScheduleEditorDialog> {
                         !category.isSystem &&
                         category.type == type,
                   ))
-                DropdownMenuItem(value: type, child: Text(type.label)),
+                DropdownOption(
+                  value: type,
+                  label: type.label,
+                  leading: TransactionTypeIcon(type: type),
+                ),
           ],
           onChanged: _saving
               ? null
@@ -189,11 +194,9 @@ class _ScheduleEditorDialogState extends ConsumerState<ScheduleEditorDialog> {
                       ?.id;
                 }),
         ),
-        DropdownButtonFormField<String>(
-          isExpanded: true,
-          style: Theme.of(context).textTheme.bodyLarge,
+        AppDropdown<String>(
           key: ValueKey(_type),
-          initialValue:
+          value:
               widget.categories.any(
                 (category) =>
                     !category.isArchived &&
@@ -203,14 +206,19 @@ class _ScheduleEditorDialogState extends ConsumerState<ScheduleEditorDialog> {
               ? _categoryId
               : null,
           decoration: const InputDecoration(labelText: 'Category'),
-          items: [
+          options: [
             for (final category in widget.categories)
               if (!category.isArchived &&
                   !category.isSystem &&
                   category.type == _type)
-                DropdownMenuItem(
+                DropdownOption(
                   value: category.id,
-                  child: Text(category.name),
+                  label: category.name,
+                  leading: CategoryAvatar(
+                    iconKey: category.iconKey,
+                    colorArgb: category.colorArgb,
+                    radius: 16,
+                  ),
                 ),
           ],
           onChanged: _saving
@@ -247,22 +255,20 @@ class _ScheduleEditorDialogState extends ConsumerState<ScheduleEditorDialog> {
               ? null
               : (value) => setState(() => _automatic = value),
         ),
-        DropdownButtonFormField<RepeatUnit>(
-          isExpanded: true,
-          style: Theme.of(context).textTheme.bodyLarge,
-          initialValue: _unit,
+        AppDropdown<RepeatUnit>(
+          value: _unit,
           decoration: const InputDecoration(labelText: 'Repeat'),
-          items: [
+          options: [
             for (final unit in RepeatUnit.values)
-              DropdownMenuItem(
+              DropdownOption(
                 value: unit,
-                child: Text(switch (unit) {
+                label: switch (unit) {
                   RepeatUnit.once => 'One-time',
                   RepeatUnit.day => 'Daily',
                   RepeatUnit.week => 'Weekly',
                   RepeatUnit.month => 'Monthly',
                   RepeatUnit.year => 'Yearly',
-                }),
+                },
               ),
           ],
           onChanged: _saving || widget.existing != null

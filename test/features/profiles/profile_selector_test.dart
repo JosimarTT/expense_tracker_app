@@ -1,4 +1,5 @@
 import 'package:expense_tracker_app/app/theme/app_theme.dart';
+import 'package:expense_tracker_app/core/widgets/app_dropdown.dart';
 import 'package:expense_tracker_app/features/profiles/domain/profile.dart';
 import 'package:expense_tracker_app/features/profiles/presentation/profile_avatar.dart';
 import 'package:expense_tracker_app/features/profiles/presentation/profile_selector.dart';
@@ -60,7 +61,7 @@ void main() {
               ),
             ),
           );
-          await tester.tap(find.byType(DropdownButtonFormField<String>));
+          await tester.tap(find.byType(AppDropdown<String>));
           await tester.pumpAndSettle();
           await tester.ensureVisible(
             find.text('${profiles.last.name} (JPY)').last,

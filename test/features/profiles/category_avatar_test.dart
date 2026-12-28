@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:expense_tracker_app/app/theme/app_theme.dart';
 import 'package:expense_tracker_app/features/profiles/domain/category_options.dart';
 import 'package:expense_tracker_app/features/profiles/domain/profile.dart';
 import 'package:expense_tracker_app/features/profiles/presentation/category_avatar.dart';
@@ -15,9 +16,10 @@ void main() {
     tester,
   ) async {
     await tester.pumpWidget(
-      const ProviderScope(
+      ProviderScope(
         child: MaterialApp(
-          home: Scaffold(body: CategoryEditorDialog(profileId: 'a')),
+          theme: AppTheme.light,
+          home: const Scaffold(body: CategoryEditorDialog(profileId: 'a')),
         ),
       ),
     );

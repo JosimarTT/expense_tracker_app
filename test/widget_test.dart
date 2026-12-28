@@ -452,12 +452,7 @@ void main() {
     );
     final budgetField = find.byKey(const Key('category-budget-bucket'));
     await tester.ensureVisible(budgetField);
-    await tester.tap(
-      find.descendant(
-        of: budgetField,
-        matching: find.byType(DropdownButton<String>),
-      ),
-    );
+    await tester.tap(budgetField);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Wants').last);
     await tester.pumpAndSettle();

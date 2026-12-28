@@ -328,8 +328,9 @@ void main() {
   testWidgets('An invalid amount shows a readable message', (tester) async {
     await pump(
       tester,
-      const MaterialApp(
-        home: Scaffold(
+      MaterialApp(
+        theme: AppTheme.light,
+        home: const Scaffold(
           body: TransactionDialog(profile: profile, categories: categories),
         ),
       ),

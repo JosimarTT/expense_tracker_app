@@ -1,3 +1,4 @@
+import 'package:expense_tracker_app/app/theme/app_theme.dart';
 import 'package:expense_tracker_app/features/profiles/domain/profile.dart';
 import 'package:expense_tracker_app/features/schedules/domain/transaction_schedule.dart';
 import 'package:expense_tracker_app/features/schedules/presentation/schedule_editor_dialog.dart';
@@ -36,6 +37,7 @@ void main() {
           await tester.pumpWidget(
             ProviderScope(
               child: MaterialApp(
+                theme: AppTheme.light,
                 home: Scaffold(
                   body: scheduled
                       ? ScheduleEditorDialog(
@@ -92,6 +94,7 @@ void main() {
         await tester.pumpWidget(
           ProviderScope(
             child: MaterialApp(
+              theme: AppTheme.light,
               home: Scaffold(
                 body: scheduled
                     ? ScheduleEditorDialog(

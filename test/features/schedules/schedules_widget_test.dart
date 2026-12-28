@@ -63,7 +63,10 @@ void main() {
         overrides: [databaseProvider.overrideWithValue(db)],
         child: dashboard
             ? const ExpenseTrackerApp()
-            : const MaterialApp(home: SchedulesPage(profile: personal)),
+            : MaterialApp(
+                theme: AppTheme.light,
+                home: const SchedulesPage(profile: personal),
+              ),
       ),
     );
     await settle(tester);

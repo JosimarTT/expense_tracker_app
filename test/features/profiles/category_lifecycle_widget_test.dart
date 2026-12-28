@@ -14,6 +14,7 @@ import 'package:expense_tracker_app/features/schedules/data/local_schedule_repos
 import 'package:expense_tracker_app/features/schedules/domain/transaction_schedule.dart';
 import 'package:expense_tracker_app/features/transactions/data/repositories/local_transaction_repository.dart';
 import 'package:expense_tracker_app/features/transactions/domain/entities/financial_transaction.dart';
+import 'package:expense_tracker_app/core/widgets/app_dropdown.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -245,7 +246,7 @@ void main() {
           ),
         );
         expect(find.byType(TextField), findsNWidgets(3));
-        expect(find.byType(DropdownButtonFormField<String>), findsNothing);
+        expect(find.byType(AppDropdown<String>), findsNothing);
         expect(find.textContaining('Copied from'), findsNothing);
         final needs = find.widgetWithText(TextField, 'Needs (%)');
         String text() => tester.widget<TextField>(needs).controller!.text;

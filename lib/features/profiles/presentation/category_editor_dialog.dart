@@ -5,7 +5,9 @@ import '../../../app/providers.dart';
 import '../../../app/theme/app_colors.dart';
 import '../../../core/errors/error_message.dart';
 import '../../../core/widgets/adaptive_form.dart';
+import '../../../core/widgets/app_dropdown.dart';
 import '../../transactions/domain/entities/financial_transaction.dart';
+import '../../transactions/presentation/transaction_type_icon.dart';
 import '../domain/category_options.dart';
 import '../domain/profile.dart';
 import 'category_avatar.dart';
@@ -103,40 +105,30 @@ class _CategoryEditorDialogState extends ConsumerState<CategoryEditorDialog> {
           decoration: const InputDecoration(labelText: 'Category name'),
         ),
         const SizedBox(height: 12),
-        DropdownButtonFormField<TransactionType>(
-          isExpanded: true,
-          style: Theme.of(context).textTheme.bodyLarge,
-          initialValue: _type,
+        AppDropdown<TransactionType>(
+          value: _type,
           decoration: const InputDecoration(labelText: 'Transaction type'),
-          items: const [
-            DropdownMenuItem(
-              value: TransactionType.income,
-              child: Text('Income'),
-            ),
-            DropdownMenuItem(
-              value: TransactionType.expense,
-              child: Text('Expense'),
-            ),
-            DropdownMenuItem(
-              value: TransactionType.savings,
-              child: Text('Savings'),
-            ),
+          options: [
+            for (final type in TransactionType.values)
+              DropdownOption(
+                value: type,
+                label: type.label,
+                leading: TransactionTypeIcon(type: type),
+              ),
           ],
           onChanged: _saving ? null : (value) => setState(() => _type = value!),
         ),
         if (_type == TransactionType.expense) ...[
           const SizedBox(height: 12),
-          DropdownButtonFormField<String>(
-            isExpanded: true,
-            style: Theme.of(context).textTheme.bodyLarge,
+          AppDropdown<String>(
             key: const Key('category-budget-bucket'),
-            initialValue: _budgetBucket,
+            value: _budgetBucket,
             decoration: const InputDecoration(
               labelText: 'Budget classification',
             ),
-            items: const [
-              DropdownMenuItem(value: 'needs', child: Text('Needs')),
-              DropdownMenuItem(value: 'wants', child: Text('Wants')),
+            options: const [
+              DropdownOption(value: 'needs', label: 'Needs'),
+              DropdownOption(value: 'wants', label: 'Wants'),
             ],
             onChanged: _saving
                 ? null

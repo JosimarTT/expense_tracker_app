@@ -143,6 +143,9 @@ abstract final class AppTheme {
         shape: shape,
         surfaceTintColor: Colors.transparent,
       ),
+      popupMenuTheme: PopupMenuThemeData(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      ),
       bottomSheetTheme: BottomSheetThemeData(
         backgroundColor: isDark ? surface : AppColors.modalSurface,
         modalBackgroundColor: isDark ? surface : AppColors.modalSurface,
