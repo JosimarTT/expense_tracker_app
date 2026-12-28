@@ -10,7 +10,7 @@ import '../../../core/widgets/adaptive_form.dart';
 import '../../profiles/domain/category_options.dart';
 import '../../profiles/domain/profile.dart';
 import '../../profiles/presentation/category_avatar.dart';
-import '../../transactions/domain/entities/financial_transaction.dart';
+import '../../transactions/presentation/transaction_type_icon.dart';
 import '../domain/transaction_schedule.dart';
 import 'confirm_entry_dialog.dart';
 import 'schedules_page.dart';
@@ -49,18 +49,14 @@ class _DueEntriesCardState extends ConsumerState<DueEntriesCard>
   Widget _entry(TransactionSchedule schedule, TransactionCategory? category) {
     final theme = Theme.of(context);
     final semantic = theme.extension<AppSemanticColors>()!;
-    final (sign, color) = switch (schedule.type) {
-      TransactionType.income => ('+', semantic.income),
-      TransactionType.expense => ('-', semantic.expense),
-      TransactionType.savings => ('', semantic.info),
-    };
+    final color = schedule.type.amountColor(semantic);
     final money = formatMoney(
       schedule.amountMinor,
       widget.profile.currencyCode,
       widget.profile.currencyScale,
       locale: View.of(context).platformDispatcher.locale.toString(),
     );
-    final amountText = '$sign$money';
+    final amountText = '${schedule.type.amountSign}$money';
     final amount = Text(
       amountText,
       style: theme.textTheme.titleMedium?.copyWith(color: color),

@@ -473,9 +473,16 @@ user data.
   touch targets with a tooltip and semantic label. The selected name is not written
   out. When the circles do not fit, they move below the title. These choices apply
   to all profiles.
-- Schedules page: one card per schedule, 8px apart, with the name and an actions
-  menu (Skip entry, Edit, Pause or Resume, Cancel schedule in the error color) in
-  its header. "Confirm entry" is the only button, shown when an entry is due.
+- Schedules page: Due, Upcoming, Paused and Completed sections with the category
+  manager's headings; empty sections are hidden, and each is sorted by next date,
+  then name. One card per schedule, 8px apart: the category tile, then the name,
+  signed amount in its transaction color, recurrence ("Every week", with
+  "· Automatic" when it posts itself), "Due" or "Next" date and "Until" end date,
+  aligned in one column. The actions menu (Skip entry, Edit, Pause or Resume,
+  Cancel schedule in the error color) sits at the top right with 4px right
+  padding, level with the name. A due planned entry has an outlined "Confirm"
+  button, its only button, at the end of the date line; it moves below the date
+  when both do not fit.
 - Stats budget: one standard card with a `CardHeader` titled "Monthly budget". A
   saved budget has edit and delete icon buttons there, with tooltips, delete in
   the error color. Without a budget the card explains it and shows a full-width

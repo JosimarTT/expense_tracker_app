@@ -9,6 +9,19 @@ extension TransactionTypePresentation on TransactionType {
     TransactionType.expense => Icons.call_made_rounded,
     TransactionType.savings => Icons.savings_rounded,
   };
+
+  /// Savings are set aside rather than earned or spent, so they have none.
+  String get amountSign => switch (this) {
+    TransactionType.income => '+',
+    TransactionType.expense => '-',
+    TransactionType.savings => '',
+  };
+
+  Color amountColor(AppSemanticColors semantic) => switch (this) {
+    TransactionType.income => semantic.income,
+    TransactionType.expense => semantic.expense,
+    TransactionType.savings => semantic.info,
+  };
 }
 
 /// The type's icon in its semantic color.

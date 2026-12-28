@@ -3,13 +3,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../../app/providers.dart';
+import '../../../app/theme/app_colors.dart';
 import '../../../core/errors/error_message.dart';
 import '../../../core/money/money_format.dart';
 import '../../../core/widgets/adaptive_form.dart';
-import '../../../core/widgets/card_header.dart';
 import '../../../core/widgets/confirm_delete.dart';
 import '../../../core/widgets/message_card.dart';
+import '../../profiles/domain/category_options.dart';
 import '../../profiles/domain/profile.dart';
+import '../../profiles/presentation/category_avatar.dart';
+import '../../transactions/presentation/transaction_type_icon.dart';
 import '../domain/transaction_schedule.dart';
 import 'confirm_entry_dialog.dart';
 import 'schedule_editor_dialog.dart';
@@ -22,6 +25,22 @@ class SchedulesPage extends ConsumerStatefulWidget {
   ConsumerState<SchedulesPage> createState() => _SchedulesPageState();
 }
 
+enum _Status {
+  due('Due'),
+  upcoming('Upcoming'),
+  paused('Paused'),
+  completed('Completed');
+
+  const _Status(this.label);
+  final String label;
+
+  static _Status of(TransactionSchedule schedule, DateTime now) {
+    if (schedule.nextDate == null) return completed;
+    if (schedule.paused) return paused;
+    return schedule.isDue(now) ? due : upcoming;
+  }
+}
+
 class _SchedulesPageState extends ConsumerState<SchedulesPage>
     with WidgetsBindingObserver {
   bool _busy = false;
@@ -29,7 +48,8 @@ class _SchedulesPageState extends ConsumerState<SchedulesPage>
 
   String _recurrence(TransactionSchedule schedule) {
     if (schedule.repeatUnit == RepeatUnit.once) return 'One-time';
-    return 'Every ${schedule.interval} ${schedule.repeatUnit.name}${schedule.interval == 1 ? '' : 's'}';
+    if (schedule.interval == 1) return 'Every ${schedule.repeatUnit.name}';
+    return 'Every ${schedule.interval} ${schedule.repeatUnit.name}s';
   }
 
   @override
@@ -247,102 +267,167 @@ class _SchedulesPageState extends ConsumerState<SchedulesPage>
     List<TransactionSchedule> items,
     List<TransactionCategory>? categories,
   ) {
+    final now = DateTime.now();
     final sorted = [...items]
-      ..sort(
-        (a, b) => (a.nextDate ?? DateTime.utc(9999)).compareTo(
+      ..sort((a, b) {
+        final byDate = (a.nextDate ?? DateTime.utc(9999)).compareTo(
           b.nextDate ?? DateTime.utc(9999),
-        ),
-      );
+        );
+        return byDate != 0
+            ? byDate
+            : a.name.toLowerCase().compareTo(b.name.toLowerCase());
+      });
     return ListView(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       children: [
         const MessageCard(
-          'Planned entries do not affect totals until confirmed. Automatic entries are processed on app launch/resume. No background execution or notifications.',
+          'Planned entries count toward totals only after you confirm them. Automatic entries post when you open the app.',
         ),
-        const SizedBox(height: 16),
-        if (sorted.isEmpty)
-          const MessageCard('No schedules yet.', icon: Icons.event_repeat),
-        for (final (index, schedule) in sorted.indexed) ...[
-          if (index > 0) const SizedBox(height: 8),
-          _card(schedule, categories),
+        if (sorted.isEmpty) ...const [
+          SizedBox(height: 16),
+          MessageCard('No schedules yet.', icon: Icons.event_repeat),
         ],
+        for (final status in _Status.values)
+          ..._group(status, [
+            for (final schedule in sorted)
+              if (_Status.of(schedule, now) == status) schedule,
+          ], categories),
       ],
     );
   }
 
+  List<Widget> _group(
+    _Status status,
+    List<TransactionSchedule> schedules,
+    List<TransactionCategory>? categories,
+  ) => [
+    if (schedules.isNotEmpty) ...[
+      Padding(
+        padding: const EdgeInsets.only(top: 16, bottom: 8),
+        child: Text(
+          status.label,
+          key: ValueKey('schedule-group-${status.name}'),
+          style: Theme.of(context).textTheme.labelLarge,
+        ),
+      ),
+      for (final (index, schedule) in schedules.indexed) ...[
+        if (index > 0) const SizedBox(height: 8),
+        _card(schedule, status, categories),
+      ],
+    ],
+  ];
+
   Widget _card(
     TransactionSchedule schedule,
+    _Status status,
     List<TransactionCategory>? categories,
   ) {
-    final now = DateTime.now();
-    final due = schedule.isDue(now);
+    final theme = Theme.of(context);
     final money = formatMoney(
       schedule.amountMinor,
       widget.profile.currencyCode,
       widget.profile.currencyScale,
       locale: View.of(context).platformDispatcher.locale.toString(),
     );
-    final status = schedule.paused
-        ? 'Paused'
-        : due
-        ? 'Due / overdue'
-        : 'Upcoming';
-    final archived =
-        categories?.any(
-          (category) =>
-              category.id == schedule.categoryId && category.isArchived,
-        ) ??
-        false;
+    final category = categories
+        ?.where((category) => category.id == schedule.categoryId)
+        .firstOrNull;
+    final nextDate = schedule.nextDate;
+    final date = nextDate == null
+        ? null
+        : Text(
+            '${status == _Status.due ? 'Due' : 'Next'} ${DateFormat.yMMMd().format(nextDate)}',
+          );
     return Card(
       margin: EdgeInsets.zero,
-      child: Padding(
-        // CardHeader and its menu button bring the rest of the top spacing.
-        padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            CardHeader(
-              title: schedule.name,
-              action: _menu(schedule, categories, due: due, now: now),
-            ),
-            Text('${schedule.type.label} · $money'),
-            Text(
-              schedule.nextDate == null
-                  ? 'Completed'
-                  : '$status: ${DateFormat.yMMMd().format(schedule.nextDate!)}',
-            ),
-            Text(
-              schedule.automatic
-                  ? 'Automatic'
-                  : 'Planned - confirmation required',
-            ),
-            Text(_recurrence(schedule)),
-            if (schedule.endDate != null)
-              Text('Through ${DateFormat.yMMMd().format(schedule.endDate!)}'),
-            if (archived)
-              const Text(
-                'Category archived. Restore it or edit this schedule before posting.',
-              ),
-            if (!schedule.automatic && due) ...[
-              const SizedBox(height: 16),
-              FilledButton(
-                onPressed: _busy
-                    ? null
-                    : () => showAdaptiveForm<void>(
-                        context: context,
-                        builder: (_) => ConfirmEntryDialog(
-                          profile: widget.profile,
-                          schedule: schedule,
+      child: Stack(
+        children: [
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                CategoryAvatar(
+                  colorArgb:
+                      category?.colorArgb ??
+                      CategoryPresentationOptions.neutralColor,
+                  iconKey: category?.iconKey ?? 'category',
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      // Keeps the name clear of the menu button.
+                      Padding(
+                        padding: const EdgeInsets.only(right: 36),
+                        child: Text(
+                          schedule.name,
+                          style: theme.textTheme.titleMedium,
                         ),
                       ),
-                child: const Text('Confirm entry'),
-              ),
-            ],
-          ],
-        ),
+                      Text(
+                        '${schedule.type.amountSign}$money',
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          color: schedule.type.amountColor(
+                            theme.extension<AppSemanticColors>()!,
+                          ),
+                        ),
+                      ),
+                      Text(
+                        '${_recurrence(schedule)}${schedule.automatic ? ' · Automatic' : ''}',
+                      ),
+                      if (schedule.endDate != null)
+                        Text(
+                          'Until ${DateFormat.yMMMd().format(schedule.endDate!)}',
+                        ),
+                      if (category?.isArchived ?? false)
+                        Text(
+                          'Category archived. Restore it or edit this schedule before posting.',
+                          style: TextStyle(color: theme.colorScheme.error),
+                        ),
+                      if (status == _Status.due && !schedule.automatic)
+                        // The button moves below the date when both do not fit.
+                        Wrap(
+                          alignment: WrapAlignment.spaceBetween,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          spacing: 12,
+                          children: [date!, _confirmButton(schedule)],
+                        )
+                      else
+                        ?date,
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          // Its own padding puts the dots 16px from the edge, level with the name.
+          Positioned(
+            top: 4,
+            right: 4,
+            child: _menu(
+              schedule,
+              categories,
+              due: status == _Status.due,
+              now: DateTime.now(),
+            ),
+          ),
+        ],
       ),
     );
   }
+
+  Widget _confirmButton(TransactionSchedule schedule) => OutlinedButton(
+    onPressed: _busy
+        ? null
+        : () => showAdaptiveForm<void>(
+            context: context,
+            builder: (_) =>
+                ConfirmEntryDialog(profile: widget.profile, schedule: schedule),
+          ),
+    child: Text('Confirm', semanticsLabel: 'Confirm ${schedule.name} entry'),
+  );
 
   Widget _menu(
     TransactionSchedule schedule,

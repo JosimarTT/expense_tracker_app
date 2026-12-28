@@ -5,6 +5,7 @@ import 'package:expense_tracker_app/app/theme/app_theme.dart';
 import 'package:expense_tracker_app/core/database/app_database.dart'
     hide TransactionSchedule;
 import 'package:expense_tracker_app/core/ids/id_generator.dart';
+import 'package:expense_tracker_app/features/profiles/presentation/category_avatar.dart';
 import 'package:expense_tracker_app/features/profiles/data/local_profile_repository.dart';
 import 'package:expense_tracker_app/features/profiles/domain/profile.dart';
 import 'package:expense_tracker_app/features/schedules/data/local_schedule_repository.dart';
@@ -106,7 +107,7 @@ void main() {
             await tester.runAsync(() => db.select(db.transactions).get()),
             isEmpty,
           );
-          await tester.tap(find.text('Confirm entry'));
+          await tester.tap(find.text('Confirm'));
           await tester.pumpAndSettle();
           await tester.tap(find.text('Post entry'));
           await settle(tester);
@@ -118,9 +119,9 @@ void main() {
         expect(transactions!.single.amountMinor, 2550);
         expect(transactions.single.notes, 'Internet bill');
         await choose(tester, 'Pause');
-        expect(find.textContaining('Paused: '), findsOneWidget);
+        expect(find.text('Paused'), findsOneWidget);
         await choose(tester, 'Resume');
-        expect(find.textContaining('Paused: '), findsNothing);
+        expect(find.text('Paused'), findsNothing);
         expect(
           await tester.runAsync(() => db.select(db.transactions).get()),
           hasLength(1),
@@ -480,7 +481,12 @@ void main() {
     );
     expect((card.left, card.right), (16, 374));
     expect((button.left, button.right), (16, 374));
-    expect(find.textContaining('Expense · '), findsOneWidget);
+    expect(find.text('-\$100.00'), findsOneWidget);
+    // The menu dots sit as far from the card edge as the category tile.
+    expect(
+      card.right - tester.getRect(find.byIcon(Icons.adaptive.more)).right,
+      tester.getRect(find.byType(CategoryAvatar)).left - card.left,
+    );
     await choose(tester, 'Edit');
     expect(find.text('Edit schedule'), findsOneWidget);
     await tester.tap(find.text('Cancel'));
@@ -494,6 +500,66 @@ void main() {
       await tester.runAsync(() => db.select(db.transactions).get()),
       isEmpty,
     );
+    await close(tester);
+  });
+
+  testWidgets('Schedules are grouped by status, due ones first', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(411, 1600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await add(tester, 'Gym', days: 1, paused: true, unit: RepeatUnit.week);
+    await add(tester, 'Trip', days: -3);
+    await add(tester, 'Rent', days: 1);
+    Finder heading(String status) =>
+        find.byKey(ValueKey('schedule-group-$status'));
+    await open(tester);
+    expect(heading('completed'), findsNothing);
+    await close(tester);
+    // Posting moves the monthly entry ahead and completes the one-time one.
+    await add(tester, 'Music', automatic: true, unit: RepeatUnit.month);
+    await add(tester, 'Course', days: 1, automatic: true);
+    await tester.runAsync(() => schedules.processDue('a', DateTime.now()));
+    await open(tester);
+    final tops = [
+      for (final finder in [
+        heading('due'),
+        find.text('Rent'),
+        heading('upcoming'),
+        find.text('Trip'),
+        find.text('Music'),
+        heading('paused'),
+        find.text('Gym'),
+        heading('completed'),
+        find.text('Course'),
+      ])
+        tester.getTopLeft(finder).dy,
+    ];
+    expect(tops, [...tops]..sort());
+    // Only the due planned entry can be confirmed.
+    expect(find.byType(OutlinedButton), findsOneWidget);
+    expect(find.text('Every week'), findsOneWidget);
+    expect(find.text('Every month · Automatic'), findsOneWidget);
+    await close(tester);
+  });
+
+  testWidgets('A due schedule card fits a 320px screen with 2x text', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 900);
+    tester.view.devicePixelRatio = 1;
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await add(tester, 'A very long schedule name for the apartment rent');
+    await open(tester);
+    await tester.scrollUntilVisible(
+      find.text('Confirm'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(tester.takeException(), isNull);
     await close(tester);
   });
 

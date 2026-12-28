@@ -129,7 +129,7 @@ void main() {
     'Confirm entry from Schedules': (
       ConfirmEntryDialog,
       const SchedulesPage(profile: profile),
-      'Confirm entry',
+      'Confirm',
     ),
   };
 
