@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/providers.dart';
 import '../../../app/theme/app_colors.dart';
+import '../../../app/theme/app_palette.dart';
 import '../../../core/errors/error_message.dart';
 import '../../../core/money/currency.dart';
 import '../../../core/money/money_format.dart';
@@ -132,6 +133,7 @@ class _ProfileDialogState extends ConsumerState<ProfileDialog> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
+    final palette = theme.extension<AppPalette>()!;
     final profilesState = ref.watch(profilesProvider);
     final profiles = profilesState.asData?.value ?? const <LocalProfile>[];
     final nameError = _validateName(_name.text, profiles);
@@ -285,24 +287,24 @@ class _ProfileDialogState extends ConsumerState<ProfileDialog> {
                 decoration: BoxDecoration(
                   color: theme.brightness == Brightness.dark
                       ? colors.surfaceContainerLow
-                      : AppColors.securityNoticeBackground.withValues(
+                      : palette.primarySubtle.withValues(
                           alpha: 0.7,
                         ),
                   borderRadius: BorderRadius.circular(18),
                   border: Border.all(
                     color: theme.brightness == Brightness.dark
-                        ? AppColors.darkBorder
-                        : AppColors.securityNoticeBorder.withValues(alpha: 0.7),
+                        ? colors.outlineVariant
+                        : palette.noticeBorder.withValues(alpha: 0.7),
                   ),
                 ),
                 padding: const EdgeInsets.all(14),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Icon(
+                    Icon(
                       Icons.lock_outline,
                       size: 18,
-                      color: AppColors.securityNoticeForeground,
+                      color: palette.progress,
                     ),
                     const SizedBox(width: 10),
                     Expanded(
@@ -370,6 +372,7 @@ class _ProfileDialogState extends ConsumerState<ProfileDialog> {
     ColorScheme colors,
   ) {
     final isSelected = avatar == _avatar;
+    final palette = theme.extension<AppPalette>()!;
     final isDark = theme.brightness == Brightness.dark;
     return Semantics(
       selected: isSelected,
@@ -391,20 +394,20 @@ class _ProfileDialogState extends ConsumerState<ProfileDialog> {
                 ),
                 backgroundColor: isSelected
                     ? (isDark
-                          ? AppColors.darkSurfaceWarm
-                          : AppColors.primarySubtle)
+                          ? colors.surfaceContainerLow
+                          : palette.primarySubtle)
                     : (isDark
-                          ? AppColors.darkSurface
+                          ? colors.surface
                           : colors.surfaceContainerLow),
                 foregroundColor: isSelected
                     ? (isDark
                           ? AppColors.darkTextPrimary
-                          : AppColors.primaryDark)
+                          : palette.primaryDark)
                     : colors.onSurfaceVariant,
                 side: BorderSide(
                   color: isSelected
-                      ? AppColors.primary
-                      : (isDark ? AppColors.darkBorder : AppColors.borderLight),
+                      ? colors.primary
+                      : colors.outlineVariant,
                   width: isSelected ? 2 : 1,
                 ),
                 shape: RoundedRectangleBorder(
@@ -428,7 +431,7 @@ class _ProfileDialogState extends ConsumerState<ProfileDialog> {
               child: CircleAvatar(
                 key: const ValueKey('avatar-selected-badge'),
                 radius: 10,
-                backgroundColor: AppColors.primary,
+                backgroundColor: colors.primary,
                 child: Icon(Icons.check, size: 12, color: colors.onPrimary),
               ),
             ),

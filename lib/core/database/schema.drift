@@ -118,5 +118,6 @@ CREATE TABLE schedule_occurrences (
 -- App-wide device settings in a single row; no row means all defaults.
 CREATE TABLE app_settings (
     settings_id INTEGER NOT NULL PRIMARY KEY CHECK (settings_id = 1),
-    theme_mode TEXT NOT NULL CHECK (theme_mode IN ('system', 'light', 'dark'))
+    theme_mode TEXT NOT NULL DEFAULT 'system' CHECK (theme_mode IN ('system', 'light', 'dark')),
+    palette TEXT NOT NULL DEFAULT 'honey' CHECK (palette IN ('honey', 'sage', 'sky'))
 );

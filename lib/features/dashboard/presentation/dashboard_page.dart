@@ -22,7 +22,7 @@ import '../../profiles/presentation/delete_profile_dialog.dart';
 import '../../profiles/presentation/profile_dialog.dart';
 import '../../profiles/presentation/profile_selector.dart';
 import '../../profiles/presentation/welcome_view.dart';
-import '../../settings/presentation/theme_choice_tile.dart';
+import '../../settings/presentation/appearance_settings.dart';
 import '../../schedules/presentation/due_entries_card.dart';
 import '../../schedules/presentation/schedule_processor.dart';
 import '../../schedules/presentation/schedules_page.dart';
@@ -696,7 +696,7 @@ class _ProfileDashboardState extends ConsumerState<_ProfileDashboard> {
                 onChanged: _savingAutomatic ? null : _setAutomaticSavings,
               ),
               const Divider(height: 1),
-              const ThemeChoiceTile(),
+              const AppearanceSettings(),
             ],
           ),
         ),

@@ -5,6 +5,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:intl/intl.dart';
 
 import '../../../app/theme/app_colors.dart';
+import '../../../app/theme/app_palette.dart';
 import '../../../core/widgets/card_header.dart';
 import '../../../core/widgets/text_width.dart';
 import '../../budgets/domain/budget_calculator.dart';
@@ -495,6 +496,7 @@ class DashboardBottomBar extends StatelessWidget {
             width: 28,
             height: 28,
             theme: SvgTheme(currentColor: theme.colorScheme.onSurface),
+            colorMapper: _AccentMapper(theme.colorScheme.primary),
             excludeFromSemantics: true,
           ),
           if (showLabel) ...[
@@ -530,4 +532,28 @@ class DashboardBottomBar extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Replaces the honey fill of the selected icons with the palette's accent.
+@immutable
+class _AccentMapper extends ColorMapper {
+  const _AccentMapper(this.accent);
+
+  final Color accent;
+
+  @override
+  Color substitute(
+    String? id,
+    String elementName,
+    String attributeName,
+    Color color,
+  ) => color == AppPalette.honey.primary ? accent : color;
+
+  // Part of the picture cache key.
+  @override
+  bool operator ==(Object other) =>
+      other is _AccentMapper && other.accent == accent;
+
+  @override
+  int get hashCode => accent.hashCode;
 }

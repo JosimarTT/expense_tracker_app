@@ -1,49 +1,50 @@
 import 'package:flutter/material.dart';
 
 import 'app_colors.dart';
+import 'app_palette.dart';
 
 abstract final class AppTheme {
-  static final light = _build(Brightness.light);
-  static final dark = _build(Brightness.dark);
+  static final light = build(AppPalette.honey, Brightness.light);
+  static final dark = build(AppPalette.honey, Brightness.dark);
 
-  static ThemeData _build(Brightness brightness) {
+  static ThemeData build(AppPalette palette, Brightness brightness) {
     final isDark = brightness == Brightness.dark;
-    final surface = isDark ? AppColors.darkSurface : AppColors.cardSurface;
-    final warmSurface = isDark
-        ? AppColors.darkSurfaceWarm
-        : AppColors.surfaceWarm;
-    final background = isDark ? AppColors.darkScaffoldBg : AppColors.scaffoldBg;
+    final surface = isDark ? palette.darkSurface : AppColors.cardSurface;
+    final warmSurface = isDark ? palette.darkSurfaceWarm : palette.surfaceWarm;
+    final background = isDark ? palette.darkScaffoldBg : palette.scaffoldBg;
     final text = isDark ? AppColors.darkTextPrimary : AppColors.textHeadline;
     final secondaryText = isDark
         ? AppColors.darkTextMuted
         : AppColors.textMuted;
-    final border = isDark ? AppColors.darkBorder : AppColors.borderLight;
-    final accentText = isDark ? AppColors.primaryLight : AppColors.textBody;
-    final semantic = isDark ? AppSemanticColors.dark : AppSemanticColors.light;
-    final focus = isDark ? AppColors.primary : AppColors.borderInputFocused;
+    final border = isDark ? palette.darkBorder : palette.borderLight;
+    final accentText = isDark ? palette.primaryLight : AppColors.textBody;
+    final semantic = isDark
+        ? AppSemanticColors.dark(palette)
+        : AppSemanticColors.light;
+    final focus = isDark ? palette.primary : palette.progress;
     // Text and icons on the pastel dark-mode accents need to be dark.
     final onAccent = isDark ? AppColors.textHeadline : Colors.white;
     final scheme =
         ColorScheme.fromSeed(
-          seedColor: AppColors.primary,
+          seedColor: palette.primary,
           brightness: brightness,
         ).copyWith(
-          primary: AppColors.primary,
+          primary: palette.primary,
           onPrimary: AppColors.textHeadline,
           primaryContainer: isDark
-              ? AppColors.darkSurfaceWarm
-              : AppColors.primaryLight,
+              ? palette.darkSurfaceWarm
+              : palette.primaryLight,
           onPrimaryContainer: isDark ? AppColors.darkTextPrimary : text,
           secondary: semantic.expense,
           onSecondary: onAccent,
           secondaryContainer: isDark
-              ? AppColors.darkSurfaceWarm
+              ? palette.darkSurfaceWarm
               : AppColors.coralLight,
           onSecondaryContainer: isDark ? AppColors.darkTextPrimary : text,
           tertiary: semantic.info,
           onTertiary: onAccent,
           tertiaryContainer: isDark
-              ? AppColors.darkSurfaceWarm
+              ? palette.darkSurfaceWarm
               : AppColors.skyLight,
           onTertiaryContainer: isDark ? AppColors.darkTextPrimary : text,
           surface: surface,
@@ -56,12 +57,12 @@ abstract final class AppTheme {
           surfaceContainer: warmSurface,
           surfaceContainerHigh: warmSurface,
           surfaceContainerHighest: warmSurface,
-          outline: isDark ? AppColors.darkTextMuted : AppColors.borderInput,
+          outline: isDark ? AppColors.darkTextMuted : palette.borderInput,
           outlineVariant: border,
           error: semantic.expense,
           onError: onAccent,
           errorContainer: isDark
-              ? AppColors.darkSurfaceWarm
+              ? palette.darkSurfaceWarm
               : AppColors.coralLight,
           onErrorContainer: isDark ? AppColors.darkTextPrimary : text,
           inverseSurface: isDark
@@ -70,7 +71,7 @@ abstract final class AppTheme {
           onInverseSurface: isDark
               ? AppColors.textHeadline
               : AppColors.darkTextPrimary,
-          inversePrimary: isDark ? AppColors.primaryDark : AppColors.primary,
+          inversePrimary: isDark ? palette.primaryDark : palette.primary,
           surfaceTint: Colors.transparent,
         );
     final base = ThemeData(
@@ -79,7 +80,7 @@ abstract final class AppTheme {
       colorScheme: scheme,
       fontFamily: 'Nunito',
       scaffoldBackgroundColor: background,
-      extensions: [semantic],
+      extensions: [semantic, palette],
     );
     final shape = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(24),
@@ -88,7 +89,7 @@ abstract final class AppTheme {
     final inputBorder = OutlineInputBorder(
       borderRadius: BorderRadius.circular(20),
       borderSide: BorderSide(
-        color: isDark ? AppColors.darkBorder : AppColors.borderInput,
+        color: isDark ? palette.darkBorder : palette.borderInput,
         width: isDark ? 1 : 1.2,
       ),
     );
@@ -207,15 +208,13 @@ abstract final class AppTheme {
         ),
         labelStyle: TextStyle(color: secondaryText),
         floatingLabelStyle: TextStyle(
-          color: isDark ? AppColors.primary : AppColors.primaryDark,
+          color: isDark ? palette.primary : palette.primaryDark,
         ),
       ),
       // No chip side: it would override the type pills' selected border.
       chipTheme: ChipThemeData(
         backgroundColor: warmSurface,
-        selectedColor: isDark
-            ? AppColors.darkChipSelected
-            : AppColors.primaryLight,
+        selectedColor: isDark ? palette.darkChipSelected : palette.primaryLight,
         checkmarkColor: text,
         elevation: 0,
         pressElevation: 0,
@@ -228,15 +227,13 @@ abstract final class AppTheme {
         ),
         trackColor: WidgetStateProperty.resolveWith(
           (states) => states.contains(WidgetState.selected)
-              ? AppColors.primary
+              ? palette.primary
               : warmSurface,
         ),
       ),
       progressIndicatorTheme: ProgressIndicatorThemeData(
-        color: isDark ? AppColors.primary : AppColors.progress,
-        linearTrackColor: isDark
-            ? AppColors.darkBorder
-            : AppColors.primaryLight,
+        color: isDark ? palette.primary : palette.progress,
+        linearTrackColor: isDark ? palette.darkBorder : palette.primaryLight,
       ),
     );
   }

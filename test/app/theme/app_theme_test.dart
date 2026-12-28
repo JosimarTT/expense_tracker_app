@@ -1,27 +1,34 @@
 import 'package:expense_tracker_app/app/expense_tracker_app.dart';
 import 'package:expense_tracker_app/app/providers.dart';
 import 'package:expense_tracker_app/app/theme/app_colors.dart';
+import 'package:expense_tracker_app/app/theme/app_palette.dart';
 import 'package:expense_tracker_app/app/theme/app_theme.dart';
+import 'package:expense_tracker_app/features/settings/domain/settings_repository.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  for (final theme in [AppTheme.light, AppTheme.dark]) {
-    final brightness = theme.brightness;
+  for (final (choice, brightness) in [
+    for (final choice in PaletteChoice.values)
+      for (final brightness in Brightness.values) (choice, brightness),
+  ]) {
+    final palette = AppPalette.of(choice);
+    final theme = AppTheme.build(palette, brightness);
+    final name = '${choice.name} $brightness';
 
-    test('$brightness uses the shared palette and component geometry', () {
+    test('$name uses the shared palette and component geometry', () {
       final isDark = brightness == Brightness.dark;
       expect(theme.useMaterial3, isTrue);
-      expect(theme.colorScheme.primary, AppColors.primary);
+      expect(theme.colorScheme.primary, palette.primary);
       expect(
         theme.scaffoldBackgroundColor,
-        isDark ? AppColors.darkScaffoldBg : AppColors.scaffoldBg,
+        isDark ? palette.darkScaffoldBg : palette.scaffoldBg,
       );
       expect(
         theme.colorScheme.surface,
-        isDark ? AppColors.darkSurface : AppColors.cardSurface,
+        isDark ? palette.darkSurface : AppColors.cardSurface,
       );
       expect(theme.textTheme.bodyLarge?.fontFamily, 'Nunito');
       expect(theme.textTheme.headlineMedium?.fontWeight, FontWeight.w800);
@@ -53,15 +60,15 @@ void main() {
       );
     });
 
-    test('$brightness follows the exact Stitch palette tokens', () {
+    test('$name follows the exact Stitch palette tokens', () {
       final isDark = brightness == Brightness.dark;
       final scheme = theme.colorScheme;
       final semantic = theme.extension<AppSemanticColors>()!;
-      expect(scheme.primary, AppColors.primary);
+      expect(scheme.primary, palette.primary);
       expect(scheme.onPrimary, AppColors.textHeadline);
       expect(
         scheme.primaryContainer,
-        isDark ? AppColors.darkSurfaceWarm : AppColors.primaryLight,
+        isDark ? palette.darkSurfaceWarm : palette.primaryLight,
       );
       final income = isDark ? AppColors.darkIncome : AppColors.mint;
       final expense = isDark ? AppColors.darkExpense : AppColors.coral;
@@ -72,7 +79,7 @@ void main() {
       expect(semantic.income, income);
       expect(
         semantic.incomeContainer,
-        isDark ? AppColors.darkSurfaceWarm : AppColors.mintLight,
+        isDark ? palette.darkSurfaceWarm : AppColors.mintLight,
       );
       expect(semantic.expense, expense);
       expect(
@@ -85,16 +92,16 @@ void main() {
       );
       expect(
         semantic.expenseContainer,
-        isDark ? AppColors.darkSurfaceWarm : AppColors.coralLight,
+        isDark ? palette.darkSurfaceWarm : AppColors.coralLight,
       );
       expect(semantic.info, info);
       expect(
         semantic.infoContainer,
-        isDark ? AppColors.darkSurfaceWarm : AppColors.skyLight,
+        isDark ? palette.darkSurfaceWarm : AppColors.skyLight,
       );
       expect(
         theme.inputDecorationTheme.fillColor,
-        isDark ? AppColors.darkSurfaceWarm : AppColors.surfaceWarm,
+        isDark ? palette.darkSurfaceWarm : palette.surfaceWarm,
       );
       expect(
         theme.inputDecorationTheme.hintStyle!.color,
@@ -106,16 +113,16 @@ void main() {
           theme.inputDecorationTheme.focusedBorder! as OutlineInputBorder;
       expect(
         border.borderSide.color,
-        isDark ? AppColors.darkBorder : AppColors.borderInput,
+        isDark ? palette.darkBorder : palette.borderInput,
       );
       expect(
         focus.borderSide.color,
-        isDark ? AppColors.primary : AppColors.borderInputFocused,
+        isDark ? palette.primary : palette.progress,
       );
       expect(focus.borderSide.width, 2);
     });
 
-    test('$brightness text colors are readable on their surfaces', () {
+    test('$name text colors are readable on their surfaces', () {
       final scheme = theme.colorScheme;
       final semantic = theme.extension<AppSemanticColors>()!;
       final card = scheme.surface;
@@ -123,6 +130,7 @@ void main() {
       final background = theme.scaffoldBackgroundColor;
       for (final (foreground, surface) in [
         (scheme.onPrimary, scheme.primary),
+        (scheme.onSurface, theme.chipTheme.selectedColor!),
         (scheme.onSurfaceVariant, card),
         (scheme.onSurfaceVariant, warm),
         (scheme.onSurfaceVariant, background),
@@ -147,7 +155,9 @@ void main() {
         greaterThanOrEqualTo(3),
       );
     });
+  }
 
+  for (final brightness in Brightness.values) {
     testWidgets(
       '$brightness follows system preference and keeps creation usable',
       (tester) async {
@@ -181,11 +191,90 @@ void main() {
     );
   }
 
-  test('palette tokens match the Stitch color schema exactly', () {
-    expect(AppColors.primary, const Color(0xFFFDC46A));
-    expect(AppColors.primaryLight, const Color(0xFFFEF0D5));
-    expect(AppColors.primarySubtle, const Color(0xFFFFF7E8));
-    expect(AppColors.primaryDark, const Color(0xFF8A5A14));
+  test('palette tokens match the design system exactly', () {
+    for (final (palette, tokens) in [
+      (
+        AppPalette.honey,
+        [
+          0xFFFDC46A,
+          0xFFFEF0D5,
+          0xFFFFF7E8,
+          0xFF8A5A14,
+          0xFFB5761B,
+          0xFFFCE2AE,
+          0xFFFEFAF6,
+          0xFFFEF6EC,
+          0xFFF4ECE2,
+          0xFFEDE2D4,
+          0xFF1C1917,
+          0xFF292420,
+          0xFF36302B,
+          0xFF423B35,
+          0xFF5A4526,
+        ],
+      ),
+      (
+        AppPalette.sage,
+        [
+          0xFFA8CF9E,
+          0xFFE3F0DE,
+          0xFFF1F8EE,
+          0xFF3F6B38,
+          0xFF5B8A52,
+          0xFFCFE5C8,
+          0xFFF8FBF6,
+          0xFFF0F6ED,
+          0xFFE4EDE0,
+          0xFFD6E3D1,
+          0xFF171B16,
+          0xFF20261F,
+          0xFF2C332A,
+          0xFF384136,
+          0xFF3A5235,
+        ],
+      ),
+      (
+        AppPalette.sky,
+        [
+          0xFF9CC7EC,
+          0xFFDDECF9,
+          0xFFEFF6FC,
+          0xFF2F5F8C,
+          0xFF4A83B8,
+          0xFFC0DCF3,
+          0xFFF6FAFD,
+          0xFFEDF4FA,
+          0xFFE0EAF2,
+          0xFFD0DEEA,
+          0xFF15191D,
+          0xFF1F252B,
+          0xFF2A323A,
+          0xFF37414A,
+          0xFF2F4C66,
+        ],
+      ),
+    ]) {
+      expect([
+        palette.primary,
+        palette.primaryLight,
+        palette.primarySubtle,
+        palette.primaryDark,
+        palette.progress,
+        palette.noticeBorder,
+        palette.scaffoldBg,
+        palette.surfaceWarm,
+        palette.borderLight,
+        palette.borderInput,
+        palette.darkScaffoldBg,
+        palette.darkSurface,
+        palette.darkSurfaceWarm,
+        palette.darkBorder,
+        palette.darkChipSelected,
+      ], tokens.map(Color.new));
+    }
+  });
+
+  test('shared tokens match the design system exactly', () {
     expect(AppColors.coral, const Color(0xFFB8433F));
     expect(AppColors.coralLight, const Color(0xFFFEECE8));
     expect(AppColors.coralForeground, const Color(0xFFA03A37));
@@ -196,13 +285,8 @@ void main() {
     expect(AppColors.skyLight, const Color(0xFFE6F1F6));
     expect(AppColors.lavender, const Color(0xFFB590F8));
     expect(AppColors.lavenderLight, const Color(0xFFF4EEFF));
-    expect(AppColors.scaffoldBg, const Color(0xFFFEFAF6));
     expect(AppColors.cardSurface, Colors.white);
-    expect(AppColors.surfaceWarm, const Color(0xFFFEF6EC));
     expect(AppColors.modalSurface, Colors.white);
-    expect(AppColors.borderLight, const Color(0xFFF4ECE2));
-    expect(AppColors.borderInput, const Color(0xFFEDE2D4));
-    expect(AppColors.borderInputFocused, const Color(0xFFB5761B));
     expect(AppColors.textHeadline, const Color(0xFF332923));
     expect(AppColors.textBody, const Color(0xFF4A3E36));
     expect(AppColors.textMuted, const Color(0xFF766B64));
@@ -211,17 +295,13 @@ void main() {
     expect(AppColors.avatarPiggyBg, const Color(0xFFFFEAE7));
     expect(AppColors.avatarKumaBg, const Color(0xFFF7ECE1));
     expect(AppColors.avatarBobaBg, const Color(0xFFEFE9FC));
-    expect(AppColors.darkScaffoldBg, const Color(0xFF1C1917));
-    expect(AppColors.darkSurface, const Color(0xFF292420));
-    expect(AppColors.darkSurfaceWarm, const Color(0xFF36302B));
-    expect(AppColors.darkBorder, const Color(0xFF423B35));
     expect(AppColors.darkTextPrimary, const Color(0xFFFAF4EE));
     expect(AppColors.darkTextMuted, const Color(0xFFA89E96));
   });
 
   test('semantic theme extension supports copy and animation', () {
     const light = AppSemanticColors.light;
-    const dark = AppSemanticColors.dark;
+    final dark = AppSemanticColors.dark(AppPalette.honey);
     expect(light.copyWith().income, light.income);
     expect(light.copyWith(info: Colors.purple).info, Colors.purple);
     expect(light.copyWith().onIncomeContainer, light.onIncomeContainer);

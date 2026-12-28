@@ -17,7 +17,8 @@ class CurrencyBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final colors = Theme.of(context).colorScheme;
+    final isDark = colors.brightness == Brightness.dark;
     return ExcludeSemantics(
       child: Container(
         width: 48,
@@ -25,12 +26,12 @@ class CurrencyBadge extends StatelessWidget {
         padding: const EdgeInsets.all(6),
         decoration: BoxDecoration(
           color: isDark
-              ? AppColors.darkSurfaceWarm
+              ? colors.surfaceContainerLow
               : AppColors.currencyBadgeBackground,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
             color: isDark
-                ? AppColors.darkBorder
+                ? colors.outlineVariant
                 : AppColors.currencyBadgeBorder,
           ),
         ),
@@ -99,7 +100,7 @@ class PopularCurrencyChips extends StatelessWidget {
                     ],
                   ),
                   selected: code == selectedCode,
-                  selectedColor: AppColors.primary,
+                  selectedColor: theme.colorScheme.primary,
                   backgroundColor: theme.colorScheme.surfaceContainerLow,
                   elevation: 0,
                   pressElevation: 0,
@@ -113,10 +114,8 @@ class PopularCurrencyChips extends StatelessWidget {
                     borderRadius: BorderRadius.circular(12),
                     side: BorderSide(
                       color: code == selectedCode
-                          ? AppColors.primary
-                          : (isDark
-                                ? AppColors.darkBorder
-                                : AppColors.borderLight),
+                          ? theme.colorScheme.primary
+                          : theme.colorScheme.outlineVariant,
                       width: code == selectedCode ? 1.5 : 1,
                     ),
                   ),

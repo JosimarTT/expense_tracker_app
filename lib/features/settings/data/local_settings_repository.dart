@@ -11,22 +11,34 @@ class LocalSettingsRepository implements SettingsRepository {
   final AppDatabase _database;
 
   @override
-  Stream<ThemeChoice> watchThemeChoice() => _database
-      .select(_database.appSettings)
-      .watchSingleOrNull()
-      .map(
-        (row) => row == null
-            ? ThemeChoice.system
-            : ThemeChoice.values.byName(row.themeMode),
-      );
+  Stream<ThemeChoice> watchThemeChoice() => _watch().map(
+    (row) => row == null
+        ? ThemeChoice.system
+        : ThemeChoice.values.byName(row.themeMode),
+  );
 
   @override
-  Future<void> setThemeChoice(ThemeChoice choice) => _database
+  Future<void> setThemeChoice(ThemeChoice choice) =>
+      _save(AppSettingsCompanion(themeMode: Value(choice.name)));
+
+  @override
+  Stream<PaletteChoice> watchPaletteChoice() => _watch().map(
+    (row) => row == null
+        ? PaletteChoice.honey
+        : PaletteChoice.values.byName(row.palette),
+  );
+
+  @override
+  Future<void> setPaletteChoice(PaletteChoice choice) =>
+      _save(AppSettingsCompanion(palette: Value(choice.name)));
+
+  Stream<AppSetting?> _watch() =>
+      _database.select(_database.appSettings).watchSingleOrNull();
+
+  /// Changes only the columns present in [changes].
+  Future<void> _save(AppSettingsCompanion changes) => _database
       .into(_database.appSettings)
       .insertOnConflictUpdate(
-        AppSettingsCompanion.insert(
-          settingsId: const Value(_settingsId),
-          themeMode: choice.name,
-        ),
+        changes.copyWith(settingsId: const Value(_settingsId)),
       );
 }

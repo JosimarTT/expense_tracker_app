@@ -24,7 +24,8 @@ text scaling. Hex values are opaque RGB unless an opacity is explicitly stated.
 
 Implementation locations:
 
-- [Palette and semantic extension](../../lib/app/theme/app_colors.dart)
+- [Palettes](../../lib/app/theme/app_palette.dart)
+- [Shared colors and semantic extension](../../lib/app/theme/app_colors.dart)
 - [Light/dark themes and shared component defaults](../../lib/app/theme/app_theme.dart)
 - [Profile form](../../lib/features/profiles/presentation/profile_dialog.dart)
 - [Currency components](../../lib/features/profiles/presentation/currency_widgets.dart)
@@ -34,7 +35,8 @@ Implementation locations:
 
 ## 2. Design principles
 
-- Warm, friendly, local-first: vanilla light surfaces and espresso dark surfaces.
+- Warm, friendly, local-first: vanilla light surfaces and espresso dark surfaces by
+  default, softly tinted ones in the other palettes.
 - Clear hierarchy: strong headings and values, restrained supporting text.
 - Soft geometry without making every control a pill.
 - One dominant primary action per view or modal.
@@ -44,20 +46,39 @@ Implementation locations:
 
 ## 3. Exact color tokens
 
-These names and values mirror `AppColors`. In Flutter, prepend `FF` for the
-opaque alpha channel: `#FDC46A` becomes `Color(0xFFFDC46A)`.
+The tokens in 3.1 mirror `AppPalette` and change with the chosen palette; all
+others mirror `AppColors` and are shared by every palette. In Flutter, prepend `FF`
+for the opaque alpha channel: `#FDC46A` becomes `Color(0xFFFDC46A)`.
 Do not invent nearby colors, apply arbitrary opacity, or derive new palettes
 from a seed for roles already specified here.
 
-### 3.1 Brand and accent colors
+### 3.1 Palette and accent colors
+
+Honey is the default palette. White cards, text, category and semantic colors never
+change with the palette. The `dark` tokens apply in dark mode only.
+
+| Token | Honey | Sage | Sky | Role |
+|---|---|---|---|---|
+| primary | #FDC46A | #A8CF9E | #9CC7EC | Main actions, active choices, selection badges; text on it is textHeadline |
+| primaryLight | #FEF0D5 | #E3F0DE | #DDECF9 | Primary container, selected chips, progress track |
+| primarySubtle | #FFF7E8 | #F1F8EE | #EFF6FC | Light selected-avatar background; notice fill, 70% opacity over modal surface |
+| primaryDark | #8A5A14 | #3F6B38 | #2F5F8C | Selected-avatar and floating labels in light mode |
+| progress | #B5761B | #5B8A52 | #4A83B8 | Light-mode progress bars, spinners and focused input border; notice lock icon |
+| noticeBorder | #FCE2AE | #CFE5C8 | #C0DCF3 | Notice outline, 70% opacity over modal surface |
+| scaffoldBg | #FEFAF6 | #F8FBF6 | #F6FAFD | Main background |
+| surfaceWarm | #FEF6EC | #F0F6ED | #EDF4FA | Input fills, chips, and secondary containers |
+| borderLight | #F4ECE2 | #E4EDE0 | #E0EAF2 | Card outlines, dividers, unselected choices |
+| borderInput | #EDE2D4 | #D6E3D1 | #D0DEEA | Resting input and currency-selector border |
+| darkScaffoldBg | #1C1917 | #171B16 | #15191D | Main background |
+| darkSurface | #292420 | #20261F | #1F252B | Cards, modals, unselected avatar cards |
+| darkSurfaceWarm | #36302B | #2C332A | #2A323A | Inputs, chips, selected avatars, semantic containers |
+| darkBorder | #423B35 | #384136 | #37414A | Component borders and dividers |
+| darkChipSelected | #5A4526 | #3A5235 | #2F4C66 | Selected chip fill |
+
+Shared accents:
 
 | Token | Hex | Role |
 |---|---|---|
-| primary | #FDC46A | Honey: main actions, active choices, selection badges; text on it is textHeadline |
-| primaryLight | #FEF0D5 | Primary container, selected chips, progress track |
-| primarySubtle | #FFF7E8 | Light selected-avatar background |
-| primaryDark | #8A5A14 | Selected-avatar and floating labels in light mode |
-| progress | #B5761B | Light-mode progress bars and spinners |
 | coral | #B8433F | Expense/error accent and amounts |
 | coralLight | #FEECE8 | Light expense/error container |
 | coralForeground | #A03A37 | Expense summary foreground on coralLight |
@@ -70,37 +91,27 @@ from a seed for roles already specified here.
 | lavender | #B590F8 | Decorative accent |
 | lavenderLight | #F4EEFF | Matching decorative tint |
 
-### 3.2 Light surfaces, borders, and text
+### 3.2 Shared light surfaces and text
 
 | Token | Hex | Role |
 |---|---|---|
-| scaffoldBg | #FEFAF6 | Main background |
 | cardSurface | #FFFFFF | Cards and elevated surfaces |
 | modalSurface | #FFFFFF | Dialogs and bottom sheets |
-| surfaceWarm | #FEF6EC | Input fills, chips, and secondary containers |
-| borderLight | #F4ECE2 | Card outlines, dividers, unselected choices |
-| borderInput | #EDE2D4 | Resting input and currency-selector border |
-| borderInputFocused | #B5761B | Focused input border in light mode |
-| textHeadline | #332923 | Headings, prominent values, text on honey |
+| textHeadline | #332923 | Headings, prominent values, text on primary |
 | textBody | #4A3E36 | Body text, actionable labels, artwork outlines |
 | textMuted | #766B64 | Supporting copy and secondary labels |
 | textPlaceholder | #8A7F77 | Hints only; never entered values |
 | chartOther | #9E9188 | The donut's grouped "Other" segment in light mode |
 
-### 3.3 Dark surfaces, borders, and text
+### 3.3 Shared dark text and accents
 
 | Token | Hex | Role |
 |---|---|---|
-| darkScaffoldBg | #1C1917 | Main background |
-| darkSurface | #292420 | Cards, modals, unselected avatar cards |
-| darkSurfaceWarm | #36302B | Inputs, chips, selected avatars, semantic containers |
-| darkBorder | #423B35 | Component borders and dividers |
 | darkTextPrimary | #FAF4EE | Primary text |
 | darkTextMuted | #A89E96 | Supporting text and hints |
 | darkExpense | #FBAD98 | Expense/error accent |
 | darkIncome | #B1D7BF | Income/success accent |
 | darkInfo | #A0BEDF | Information and savings accent |
-| darkChipSelected | #5A4526 | Selected chip fill |
 
 ### 3.4 Reserved avatar/category backgrounds
 
@@ -121,12 +132,9 @@ backgrounds to the profile-creation avatar cards: those use one shared surface.
 | currencyBadgeBackground | #FEECE8 | Light currency-symbol badge fill |
 | currencyBadgeBorder | #FBD0C8 | Light currency-symbol badge outline |
 | currencyBadgeForeground | #A03A37 | Light currency-symbol text |
-| securityNoticeBackground | #FFF7E8 | Notice fill, 70% opacity over modal surface |
-| securityNoticeBorder | #FCE2AE | Notice outline, 70% opacity over modal surface |
-| securityNoticeForeground | #B5761B | Notice lock icon, opaque |
 
-The currency badge uses the soft coral family and the notice the honey family.
-Do not reuse them for global errors.
+The currency badge uses the soft coral family in every palette; the notice uses the
+palette tokens in 3.1. Do not reuse them for global errors.
 White foregrounds are `#FFFFFF`; transparent surface tint is intentional.
 
 ### 3.6 Category colors
@@ -156,7 +164,7 @@ the default for new and unknown categories.
 | Hint text | textPlaceholder | darkTextMuted |
 | Standard component border | borderLight | darkBorder |
 | Input border | borderInput | darkBorder |
-| Focus border | borderInputFocused | primary |
+| Focus border | progress | primary |
 | Primary / onPrimary | primary / textHeadline | primary / textHeadline |
 | Progress bar / track | progress / primaryLight | primary / darkBorder |
 | Expense/error, income, information accents | coral, mint, sky | darkExpense, darkIncome, darkInfo |
@@ -171,7 +179,8 @@ Dark mode uses pastel accents; text and icons on them are textHeadline. Use `App
 messages must include explicit text, not merely a coral border.
 
 Prefer `Theme.of(context).colorScheme` and `textTheme` for normal widgets.
-Use direct `AppColors` references only for explicitly defined component recipes.
+Use direct `AppColors` references and the `AppPalette` extension only for explicitly
+defined component recipes.
 Do not assume accent/container pairs meet text-contrast requirements; see section 10.
 Do not apply opacity to normal text to create hierarchy: use its named text role.
 
@@ -305,8 +314,8 @@ instruction that all current buttons already implement one.
 - Scroll content; preserve horizontal padding and keyboard access to actions.
 - Four equally sized avatar cards span the row, with 12px gaps.
 - All unselected cards share surfaceWarm in light mode / darkSurface in dark.
-- Selected cards use primarySubtle / darkSurfaceWarm, primary border, and an
-  honey circle with a textHeadline check anchored to the full card's top-right corner.
+- Selected cards use primarySubtle / darkSurfaceWarm, primary border, and a
+  primary circle with a textHeadline check anchored to the full card's top-right corner.
 - The 20px badge overlaps the corner by 5px, so its center sits 5px inside the
   card's top and right edges. Reserve enough gutter space; the badge must not
   collide with its neighbor or clip.
@@ -345,9 +354,9 @@ instruction that all current buttons already implement one.
 
 ### 7.4 Currency/privacy notice
 
-- Light: securityNoticeBackground and securityNoticeBorder at 70% opacity.
+- Light: primarySubtle fill and noticeBorder outline at 70% opacity.
 - Dark: darkSurfaceWarm fill and darkBorder outline.
-- Both: opaque securityNoticeForeground lock icon, size 18; 10px text gap.
+- Both: opaque progress lock icon, size 18; 10px text gap.
 - Text uses supporting body size but primary text color for readability.
 - Explain currency locking and on-device storage; do not present it as a failure.
 - Do not reuse coral/error styling for this informational notice.
@@ -393,7 +402,7 @@ exact colors, and fonts do not replace this document's tokens or imply seeded
 user data.
 
 - Bottom navigation: Home, Transactions, central Add action, Stats, Profile,
-  with 28px bundled icons. The selected tab has a honey-filled icon and a bold
+  with 28px bundled icons. The selected tab has a primary-filled icon and a bold
   label; keep the selected semantics. There is no container highlight. When any
   label is wider than its slot, hide all four and show icons only, with a
   long-press tooltip and unchanged semantics. Never shrink, truncate or break a
@@ -434,12 +443,15 @@ user data.
   range.
 - Profile settings: two standard cards of divided rows, 16px apart. The first has
   Create profile, Manage categories and Scheduled transactions, each with a
-  leading icon and a chevron. The second has the automatic savings switch and
-  Theme, each with a leading icon. Delete profile follows as an error-colored
+  leading icon and a chevron. The second has the automatic savings switch and the
+  appearance rows, each with a leading icon. Delete profile follows as an error-colored
   outlined button.
-- Profile theme: a row showing the current choice. Tapping anywhere on it opens a
-  menu with System, Light and Dark, the current one checked. System is the
-  default; the choice applies to all profiles.
+- Profile appearance: a "Dark mode" switch and a "Color palette" row. The switch
+  always shows what is in use. The app follows the device until the switch is first
+  changed, then keeps that choice; no row returns to following it. The palette row names the current palette, with one 36px circle per
+  palette below it in that palette's primary color, a textHeadline check on the
+  selected one, and 48px touch targets with a tooltip and semantic label. These
+  choices apply to all profiles.
 - Schedules page: one card per schedule, 8px apart, with the name and an actions
   menu (Skip entry, Edit, Pause or Resume, Cancel schedule in the error color) in
   its header. "Confirm entry" is the only button, shown when an entry is due.
@@ -620,7 +632,9 @@ user data.
 - Use Material icons for actions and status. Categories, avatars, bottom-bar
   destinations, and mascots use the SVGs in `assets/images`.
 - Artwork has a rounded textBody outline, flat pastel fills, and no gradients,
-  CSS, or filters. The bottom-bar outline uses `currentColor`.
+  CSS, or filters. The bottom-bar outline uses `currentColor`, and the selected
+  icons' #FDC46A fill is replaced with the palette's primary. Other artwork keeps its
+  colors in every palette.
 - Category artwork sits on a tile of the category color mixed 35% into white, in
   both themes, so the dark outlines stay visible.
 - Reuse existing navigation and modal helpers; do not stack duplicate create forms.
@@ -649,7 +663,7 @@ Do not silently darken or substitute colors to resolve these issues.
 
 | Gap | Current evidence / impact | Follow-up |
 |---|---|---|
-| Pale pastel marks | Honey on white and pastel donut slices or swatches are below 3:1 | Keep the legend with names and amounts, and never rely on these fills alone |
+| Pale pastel marks | Palette primaries on white and pastel donut slices or swatches are below 3:1 | Keep the legend with names and amounts, and never rely on these fills alone |
 | Washed-out supporting text | bodyMedium defaults to muted; avatar labels are also muted | Consider body text color for essential copy, keeping muted only for secondary hierarchy |
 | Compact touch targets | Quick chips use compact density and shrink-wrapped hit areas | Review expanded invisible targets of at least 48 x 48 without enlarging the visual pills |
 | Partial type-scale enforcement | Shared theme defines five text roles; chips inherit font size; avatar labels inherit button weight | Centralize named styles and explicit sizes in a later code change |

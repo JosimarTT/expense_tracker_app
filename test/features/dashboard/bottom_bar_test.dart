@@ -1,9 +1,48 @@
+import 'dart:io';
+
+import 'package:expense_tracker_app/app/theme/app_palette.dart';
+import 'package:expense_tracker_app/app/theme/app_theme.dart';
 import 'package:expense_tracker_app/features/dashboard/presentation/dashboard_widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  testWidgets('The selected icon is filled with the palette color', (
+    tester,
+  ) async {
+    const honey = Color(0xFFFDC46A);
+    for (final palette in [AppPalette.honey, AppPalette.sage, AppPalette.sky]) {
+      await tester.pumpWidget(
+        MaterialApp(
+          key: ValueKey(palette),
+          theme: AppTheme.build(palette, Brightness.light),
+          home: Scaffold(
+            bottomNavigationBar: DashboardBottomBar(
+              selected: 0,
+              onSelected: (_) {},
+              onAdd: () {},
+            ),
+          ),
+        ),
+      );
+      final loader =
+          tester.widget<SvgPicture>(find.byType(SvgPicture).first).bytesLoader
+              as SvgAssetLoader;
+      Color mapped(Color color) =>
+          loader.colorMapper!.substitute(null, 'path', 'fill', color);
+      expect(mapped(honey), palette.primary);
+      expect(mapped(Colors.white), Colors.white);
+    }
+    // The mapping only works while the artwork uses this exact fill.
+    for (final tab in ['home', 'transactions', 'stats', 'profile']) {
+      expect(
+        File('assets/images/nav/${tab}_selected.svg').readAsStringSync(),
+        contains('fill="#FDC46A"'),
+      );
+    }
+  });
+
   testWidgets('Only the selected tab shows the filled artwork', (tester) async {
     final semantics = tester.ensureSemantics();
     await tester.pumpWidget(

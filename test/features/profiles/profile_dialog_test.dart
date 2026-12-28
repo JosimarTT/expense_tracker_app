@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:expense_tracker_app/app/providers.dart';
 import 'package:expense_tracker_app/app/theme/app_colors.dart';
+import 'package:expense_tracker_app/app/theme/app_palette.dart';
 import 'package:expense_tracker_app/app/theme/app_theme.dart';
 import 'package:expense_tracker_app/features/profiles/domain/profile.dart';
 import 'package:expense_tracker_app/features/profiles/presentation/currency_widgets.dart';
@@ -40,6 +41,7 @@ Future<void> _openForm(
   _RecordingRepository repository, {
   Size size = const Size(800, 900),
   Brightness brightness = Brightness.light,
+  AppPalette palette = AppPalette.honey,
   double scale = 1,
   ValueChanged<String?>? onResult,
 }) async {
@@ -51,7 +53,7 @@ Future<void> _openForm(
     ProviderScope(
       overrides: [profileRepositoryProvider.overrideWithValue(repository)],
       child: MaterialApp(
-        theme: brightness == Brightness.dark ? AppTheme.dark : AppTheme.light,
+        theme: AppTheme.build(palette, brightness),
         builder: (context, child) => MediaQuery(
           data: MediaQuery.of(context)
               .copyWith(textScaler: TextScaler.linear(scale)),
@@ -85,13 +87,10 @@ Future<void> tapVisible(WidgetTester tester, Finder finder) async {
 }
 
 void main() {
-  test('profile currency and notice colors match the screen reference', () {
+  test('profile currency colors match the screen reference', () {
     expect(AppColors.currencyBadgeBackground, const Color(0xFFFEECE8));
     expect(AppColors.currencyBadgeBorder, const Color(0xFFFBD0C8));
     expect(AppColors.currencyBadgeForeground, const Color(0xFFA03A37));
-    expect(AppColors.securityNoticeBackground, const Color(0xFFFFF7E8));
-    expect(AppColors.securityNoticeBorder, const Color(0xFFFCE2AE));
-    expect(AppColors.securityNoticeForeground, const Color(0xFFB5761B));
   });
 
   testWidgets('says once where data is saved', (tester) async {
@@ -108,10 +107,10 @@ void main() {
   });
 
   for (final brightness in Brightness.values) {
-    for (final (size, scale) in [
-      (const Size(320, 568), 2.0),
-      (const Size(390, 844), 1.0),
-      (const Size(1000, 900), 1.0),
+    for (final (size, scale, palette) in [
+      (const Size(320, 568), 2.0, AppPalette.honey),
+      (const Size(390, 844), 1.0, AppPalette.sage),
+      (const Size(1000, 900), 1.0, AppPalette.sky),
     ]) {
       testWidgets('profile form adapts to $brightness at $size, scale $scale', (
         tester,
@@ -123,6 +122,7 @@ void main() {
           repository,
           size: size,
           brightness: brightness,
+          palette: palette,
           scale: scale,
         );
         expect(
@@ -139,10 +139,10 @@ void main() {
         final nekoBackground = nekoStyle.backgroundColor!.resolve({});
         expect(
           nekoBackground,
-          isDark ? AppColors.darkSurfaceWarm : AppColors.primarySubtle,
+          isDark ? palette.darkSurfaceWarm : palette.primarySubtle,
         );
         final nekoBorder = nekoStyle.side!.resolve({})!;
-        expect(nekoBorder.color, AppColors.primary);
+        expect(nekoBorder.color, palette.primary);
         expect(nekoBorder.width, 2);
         final avatarButtons = [
           for (final avatar in ProfileAvatar.values)
@@ -164,7 +164,7 @@ void main() {
               .style!;
           expect(
             style.backgroundColor!.resolve({}),
-            isDark ? AppColors.darkSurface : AppColors.surfaceWarm,
+            isDark ? palette.darkSurface : palette.surfaceWarm,
           );
         }
         expect(
@@ -180,15 +180,13 @@ void main() {
         );
         expect(
           (badgeContainer.decoration! as BoxDecoration).color,
-          isDark
-              ? AppColors.darkSurfaceWarm
-              : AppColors.currencyBadgeBackground,
+          isDark ? palette.darkSurfaceWarm : AppColors.currencyBadgeBackground,
         );
         expect(
           ((badgeContainer.decoration! as BoxDecoration).border! as Border)
               .top
               .color,
-          isDark ? AppColors.darkBorder : AppColors.currencyBadgeBorder,
+          isDark ? palette.darkBorder : AppColors.currencyBadgeBorder,
         );
         expect(
           tester
@@ -204,12 +202,12 @@ void main() {
             .style!;
         expect(
           piggyStyle.backgroundColor!.resolve({}),
-          isDark ? AppColors.darkSurface : AppColors.surfaceWarm,
+          isDark ? palette.darkSurface : palette.surfaceWarm,
         );
         final selectedChip = tester.widget<ChoiceChip>(
           find.byKey(const ValueKey('quick-currency-USD')),
         );
-        expect(selectedChip.selectedColor, AppColors.primary);
+        expect(selectedChip.selectedColor, palette.primary);
         expect(selectedChip.elevation, 0);
         expect(selectedChip.pressElevation, 0);
         expect(
@@ -225,7 +223,7 @@ void main() {
             .style!;
         expect(
           selectedPiggyStyle.backgroundColor!.resolve({}),
-          isDark ? AppColors.darkSurfaceWarm : AppColors.primarySubtle,
+          isDark ? palette.darkSurfaceWarm : palette.primarySubtle,
         );
         await tester.ensureVisible(find.byType(TextFormField));
         await tester.enterText(find.byType(TextFormField), 'Travel');
@@ -244,14 +242,14 @@ void main() {
         expect(
           noticeStyle.color,
           isDark
-              ? AppColors.darkSurfaceWarm
-              : AppColors.securityNoticeBackground.withValues(alpha: 0.7),
+              ? palette.darkSurfaceWarm
+              : palette.primarySubtle.withValues(alpha: 0.7),
         );
         expect(
           noticeStyle.border!.top.color,
           isDark
-              ? AppColors.darkBorder
-              : AppColors.securityNoticeBorder.withValues(alpha: 0.7),
+              ? palette.darkBorder
+              : palette.noticeBorder.withValues(alpha: 0.7),
         );
         expect(
           tester
@@ -262,7 +260,7 @@ void main() {
                 ),
               )
               .color,
-          AppColors.securityNoticeForeground,
+          palette.progress,
         );
         final avatarButton = find.byKey(const ValueKey('avatar-piggy'));
         final checkCenter = tester.getCenter(

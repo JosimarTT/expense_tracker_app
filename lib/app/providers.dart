@@ -70,6 +70,10 @@ final themeChoiceProvider = StreamProvider<ThemeChoice>(
   (ref) => ref.watch(settingsRepositoryProvider).watchThemeChoice(),
 );
 
+final paletteChoiceProvider = StreamProvider<PaletteChoice>(
+  (ref) => ref.watch(settingsRepositoryProvider).watchPaletteChoice(),
+);
+
 final profilesProvider = StreamProvider<List<LocalProfile>>(
   (ref) => ref.watch(profileRepositoryProvider).watchProfiles(),
 );

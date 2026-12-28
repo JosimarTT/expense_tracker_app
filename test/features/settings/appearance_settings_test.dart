@@ -1,0 +1,169 @@
+import 'package:drift/native.dart';
+import 'package:expense_tracker_app/app/expense_tracker_app.dart';
+import 'package:expense_tracker_app/app/providers.dart';
+import 'package:expense_tracker_app/app/theme/app_palette.dart';
+import 'package:expense_tracker_app/core/database/app_database.dart';
+import 'package:expense_tracker_app/features/profiles/data/local_profile_repository.dart';
+import 'package:expense_tracker_app/features/profiles/domain/profile.dart';
+import 'package:expense_tracker_app/features/settings/data/local_settings_repository.dart';
+import 'package:expense_tracker_app/features/settings/domain/settings_repository.dart';
+import 'package:expense_tracker_app/features/settings/presentation/appearance_settings.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+Future<void> settle(WidgetTester tester) async {
+  await tester.runAsync(
+    () => Future<void>.delayed(const Duration(milliseconds: 50)),
+  );
+  await tester.pumpAndSettle();
+}
+
+void main() {
+  late AppDatabase db;
+  setUp(() => db = AppDatabase.forTesting(NativeDatabase.memory()));
+  tearDown(() => db.close());
+
+  test(
+    'the theme choice defaults to system and keeps the latest one',
+    () async {
+      final repository = LocalSettingsRepository(db);
+      expect(await repository.watchThemeChoice().first, ThemeChoice.system);
+      await repository.setThemeChoice(ThemeChoice.dark);
+      await repository.setThemeChoice(ThemeChoice.light);
+      expect(await repository.watchThemeChoice().first, ThemeChoice.light);
+      expect(await db.select(db.appSettings).get(), hasLength(1));
+    },
+  );
+
+  test(
+    'the palette defaults to honey and is saved apart from the theme',
+    () async {
+      final repository = LocalSettingsRepository(db);
+      expect(await repository.watchPaletteChoice().first, PaletteChoice.honey);
+      // Saving the palette first leaves the theme at its default.
+      await repository.setPaletteChoice(PaletteChoice.sage);
+      expect(await repository.watchThemeChoice().first, ThemeChoice.system);
+      await repository.setThemeChoice(ThemeChoice.dark);
+      expect(await repository.watchPaletteChoice().first, PaletteChoice.sage);
+      await repository.setPaletteChoice(PaletteChoice.sky);
+      expect(await repository.watchThemeChoice().first, ThemeChoice.dark);
+      expect(await repository.watchPaletteChoice().first, PaletteChoice.sky);
+      expect(await db.select(db.appSettings).get(), hasLength(1));
+    },
+  );
+
+  for (final device in Brightness.values) {
+    testWidgets('Appearance rows restyle the app on a $device device', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(320, 800);
+      tester.view.devicePixelRatio = 1;
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      tester.platformDispatcher.platformBrightnessTestValue = device;
+      addTearDown(tester.view.reset);
+      addTearDown(tester.platformDispatcher.clearAllTestValues);
+      await tester.runAsync(
+        () => LocalProfileRepository(db).create(
+          const LocalProfile(
+            id: 'a',
+            name: 'Personal',
+            currencyCode: 'USD',
+            currencyScale: 2,
+          ),
+        ),
+      );
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [databaseProvider.overrideWithValue(db)],
+          child: const ExpenseTrackerApp(),
+        ),
+      );
+      await settle(tester);
+      await tester.tap(find.byTooltip('Profile'));
+      await settle(tester);
+
+      final settings = find.byType(AppearanceSettings);
+      final darkMode = find.byKey(const Key('dark-mode'));
+      final other = device == Brightness.dark
+          ? Brightness.light
+          : Brightness.dark;
+      ThemeData theme() => Theme.of(tester.element(settings));
+      void expectShown(Brightness shown) {
+        expect(
+          tester.widget<SwitchListTile>(darkMode).value,
+          shown == Brightness.dark,
+        );
+        expect(theme().brightness, shown);
+      }
+
+      Future<void> tap(Finder finder) async {
+        await tester.ensureVisible(finder);
+        await tester.pumpAndSettle();
+        await tester.tap(finder);
+        await settle(tester);
+      }
+
+      await tester.scrollUntilVisible(
+        settings,
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      // Follows the device until dark mode is first changed.
+      expectShown(device);
+      tester.platformDispatcher.platformBrightnessTestValue = other;
+      await tester.pumpAndSettle();
+      expectShown(other);
+      await tap(darkMode);
+      expectShown(device);
+      await tap(darkMode);
+      expectShown(other);
+      tester.platformDispatcher.platformBrightnessTestValue = device;
+      await tester.pumpAndSettle();
+      expectShown(other);
+
+      final semantics = tester.ensureSemantics();
+      for (final (choice, label) in [
+        (PaletteChoice.sage, 'Sage'),
+        (PaletteChoice.sky, 'Sky'),
+        (PaletteChoice.honey, 'Honey'),
+      ]) {
+        final circle = find.byKey(ValueKey('palette-${choice.name}'));
+        await tap(circle);
+        final palette = AppPalette.of(choice);
+        expect(theme().colorScheme.primary, palette.primary);
+        expect(
+          theme().scaffoldBackgroundColor,
+          other == Brightness.dark
+              ? palette.darkScaffoldBg
+              : palette.scaffoldBg,
+        );
+        expect(
+          find.descendant(of: settings, matching: find.text(label)),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(of: settings, matching: find.byIcon(Icons.check)),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(of: circle, matching: find.byIcon(Icons.check)),
+          findsOneWidget,
+        );
+        expect(tester.getSize(circle), const Size.square(48));
+        expect(
+          tester.getSemantics(
+            find.descendant(of: circle, matching: find.byType(InkWell)),
+          ),
+          isSemantics(label: label, isButton: true, isSelected: true),
+        );
+      }
+      expectShown(other);
+      semantics.dispose();
+      expect(tester.takeException(), isNull);
+
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(milliseconds: 1));
+    });
+  }
+}

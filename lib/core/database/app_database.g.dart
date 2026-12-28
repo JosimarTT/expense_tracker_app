@@ -4983,12 +4983,24 @@ class AppSettings extends Table with TableInfo<AppSettings, AppSetting> {
     aliasedName,
     false,
     type: DriftSqlType.string,
-    requiredDuringInsert: true,
-    $customConstraints:
-        'NOT NULL CHECK (theme_mode IN (\'system\', \'light\', \'dark\'))',
+    requiredDuringInsert: false,
+    $customConstraints: 'NOT NULL DEFAULT \'system\' CHECK (theme_mode IN (\'system\', \'light\', \'dark\'))',
+    defaultValue: const CustomExpression('\'system\''),
+  );
+  static const VerificationMeta _paletteMeta = const VerificationMeta(
+    'palette',
+  );
+  late final GeneratedColumn<String> palette = GeneratedColumn<String>(
+    'palette',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    $customConstraints: 'NOT NULL DEFAULT \'honey\' CHECK (palette IN (\'honey\', \'sage\', \'sky\'))',
+    defaultValue: const CustomExpression('\'honey\''),
   );
   @override
-  List<GeneratedColumn> get $columns => [settingsId, themeMode];
+  List<GeneratedColumn> get $columns => [settingsId, themeMode, palette];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -5012,8 +5024,12 @@ class AppSettings extends Table with TableInfo<AppSettings, AppSetting> {
         _themeModeMeta,
         themeMode.isAcceptableOrUnknown(data['theme_mode']!, _themeModeMeta),
       );
-    } else if (isInserting) {
-      context.missing(_themeModeMeta);
+    }
+    if (data.containsKey('palette')) {
+      context.handle(
+        _paletteMeta,
+        palette.isAcceptableOrUnknown(data['palette']!, _paletteMeta),
+      );
     }
     return context;
   }
@@ -5032,6 +5048,10 @@ class AppSettings extends Table with TableInfo<AppSettings, AppSetting> {
         DriftSqlType.string,
         data['${effectivePrefix}theme_mode'],
       )!,
+      palette: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}palette'],
+      )!,
     );
   }
 
@@ -5047,12 +5067,18 @@ class AppSettings extends Table with TableInfo<AppSettings, AppSetting> {
 class AppSetting extends DataClass implements Insertable<AppSetting> {
   final int settingsId;
   final String themeMode;
-  const AppSetting({required this.settingsId, required this.themeMode});
+  final String palette;
+  const AppSetting({
+    required this.settingsId,
+    required this.themeMode,
+    required this.palette,
+  });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     map['settings_id'] = Variable<int>(settingsId);
     map['theme_mode'] = Variable<String>(themeMode);
+    map['palette'] = Variable<String>(palette);
     return map;
   }
 
@@ -5060,6 +5086,7 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
     return AppSettingsCompanion(
       settingsId: Value(settingsId),
       themeMode: Value(themeMode),
+      palette: Value(palette),
     );
   }
 
@@ -5071,6 +5098,7 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
     return AppSetting(
       settingsId: serializer.fromJson<int>(json['settings_id']),
       themeMode: serializer.fromJson<String>(json['theme_mode']),
+      palette: serializer.fromJson<String>(json['palette']),
     );
   }
   @override
@@ -5079,19 +5107,23 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
     return <String, dynamic>{
       'settings_id': serializer.toJson<int>(settingsId),
       'theme_mode': serializer.toJson<String>(themeMode),
+      'palette': serializer.toJson<String>(palette),
     };
   }
 
-  AppSetting copyWith({int? settingsId, String? themeMode}) => AppSetting(
-    settingsId: settingsId ?? this.settingsId,
-    themeMode: themeMode ?? this.themeMode,
-  );
+  AppSetting copyWith({int? settingsId, String? themeMode, String? palette}) =>
+      AppSetting(
+        settingsId: settingsId ?? this.settingsId,
+        themeMode: themeMode ?? this.themeMode,
+        palette: palette ?? this.palette,
+      );
   AppSetting copyWithCompanion(AppSettingsCompanion data) {
     return AppSetting(
       settingsId: data.settingsId.present
           ? data.settingsId.value
           : this.settingsId,
       themeMode: data.themeMode.present ? data.themeMode.value : this.themeMode,
+      palette: data.palette.present ? data.palette.value : this.palette,
     );
   }
 
@@ -5099,49 +5131,58 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
   String toString() {
     return (StringBuffer('AppSetting(')
           ..write('settingsId: $settingsId, ')
-          ..write('themeMode: $themeMode')
+          ..write('themeMode: $themeMode, ')
+          ..write('palette: $palette')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(settingsId, themeMode);
+  int get hashCode => Object.hash(settingsId, themeMode, palette);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is AppSetting &&
           other.settingsId == this.settingsId &&
-          other.themeMode == this.themeMode);
+          other.themeMode == this.themeMode &&
+          other.palette == this.palette);
 }
 
 class AppSettingsCompanion extends UpdateCompanion<AppSetting> {
   final Value<int> settingsId;
   final Value<String> themeMode;
+  final Value<String> palette;
   const AppSettingsCompanion({
     this.settingsId = const Value.absent(),
     this.themeMode = const Value.absent(),
+    this.palette = const Value.absent(),
   });
   AppSettingsCompanion.insert({
     this.settingsId = const Value.absent(),
-    required String themeMode,
-  }) : themeMode = Value(themeMode);
+    this.themeMode = const Value.absent(),
+    this.palette = const Value.absent(),
+  });
   static Insertable<AppSetting> custom({
     Expression<int>? settingsId,
     Expression<String>? themeMode,
+    Expression<String>? palette,
   }) {
     return RawValuesInsertable({
       if (settingsId != null) 'settings_id': settingsId,
       if (themeMode != null) 'theme_mode': themeMode,
+      if (palette != null) 'palette': palette,
     });
   }
 
   AppSettingsCompanion copyWith({
     Value<int>? settingsId,
     Value<String>? themeMode,
+    Value<String>? palette,
   }) {
     return AppSettingsCompanion(
       settingsId: settingsId ?? this.settingsId,
       themeMode: themeMode ?? this.themeMode,
+      palette: palette ?? this.palette,
     );
   }
 
@@ -5154,6 +5195,9 @@ class AppSettingsCompanion extends UpdateCompanion<AppSetting> {
     if (themeMode.present) {
       map['theme_mode'] = Variable<String>(themeMode.value);
     }
+    if (palette.present) {
+      map['palette'] = Variable<String>(palette.value);
+    }
     return map;
   }
 
@@ -5161,7 +5205,8 @@ class AppSettingsCompanion extends UpdateCompanion<AppSetting> {
   String toString() {
     return (StringBuffer('AppSettingsCompanion(')
           ..write('settingsId: $settingsId, ')
-          ..write('themeMode: $themeMode')
+          ..write('themeMode: $themeMode, ')
+          ..write('palette: $palette')
           ..write(')'))
         .toString();
   }
@@ -8392,11 +8437,13 @@ typedef $ScheduleOccurrencesProcessedTableManager =
     >;
 typedef $AppSettingsCreateCompanionBuilder = AppSettingsCompanion Function({
   Value<int> settingsId,
-  required String themeMode,
+  Value<String> themeMode,
+  Value<String> palette,
 });
 typedef $AppSettingsUpdateCompanionBuilder = AppSettingsCompanion Function({
   Value<int> settingsId,
   Value<String> themeMode,
+  Value<String> palette,
 });
 
 class $AppSettingsFilterComposer extends Composer<_$AppDatabase, AppSettings> {
@@ -8414,6 +8461,11 @@ class $AppSettingsFilterComposer extends Composer<_$AppDatabase, AppSettings> {
 
   ColumnFilters<String> get themeMode => $composableBuilder(
     column: $table.themeMode,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get palette => $composableBuilder(
+    column: $table.palette,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -8436,6 +8488,11 @@ class $AppSettingsOrderingComposer
     column: $table.themeMode,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get palette => $composableBuilder(
+    column: $table.palette,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $AppSettingsAnnotationComposer
@@ -8454,6 +8511,9 @@ class $AppSettingsAnnotationComposer
 
   GeneratedColumn<String> get themeMode =>
       $composableBuilder(column: $table.themeMode, builder: (column) => column);
+
+  GeneratedColumn<String> get palette =>
+      $composableBuilder(column: $table.palette, builder: (column) => column);
 }
 
 class $AppSettingsTableManager
@@ -8486,17 +8546,21 @@ class $AppSettingsTableManager
               ({
                 Value<int> settingsId = const Value.absent(),
                 Value<String> themeMode = const Value.absent(),
+                Value<String> palette = const Value.absent(),
               }) => AppSettingsCompanion(
                 settingsId: settingsId,
                 themeMode: themeMode,
+                palette: palette,
               ),
           createCompanionCallback:
               ({
                 Value<int> settingsId = const Value.absent(),
-                required String themeMode,
+                Value<String> themeMode = const Value.absent(),
+                Value<String> palette = const Value.absent(),
               }) => AppSettingsCompanion.insert(
                 settingsId: settingsId,
                 themeMode: themeMode,
+                palette: palette,
               ),
           withReferenceMapper: (p0) => p0
               .map(

@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 import '../features/dashboard/presentation/dashboard_page.dart';
 import '../features/settings/domain/settings_repository.dart';
 import 'providers.dart';
+import 'theme/app_palette.dart';
 import 'theme/app_theme.dart';
 
 const _monthFirst = Locale('en', 'US');
@@ -17,11 +18,14 @@ class ExpenseTrackerApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = ref.watch(themeChoiceProvider).value ?? ThemeChoice.system;
+    final palette = AppPalette.of(
+      ref.watch(paletteChoiceProvider).value ?? PaletteChoice.honey,
+    );
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       title: 'Expense Tracker',
-      theme: AppTheme.light,
-      darkTheme: AppTheme.dark,
+      theme: AppTheme.build(palette, Brightness.light),
+      darkTheme: AppTheme.build(palette, Brightness.dark),
       themeMode: switch (theme) {
         ThemeChoice.system => ThemeMode.system,
         ThemeChoice.light => ThemeMode.light,
