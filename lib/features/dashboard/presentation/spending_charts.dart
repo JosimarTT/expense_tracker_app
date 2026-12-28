@@ -4,6 +4,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:intl/intl.dart';
 
 import '../../../app/theme/app_colors.dart';
+import '../../../core/widgets/text_width.dart';
 import '../../profiles/domain/category_options.dart';
 import '../../profiles/domain/profile.dart';
 import '../../transactions/domain/transaction_filter.dart';
@@ -68,121 +69,129 @@ class SpendingOverview extends StatelessWidget {
     final legendStyle = theme.textTheme.bodyMedium?.copyWith(
       color: theme.colorScheme.onSurface,
     );
-    double textWidth(String text) {
-      final painter = TextPainter(
-        text: TextSpan(text: text, style: legendStyle),
-        textDirection: Directionality.of(context),
-        textScaler: MediaQuery.textScalerOf(context),
-      )..layout();
-      final width = painter.width;
-      painter.dispose();
-      return width;
-    }
-
-    final percentageWidth = textWidth('100%') + 4;
+    final percentageWidth = textWidth(context, '100%', legendStyle) + 4;
     final amountWidth = entries.fold<double>(0, (width, entry) {
-      final measured = textWidth(money(entry.value));
+      final measured = textWidth(context, money(entry.value), legendStyle);
       return measured > width ? measured : width;
     });
-    final legend = LayoutBuilder(
-      builder: (context, constraints) => Table(
-        columnWidths: {
-          0: const FlexColumnWidth(),
-          1: FixedColumnWidth(
-            (amountWidth + 8).clamp(
-              0,
-              (constraints.maxWidth - percentageWidth) * 0.65,
+    bool amountsFitColumn(double legendWidth) =>
+        amountWidth + 8 <= (legendWidth - percentageWidth) * 0.65;
+    Widget nameCell(int index) => Row(
+      children: [
+        Container(
+          width: 8,
+          height: 8,
+          decoration: BoxDecoration(
+            color: color(index),
+            borderRadius: BorderRadius.circular(4),
+          ),
+        ),
+        const SizedBox(width: 4),
+        Expanded(
+          child: InkWell(
+            onTap: entries[index].key == null ? onShowAll : null,
+            child: Tooltip(
+              message: entries[index].key == null
+                  ? otherDescription
+                  : name(entries[index]),
+              excludeFromSemantics: true,
+              triggerMode: entries[index].key == null
+                  ? TooltipTriggerMode.longPress
+                  : TooltipTriggerMode.tap,
+              child: Text(
+                name(entries[index]),
+                semanticsLabel: entries[index].key == null
+                    ? '$otherDescription. Open Stats for the full breakdown.'
+                    : null,
+                key: ValueKey('legend-category-${entries[index].key}'),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.left,
+                style: legendStyle,
+              ),
             ),
           ),
-          2: FixedColumnWidth(percentageWidth),
-        },
-        defaultVerticalAlignment: TableCellVerticalAlignment.middle,
-        children: [
-          for (var index = 0; index < entries.length; index++)
-            TableRow(
-              children: [
+        ),
+      ],
+    );
+    Widget amountCell(int index, TextAlign align) => Text(
+      money(entries[index].value),
+      key: ValueKey('legend-amount-${entries[index].key}'),
+      textAlign: align,
+      style: legendStyle,
+    );
+    Widget percentageCell(int index) => Text(
+      '${(entries[index].value / analytics.expenseMinor * 100).round()}%',
+      key: ValueKey('legend-percentage-${entries[index].key}'),
+      textAlign: TextAlign.right,
+      style: legendStyle,
+    );
+    final legend = LayoutBuilder(
+      builder: (context, constraints) {
+        if (!amountsFitColumn(constraints.maxWidth)) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (var index = 0; index < entries.length; index++)
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 6),
-                  child: Row(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Container(
-                        width: 8,
-                        height: 8,
-                        decoration: BoxDecoration(
-                          color: color(index),
-                          borderRadius: BorderRadius.circular(4),
-                        ),
+                      Row(
+                        children: [
+                          Expanded(child: nameCell(index)),
+                          const SizedBox(width: 8),
+                          percentageCell(index),
+                        ],
                       ),
-                      const SizedBox(width: 4),
-                      Expanded(
-                        child: InkWell(
-                          onTap: entries[index].key == null ? onShowAll : null,
-                          child: Tooltip(
-                            message: entries[index].key == null
-                                ? otherDescription
-                                : name(entries[index]),
-                            excludeFromSemantics: true,
-                            triggerMode: entries[index].key == null
-                                ? TooltipTriggerMode.longPress
-                                : TooltipTriggerMode.tap,
-                            child: Text(
-                              name(entries[index]),
-                              semanticsLabel: entries[index].key == null
-                                  ? '$otherDescription. Open Stats for the full breakdown.'
-                                  : null,
-                              key: ValueKey(
-                                'legend-category-${entries[index].key}',
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              textAlign: TextAlign.left,
-                              style: legendStyle,
-                            ),
-                          ),
-                        ),
-                      ),
+                      amountCell(index, TextAlign.left),
                     ],
                   ),
                 ),
-                Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 4,
-                    vertical: 6,
+            ],
+          );
+        }
+        return Table(
+          columnWidths: {
+            0: const FlexColumnWidth(),
+            1: FixedColumnWidth(amountWidth + 8),
+            2: FixedColumnWidth(percentageWidth),
+          },
+          defaultVerticalAlignment: TableCellVerticalAlignment.middle,
+          children: [
+            for (var index = 0; index < entries.length; index++)
+              TableRow(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 6),
+                    child: nameCell(index),
                   ),
-                  child: Text(
-                    money(entries[index].value),
-                    key: ValueKey('legend-amount-${entries[index].key}'),
-                    textAlign: TextAlign.center,
-                    style: legendStyle,
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 4,
+                      vertical: 6,
+                    ),
+                    child: amountCell(index, TextAlign.center),
                   ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 6),
-                  child: Text(
-                    '${(entries[index].value / analytics.expenseMinor * 100).round()}%',
-                    key: ValueKey('legend-percentage-${entries[index].key}'),
-                    textAlign: TextAlign.right,
-                    style: legendStyle,
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 6),
+                    child: percentageCell(index),
                   ),
-                ),
-              ],
-            ),
-        ],
-      ),
+                ],
+              ),
+          ],
+        );
+      },
     );
     final chartSize = compact ? 112.0 : 140.0;
     final centerRadius = compact ? 34.0 : 44.0;
     final centerWidth = compact ? 60.0 : 80.0;
     final totalStyle = theme.textTheme.labelLarge;
-    final totalPainter = TextPainter(
-      text: TextSpan(text: money(analytics.expenseMinor), style: totalStyle),
-      textDirection: Directionality.of(context),
-      textScaler: MediaQuery.textScalerOf(context),
-    )..layout();
     final totalFits =
-        totalPainter.width <= centerWidth &&
+        textWidth(context, money(analytics.expenseMinor), totalStyle) <=
+            centerWidth &&
         MediaQuery.textScalerOf(context).scale(16) <= 20;
-    totalPainter.dispose();
     final chart = SizedBox(
       height: chartSize,
       width: chartSize,
@@ -217,13 +226,14 @@ class SpendingOverview extends StatelessWidget {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    if (totalFits)
+                    if (totalFits) ...[
                       Text(
                         money(analytics.expenseMinor),
                         textAlign: TextAlign.center,
                         style: totalStyle,
                       ),
-                    const Text('Total', textAlign: TextAlign.center),
+                      const Text('Total', textAlign: TextAlign.center),
+                    ],
                   ],
                 ),
               ),
@@ -268,6 +278,9 @@ class SpendingOverview extends StatelessWidget {
                               amountWidth +
                               8 +
                               percentageWidth ||
+                      !amountsFitColumn(
+                        constraints.maxWidth - chartSize - 12,
+                      ) ||
                       MediaQuery.textScalerOf(context).scale(16) > 22) {
                     return Column(
                       children: [

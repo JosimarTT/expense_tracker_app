@@ -375,7 +375,10 @@ user data.
 
 - Bottom navigation: Home, Transactions, central Add action, Stats, Profile,
   with 28px bundled icons. The selected tab has a honey-filled icon and a bold
-  label; keep the selected semantics. There is no container highlight.
+  label; keep the selected semantics. There is no container highlight. When any
+  label is wider than its slot, hide all four and show icons only, with a
+  long-press tooltip and unchanged semantics. Never shrink, truncate or break a
+  label mid-word.
 - Home: a single profile-selector/month-controls header without a separate
   greeting/avatar row; settings remain accessible through the Profile tab.
   Retain screen titles on Transactions, Stats, and Profile. Profile shows only its
@@ -551,6 +554,9 @@ user data.
   Omit Home's repeated month and show its total only once: inside the donut if
   it fits, otherwise above it. Large text or long amounts can still stack the
   legend below the chart. Never shrink text or clip money to force two columns.
+  The donut's "Total" caption shows only with the amount inside it. When the
+  widest amount does not fit its column even below the chart, stack each legend
+  entry: category and percentage on one line, amount on the line below.
   Use exact formatted amounts and named categories in legends; colors alone
   must not carry meaning. Daily-chart semantics list dates and amounts.
 - Never invent percentage changes, savings achievements, or chart segments.

@@ -17,13 +17,15 @@ void main() {
   });
   const longName = 'Entertainment and subscriptions for the entire household';
   for (final theme in [AppTheme.light, AppTheme.dark]) {
-    for (final (width, scale) in [
-      (320.0, 1.0),
-      (390.0, 1.0),
-      (760.0, 1.0),
-      (320.0, 2.0),
+    for (final (width, scale, unit) in [
+      (320.0, 1.0, 1),
+      (390.0, 1.0, 1),
+      (760.0, 1.0, 1),
+      (320.0, 2.0, 1),
+      (320.0, 2.0, 1000),
     ]) {
-      testWidgets('Legend columns at $width / $scale / ${theme.brightness}', (
+      final stacked = unit > 1;
+      testWidgets('Legend at $width / $scale / $unit / ${theme.brightness}', (
         tester,
       ) async {
         tester.view.physicalSize = Size(width, 1000);
@@ -54,7 +56,7 @@ void main() {
                               id: id,
                               profileId: 'a',
                               categoryId: id,
-                              amountMinor: amount,
+                              amountMinor: amount * unit,
                               type: TransactionType.expense,
                               occurredAt: DateTime(2026, 10, 1),
                             ),
@@ -92,37 +94,57 @@ void main() {
           expect(categoryText.maxLines, 1);
           expect(categoryText.overflow, TextOverflow.ellipsis);
           expect(categoryText.textAlign, TextAlign.left);
-          expect(tester.widget<Text>(amount).textAlign, TextAlign.center);
-          expect(tester.widget<Text>(percentage).textAlign, TextAlign.right);
           expect(find.text('67%'), findsOneWidget);
           expect(find.text('33%'), findsOneWidget);
+          // The donut's caption and amount appear or hide together.
           expect(
-            tester.getCenter(amount).dx,
-            closeTo(
-              tester
-                  .getCenter(find.byKey(const ValueKey('legend-amount-short')))
-                  .dx,
-              0.1,
-            ),
+            find.text('Total'),
+            scale == 1 ? findsOneWidget : findsNothing,
           );
-          expect(
-            tester.getRect(percentage).right,
-            closeTo(
-              tester
-                  .getRect(
-                    find.byKey(const ValueKey('legend-percentage-short')),
-                  )
-                  .right,
-              0.1,
-            ),
-          );
+          if (stacked) {
+            expect(find.byType(Table), findsNothing);
+            expect(
+              tester.getRect(amount).top,
+              greaterThanOrEqualTo(tester.getRect(category).bottom),
+            );
+            // One line: no break inside the number.
+            expect(
+              tester.getSize(amount).height,
+              tester.getSize(percentage).height,
+            );
+          } else {
+            expect(tester.widget<Text>(amount).textAlign, TextAlign.center);
+            expect(tester.widget<Text>(percentage).textAlign, TextAlign.right);
+            expect(
+              tester.getCenter(amount).dx,
+              closeTo(
+                tester
+                    .getCenter(
+                      find.byKey(const ValueKey('legend-amount-short')),
+                    )
+                    .dx,
+                0.1,
+              ),
+            );
+            expect(
+              tester.getRect(percentage).right,
+              closeTo(
+                tester
+                    .getRect(
+                      find.byKey(const ValueKey('legend-percentage-short')),
+                    )
+                    .right,
+                0.1,
+              ),
+            );
+          }
           expect(find.bySemanticsLabel(RegExp(longName)), findsWidgets);
-          final table = tester.getRect(find.byType(Table));
+          final legend = tester.getRect(category);
           final pie = tester.getRect(find.byType(PieChart));
           if (scale == 1 && width >= 390) {
-            expect(table.left, greaterThan(pie.right));
+            expect(legend.left, greaterThan(pie.right));
           } else {
-            expect(table.top, greaterThan(pie.bottom));
+            expect(legend.top, greaterThan(pie.bottom));
           }
           await tester.tap(category);
           await tester.pumpAndSettle();

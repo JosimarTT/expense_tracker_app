@@ -32,4 +32,44 @@ void main() {
     );
     semantics.dispose();
   });
+
+  for (final (width, scale, labelled) in [
+    (800.0, 1.0, true),
+    (320.0, 2.0, false),
+  ]) {
+    testWidgets('Labels at $width / $scale fit or are all hidden', (
+      tester,
+    ) async {
+      tester.view.physicalSize = Size(width, 600);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final semantics = tester.ensureSemantics();
+      var selected = 0;
+      await tester.pumpWidget(
+        MaterialApp(
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context)
+                .copyWith(textScaler: TextScaler.linear(scale)),
+            child: child!,
+          ),
+          home: Scaffold(
+            bottomNavigationBar: DashboardBottomBar(
+              selected: 0,
+              onSelected: (value) => selected = value,
+              onAdd: () {},
+            ),
+          ),
+        ),
+      );
+      for (final label in ['Home', 'Transactions', 'Stats', 'Profile']) {
+        expect(find.text(label), labelled ? findsOneWidget : findsNothing);
+        expect(find.byTooltip(label), labelled ? findsNothing : findsOneWidget);
+        expect(find.bySemanticsLabel(RegExp(label)), findsOneWidget);
+      }
+      await tester.tap(find.byKey(const ValueKey('dashboard-tab-1')));
+      expect(selected, 1);
+      expect(tester.takeException(), isNull);
+      semantics.dispose();
+    });
+  }
 }

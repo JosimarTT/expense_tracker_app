@@ -3,6 +3,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:intl/intl.dart';
 
 import '../../../app/theme/app_colors.dart';
+import '../../../core/widgets/text_width.dart';
 import '../../budgets/domain/budget_calculator.dart';
 
 class DashboardSummaryCard extends StatelessWidget {
@@ -315,39 +316,80 @@ class DashboardBottomBar extends StatelessWidget {
       top: false,
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 8),
-        child: Row(
-          children: [
-            _destination(context, 0, 'Home', 'home'),
-            _destination(context, 1, 'Transactions', 'transactions'),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 4),
-              child: SizedBox(
-                width: 54,
-                height: 54,
-                child: IconButton.filled(
-                  key: const Key('add-transaction'),
-                  tooltip: 'Add transaction',
-                  onPressed: onAdd,
-                  icon: const Icon(Icons.add, size: 28),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            // The Add button and its padding take 62; the tabs share the rest.
+            final slot = (constraints.maxWidth - 62) / 4;
+            final style = Theme.of(context).textTheme.labelSmall
+                ?.copyWith(fontWeight: FontWeight.w700);
+            final showLabels = _labels.every(
+              (label) => textWidth(context, label, style) <= slot,
+            );
+            Widget tab(int index, String icon) =>
+                _destination(context, index, icon, showLabels);
+            return Row(
+              children: [
+                tab(0, 'home'),
+                tab(1, 'transactions'),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                  child: SizedBox(
+                    width: 54,
+                    height: 54,
+                    child: IconButton.filled(
+                      key: const Key('add-transaction'),
+                      tooltip: 'Add transaction',
+                      onPressed: onAdd,
+                      icon: const Icon(Icons.add, size: 28),
+                    ),
+                  ),
                 ),
-              ),
-            ),
-            _destination(context, 2, 'Stats', 'stats'),
-            _destination(context, 3, 'Profile', 'profile'),
-          ],
+                tab(2, 'stats'),
+                tab(3, 'profile'),
+              ],
+            );
+          },
         ),
       ),
     ),
   );
 
+  static const _labels = ['Home', 'Transactions', 'Stats', 'Profile'];
+
   Widget _destination(
     BuildContext context,
     int index,
-    String label,
     String icon,
+    bool showLabel,
   ) {
+    final label = _labels[index];
     final theme = Theme.of(context);
     final active = selected == index;
+    final content = Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          SvgPicture.asset(
+            'assets/images/nav/$icon${active ? '_selected' : ''}.svg',
+            width: 28,
+            height: 28,
+            theme: SvgTheme(currentColor: theme.colorScheme.onSurface),
+            excludeFromSemantics: true,
+          ),
+          if (showLabel) ...[
+            const SizedBox(height: 4),
+            Text(
+              label,
+              textAlign: TextAlign.center,
+              style: theme.textTheme.labelSmall?.copyWith(
+                fontWeight: active ? FontWeight.w700 : null,
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
     return Expanded(
       child: Semantics(
         selected: active,
@@ -357,29 +399,13 @@ class DashboardBottomBar extends StatelessWidget {
           key: ValueKey('dashboard-tab-$index'),
           borderRadius: BorderRadius.circular(20),
           onTap: () => onSelected(index),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 8),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                SvgPicture.asset(
-                  'assets/images/nav/$icon${active ? '_selected' : ''}.svg',
-                  width: 28,
-                  height: 28,
-                  theme: SvgTheme(currentColor: theme.colorScheme.onSurface),
+          child: showLabel
+              ? content
+              : Tooltip(
+                  message: label,
                   excludeFromSemantics: true,
+                  child: content,
                 ),
-                const SizedBox(height: 4),
-                Text(
-                  label,
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    fontWeight: active ? FontWeight.w700 : null,
-                  ),
-                ),
-              ],
-            ),
-          ),
         ),
       ),
     );
