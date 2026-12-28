@@ -786,7 +786,8 @@ class _ProfileDashboardState extends ConsumerState<_ProfileDashboard> {
             margin: EdgeInsets.zero,
             color: Theme.of(context).colorScheme.primaryContainer,
             child: ListTile(
-              contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+              // The close button's own padding completes the 16px inset.
+              contentPadding: const EdgeInsets.only(left: 16, right: 4),
               leading: Icon(
                 Icons.swipe_left_rounded,
                 color: Theme.of(context).colorScheme.onPrimaryContainer,

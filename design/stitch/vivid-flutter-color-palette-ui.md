@@ -263,6 +263,9 @@ components with different intrinsic spacing:
 - A card title keeps 16px above and below it even with an action beside it:
   `CardHeader` pads the title 12px, so the card uses 4px top padding and a 4px
   gap below. The action keeps its 48px touch target.
+- A trailing icon button uses 4px right padding, so that its icon lines up
+  with the month selector's chevron (swipe hint, Monthly budget header). The
+  rest of the card content keeps the 16px inset.
 - Related transaction rows have 8px separation. Standard dashboard cards have
   16px separation; distinct sections use 24px. The Home summary is one group
   with 12px gaps: Expenses spans the full width with a `headlineMedium`

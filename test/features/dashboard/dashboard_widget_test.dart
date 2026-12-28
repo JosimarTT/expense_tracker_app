@@ -783,9 +783,10 @@ void main() {
               card.key == const Key('dashboard-empty')
                   ? const EdgeInsets.all(24)
                   // CardHeader brings the rest of the top spacing.
-                  : card.key == const Key('recent-transactions') ||
-                        card.key == const Key('monthly-budget')
+                  : card.key == const Key('recent-transactions')
                   ? const EdgeInsets.fromLTRB(16, 4, 16, 16)
+                  : card.key == const Key('monthly-budget')
+                  ? const EdgeInsets.fromLTRB(16, 4, 4, 16)
                   : const EdgeInsets.all(16),
             );
           }
@@ -871,6 +872,13 @@ void main() {
       await tester.scrollUntilVisible(find.text('Needs · 60%'), 200);
       await tester.ensureVisible(delete);
       await tester.pumpAndSettle();
+      expect(
+        tester.getRect(find.byIcon(Icons.delete_outline_rounded)).right,
+        closeTo(
+          tester.getRect(find.byKey(const Key('monthly-budget'))).right - 16,
+          0.1,
+        ),
+      );
       await tester.tap(find.byTooltip('Edit monthly budget'));
       await tester.pumpAndSettle();
       expect(find.byType(TextField), findsNWidgets(3));
@@ -1399,6 +1407,10 @@ void main() {
     expect(
       tester.widget<Card>(hint).color,
       Theme.of(tester.element(hint)).colorScheme.primaryContainer,
+    );
+    expect(
+      tester.getRect(find.byIcon(Icons.close)).right,
+      closeTo(tester.getRect(hint).right - 16, 0.1),
     );
     await tester.tap(find.byTooltip('Dismiss hint'));
     await tester.pumpAndSettle();
