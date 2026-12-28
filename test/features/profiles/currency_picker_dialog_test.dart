@@ -161,6 +161,23 @@ void main() {
     }
   }
 
+  for (final brightness in Brightness.values) {
+    testWidgets('selected row has its own fill in $brightness', (tester) async {
+      await _openPicker(tester, brightness: brightness);
+      Color fill(String code) => tester
+          .widget<Material>(
+            find
+                .ancestor(
+                  of: find.byKey(ValueKey('currency-$code')),
+                  matching: find.byType(Material),
+                )
+                .first,
+          )
+          .color!;
+      expect(fill('USD'), isNot(fill('EUR')));
+    });
+  }
+
   testWidgets('cancel returns no replacement currency', (tester) async {
     String? selected = 'unchanged';
     await _openPicker(tester, onResult: (value) => selected = value);

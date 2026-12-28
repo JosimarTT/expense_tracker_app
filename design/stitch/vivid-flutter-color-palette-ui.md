@@ -342,7 +342,8 @@ instruction that all current buttons already implement one.
 - The badge is decorative; the selector's textual code/name carries its meaning.
 - Currency picker dialog: max width 480 and 85% of available height; padding 20.
 - Picker rows center the badge, text and check vertically. The selected row
-  uses `primaryContainer` and a trailing check.
+  has a trailing check and its own fill: `primaryContainer` in light mode, and
+  in dark mode 20% `primary` blended over the unselected row color.
 - Search matches supported names/codes/countries. Show explicit no-results text,
   result counts, and a clear-search affordance. Cancellation preserves selection.
 
