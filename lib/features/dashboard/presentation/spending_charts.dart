@@ -406,6 +406,12 @@ class SpendingTrendChart extends StatelessWidget {
         if (analytics.periodMinor[index] > BigInt.zero)
           '${periodFormat.format(analytics.periodStart(index))}: ${formatAmount(analytics.periodMinor[index])}',
     ];
+    // Label ticks count from the first period: weekly steps for daily trends
+    // longer than a week, about four steps for the other granularities.
+    final count = analytics.periodMinor.length;
+    final labelInterval = analytics.granularity == PeriodGranularity.day
+        ? (count > 7 ? 7 : 1)
+        : (count / 4).ceil().clamp(1, double.infinity).toInt();
     return Card(
       key: const Key('spending-trend'),
       margin: EdgeInsets.zero,
@@ -446,7 +452,7 @@ class SpendingTrendChart extends StatelessWidget {
                             : analytics.periodMinor.length.toDouble(),
                         minY: 0,
                         maxY: 1,
-                        clipData: const FlClipData.all(),
+                        baselineX: 1,
                         borderData: FlBorderData(show: false),
                         gridData: const FlGridData(show: false),
                         titlesData: FlTitlesData(
@@ -462,18 +468,16 @@ class SpendingTrendChart extends StatelessWidget {
                           bottomTitles: AxisTitles(
                             sideTitles: SideTitles(
                               showTitles: true,
-                              interval:
-                                  analytics.granularity == PeriodGranularity.day
-                                  ? 7
-                                  : (analytics.periodMinor.length / 4)
-                                        .ceilToDouble()
-                                        .clamp(1, double.infinity),
+                              interval: labelInterval.toDouble(),
                               reservedSize:
                                   MediaQuery.textScalerOf(context).scale(20) +
                                   8,
                               getTitlesWidget: (value, meta) => Text(
+                                // The chart also asks for the last value, even
+                                // off step, where it would crowd its neighbor.
                                 value < 1 ||
-                                        value > analytics.periodMinor.length
+                                        value > count ||
+                                        (value - 1) % labelInterval != 0
                                     ? ''
                                     : analytics.granularity ==
                                           PeriodGranularity.day
@@ -496,6 +500,7 @@ class SpendingTrendChart extends StatelessWidget {
                         ),
                         lineTouchData: LineTouchData(
                           touchTooltipData: LineTouchTooltipData(
+                            fitInsideHorizontally: true,
                             getTooltipItems: (spots) => [
                               for (final spot in spots)
                                 LineTooltipItem(

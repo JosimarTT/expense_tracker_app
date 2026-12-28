@@ -2,6 +2,7 @@ import 'package:expense_tracker_app/app/theme/app_theme.dart';
 import 'package:expense_tracker_app/features/dashboard/domain/spending_analytics.dart';
 import 'package:expense_tracker_app/features/dashboard/presentation/spending_charts.dart';
 import 'package:expense_tracker_app/features/transactions/domain/financial_transaction.dart';
+import 'package:expense_tracker_app/features/transactions/domain/transaction_filter.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
@@ -260,6 +261,65 @@ void main() {
         expect(tester.takeException(), isNull);
       },
     );
+  }
+
+  for (final (granularity, count, labels) in [
+    (PeriodGranularity.day, 31, ['1', '8', '15', '22', '29']),
+    (PeriodGranularity.day, 29, ['1', '8', '15', '22', '29']),
+    (PeriodGranularity.day, 7, ['1', '2', '3', '4', '5', '6', '7']),
+    (
+      PeriodGranularity.month,
+      12,
+      ['Jan 2026', 'Apr 2026', 'Jul 2026', 'Oct 2026'],
+    ),
+  ]) {
+    testWidgets('Trend labels $count ${granularity.name} periods evenly', (
+      tester,
+    ) async {
+      DateTime start(int index) => granularity == PeriodGranularity.month
+          ? DateTime(2026, index + 1)
+          : DateTime(2026, 1, index + 1);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light,
+          home: Scaffold(
+            body: SpendingTrendChart(
+              analytics: SpendingAnalytics.aggregated(
+                month: DateTime(2026),
+                totals: TransactionTotals(expense: BigInt.from(count)),
+                categories: const {},
+                periods: [
+                  for (var index = 0; index < count; index++)
+                    PeriodTotal(
+                      start: start(index),
+                      end: start(index + 1),
+                      totals: TransactionTotals(expense: BigInt.one),
+                    ),
+                ],
+                granularity: granularity,
+                periodLabel: 'Range',
+                comparePreviousMonth: false,
+              ),
+              formatAmount: (amount) => '\$$amount',
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final shown = tester
+          .widgetList<Text>(
+            find.descendant(
+              of: find.byType(LineChart),
+              matching: find.byType(Text),
+            ),
+          )
+          .map((text) => text.data)
+          .where((data) => data!.isNotEmpty);
+      expect(shown, labels);
+      final data = tester.widget<LineChart>(find.byType(LineChart)).data;
+      expect(data.lineTouchData.touchTooltipData.fitInsideHorizontally, isTrue);
+      expect(data.clipData.any, isFalse);
+    });
   }
 
   testWidgets('Detailed overview retains all categories', (tester) async {
