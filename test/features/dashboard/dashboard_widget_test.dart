@@ -13,6 +13,7 @@ import 'package:expense_tracker_app/features/dashboard/presentation/spending_cha
 import 'package:fl_chart/fl_chart.dart';
 import 'package:expense_tracker_app/features/profiles/data/local_profile_repository.dart';
 import 'package:expense_tracker_app/features/profiles/domain/profile.dart';
+import 'package:expense_tracker_app/features/profiles/presentation/profile_selector.dart';
 import 'package:expense_tracker_app/features/transactions/data/repositories/local_transaction_repository.dart';
 import 'package:expense_tracker_app/features/transactions/domain/entities/financial_transaction.dart';
 import 'package:expense_tracker_app/features/transactions/presentation/providers/transaction_scope_provider.dart';
@@ -1538,7 +1539,7 @@ void main() {
   );
 
   testWidgets(
-    'Chart segments use design tokens and semantic descriptions expose exact amounts',
+    'Chart segments use category colors and semantic descriptions expose exact amounts',
     (tester) async {
       await tester.runAsync(() async {
         for (final (id, category, amount) in [
@@ -1565,10 +1566,25 @@ void main() {
         await tester.pumpAndSettle();
         final pie = tester.widget<PieChart>(find.byType(PieChart));
         expect(pie.data.sections.map((entry) => entry.color), [
-          AppColors.coral,
-          AppColors.sky,
-          AppColors.lavender,
+          const Color(0xFF2E7D32),
+          const Color(0xFF00838F),
+          const Color(0xFF1565C0),
         ]);
+        final dot = tester.widget<Container>(
+          find
+              .descendant(
+                of: find.ancestor(
+                  of: find.byKey(const ValueKey('legend-category-housing')),
+                  matching: find.byType(Row),
+                ),
+                matching: find.byType(Container),
+              )
+              .first,
+        );
+        expect(
+          (dot.decoration! as BoxDecoration).color,
+          const Color(0xFF1565C0),
+        );
         expect(pie.data.sections.first.value, 50);
         expect(find.text('Groceries'), findsWidgets);
         expect(find.text(r'$3.00'), findsOneWidget);
@@ -1594,13 +1610,52 @@ void main() {
         );
         expect(semanticsWidget.properties.label, contains(r'$6.00'));
         final chart = tester.widget<LineChart>(find.byType(LineChart));
-        expect(chart.data.lineBarsData.single.color, AppColors.mint);
+        expect(chart.data.lineBarsData.single.color, AppColors.coral);
+        expect(
+          chart.data.lineBarsData.single.belowBarData.color,
+          AppColors.coralLight,
+        );
         await close(tester);
       } finally {
         semantics.dispose();
       }
     },
   );
+
+  testWidgets('Profile tab has a profile selector but no month controls', (
+    tester,
+  ) async {
+    await open(tester);
+    await tester.tap(find.byKey(const Key('dashboard-tab-3')));
+    await settle(tester);
+    expect(find.text('Profile & settings'), findsOneWidget);
+    expect(find.byType(ProfileSelector), findsOneWidget);
+    expect(find.byTooltip('Previous month'), findsNothing);
+    expect(find.byTooltip('Next month'), findsNothing);
+    expect(find.byTooltip('Settings and tracker management'), findsNothing);
+    await close(tester);
+  });
+
+  testWidgets('Savings amounts have no sign', (tester) async {
+    await tester.runAsync(() async {
+      await save('Pay', TransactionType.income, 1000);
+      await save('Food', TransactionType.expense, 200);
+      await save('Fund', TransactionType.savings, 300);
+    });
+    await open(tester);
+    await tester.tap(find.byKey(const Key('dashboard-tab-1')));
+    await settle(tester);
+    for (final (id, amount) in [
+      ('Pay', r'+$10.00'),
+      ('Food', r'-$2.00'),
+      ('Fund', r'$3.00'),
+    ]) {
+      final label = find.byKey(ValueKey('transaction-amount-$id'));
+      await tester.scrollUntilVisible(label, 200);
+      expect(tester.widget<Text>(label).data, amount);
+    }
+    await close(tester);
+  });
 
   testWidgets('Home Other opens the complete Stats breakdown', (tester) async {
     await tester.runAsync(() async {

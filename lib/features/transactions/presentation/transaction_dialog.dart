@@ -3,9 +3,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../../app/providers.dart';
+import '../../../core/errors/error_message.dart';
 import '../../../core/money/amount_input_formatter.dart';
 import '../../../core/money/decimal_input.dart';
 import '../../../core/money/money_format.dart';
+import '../../../core/widgets/adaptive_form.dart';
 import '../../profiles/domain/profile.dart';
 import '../domain/entities/financial_transaction.dart';
 
@@ -97,7 +99,7 @@ class _TransactionDialogState extends ConsumerState<TransactionDialog> {
       if (mounted) {
         setState(() {
           _saving = false;
-          _error = 'Could not save transaction: $error';
+          _error = 'Could not save transaction: ${errorMessage(error)}';
         });
       }
     }
@@ -124,93 +126,88 @@ class _TransactionDialogState extends ConsumerState<TransactionDialog> {
   }
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
-    title: Text(
-      widget.existing == null ? 'Add transaction' : 'Edit transaction',
-    ),
-    content: SingleChildScrollView(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          TextField(
-            controller: _amount,
-            inputFormatters: [
-              AmountInputFormatter(
-                widget.profile.currencyScale,
-                decimalSeparator: _decimalSeparator,
-              ),
-            ],
-            enabled: !_saving,
-            keyboardType: TextInputType.numberWithOptions(
-              decimal: widget.profile.currencyScale > 0,
+  Widget build(BuildContext context) => AdaptiveForm(
+    saving: _saving,
+    title: widget.existing == null ? 'Add transaction' : 'Edit transaction',
+    content: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        TextField(
+          controller: _amount,
+          inputFormatters: [
+            AmountInputFormatter(
+              widget.profile.currencyScale,
+              decimalSeparator: _decimalSeparator,
             ),
-            decoration: InputDecoration(
-              labelText: 'Amount (${widget.profile.currencyCode})',
-            ),
+          ],
+          enabled: !_saving,
+          keyboardType: TextInputType.numberWithOptions(
+            decimal: widget.profile.currencyScale > 0,
           ),
-          DropdownButtonFormField<TransactionType>(
-            initialValue: _type,
-            decoration: const InputDecoration(labelText: 'Type'),
-            items: [
-              for (final type in TransactionType.values)
-                if (_selectableCategories.any(
-                      (category) =>
-                          category.type == type && !category.isArchived,
-                    ) ||
-                    type == _type)
-                  DropdownMenuItem(value: type, child: Text(type.label)),
-            ],
-            onChanged: _saving
-                ? null
-                : (value) => setState(() {
-                    if (value == _type) return;
-                    _type = value!;
-                    _category = _selectableCategories
-                        .firstWhere(
-                          (category) =>
-                              category.type == _type && !category.isArchived,
-                        )
-                        .id;
-                  }),
+          decoration: InputDecoration(
+            labelText: 'Amount (${widget.profile.currencyCode})',
           ),
-          DropdownButtonFormField<String>(
-            key: ValueKey(_type),
-            initialValue: _category,
-            decoration: const InputDecoration(labelText: 'Category'),
-            items: [
-              for (final category in _selectableCategories.where(
-                (category) => category.type == _type,
-              ))
-                DropdownMenuItem(
-                  value: category.id,
-                  child: Text(category.name),
-                ),
-            ],
-            onChanged: _saving
-                ? null
-                : (value) => setState(() => _category = value!),
+        ),
+        DropdownButtonFormField<TransactionType>(
+          isExpanded: true,
+          initialValue: _type,
+          decoration: const InputDecoration(labelText: 'Type'),
+          items: [
+            for (final type in TransactionType.values)
+              if (_selectableCategories.any(
+                    (category) => category.type == type && !category.isArchived,
+                  ) ||
+                  type == _type)
+                DropdownMenuItem(value: type, child: Text(type.label)),
+          ],
+          onChanged: _saving
+              ? null
+              : (value) => setState(() {
+                  if (value == _type) return;
+                  _type = value!;
+                  _category = _selectableCategories
+                      .firstWhere(
+                        (category) =>
+                            category.type == _type && !category.isArchived,
+                      )
+                      .id;
+                }),
+        ),
+        DropdownButtonFormField<String>(
+          isExpanded: true,
+          key: ValueKey(_type),
+          initialValue: _category,
+          decoration: const InputDecoration(labelText: 'Category'),
+          items: [
+            for (final category in _selectableCategories.where(
+              (category) => category.type == _type,
+            ))
+              DropdownMenuItem(value: category.id, child: Text(category.name)),
+          ],
+          onChanged: _saving
+              ? null
+              : (value) => setState(() => _category = value!),
+        ),
+        TextButton(
+          onPressed: _saving ? null : _pickDate,
+          child: Text('Date: ${DateFormat.yMMMd().format(_date)}'),
+        ),
+        TextField(
+          controller: _notes,
+          enabled: !_saving,
+          minLines: 1,
+          maxLines: 4,
+          decoration: const InputDecoration(
+            labelText: 'Notes (optional)',
+            hintText: 'Add details about this transaction',
           ),
-          TextButton(
-            onPressed: _saving ? null : _pickDate,
-            child: Text('Date: ${DateFormat.yMMMd().format(_date)}'),
+        ),
+        if (_error != null)
+          Text(
+            _error!,
+            style: TextStyle(color: Theme.of(context).colorScheme.error),
           ),
-          TextField(
-            controller: _notes,
-            enabled: !_saving,
-            minLines: 1,
-            maxLines: 4,
-            decoration: const InputDecoration(
-              labelText: 'Notes (optional)',
-              hintText: 'Add details about this transaction',
-            ),
-          ),
-          if (_error != null)
-            Text(
-              _error!,
-              style: TextStyle(color: Theme.of(context).colorScheme.error),
-            ),
-        ],
-      ),
+      ],
     ),
     actions: [
       TextButton(

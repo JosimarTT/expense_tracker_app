@@ -3,9 +3,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../../app/providers.dart';
+import '../../../core/errors/error_message.dart';
 import '../../../core/money/amount_input_formatter.dart';
 import '../../../core/money/decimal_input.dart';
 import '../../../core/money/money_format.dart';
+import '../../../core/widgets/adaptive_form.dart';
 import '../../profiles/domain/profile.dart';
 import '../domain/transaction_schedule.dart';
 
@@ -67,61 +69,57 @@ class _ConfirmEntryDialogState extends ConsumerState<ConfirmEntryDialog> {
       if (mounted) {
         setState(() {
           _posting = false;
-          _error = 'Could not post entry: $error';
+          _error = 'Could not post entry: ${errorMessage(error)}';
         });
       }
     }
   }
 
   @override
-  Widget build(BuildContext context) => PopScope(
-    canPop: !_posting,
-    child: AlertDialog(
-      title: const Text('Confirm entry'),
-      content: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              widget.schedule.name,
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
-            Text('Due ${DateFormat.yMMMd().format(widget.schedule.nextDate!)}'),
-            const SizedBox(height: 16),
-            TextField(
-              controller: _amount,
-              inputFormatters: [
-                AmountInputFormatter(
-                  widget.profile.currencyScale,
-                  decimalSeparator: _decimalSeparator,
-                ),
-              ],
-              enabled: !_posting,
-              keyboardType: TextInputType.numberWithOptions(
-                decimal: widget.profile.currencyScale > 0,
-              ),
-              decoration: InputDecoration(
-                labelText: 'Amount (${widget.profile.currencyCode})',
-                helperText: 'Changes this entry only, not the schedule.',
-                helperMaxLines: 3,
-                errorText: _error,
-                errorMaxLines: 5,
-              ),
+  Widget build(BuildContext context) => AdaptiveForm(
+    saving: _posting,
+    title: 'Confirm entry',
+    content: Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          widget.schedule.name,
+          style: Theme.of(context).textTheme.titleMedium,
+        ),
+        Text('Due ${DateFormat.yMMMd().format(widget.schedule.nextDate!)}'),
+        const SizedBox(height: 16),
+        TextField(
+          controller: _amount,
+          inputFormatters: [
+            AmountInputFormatter(
+              widget.profile.currencyScale,
+              decimalSeparator: _decimalSeparator,
             ),
           ],
-        ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: _posting ? null : () => Navigator.pop(context),
-          child: const Text('Cancel'),
-        ),
-        FilledButton(
-          onPressed: _posting ? null : _post,
-          child: Text(_posting ? 'Posting...' : 'Post entry'),
+          enabled: !_posting,
+          keyboardType: TextInputType.numberWithOptions(
+            decimal: widget.profile.currencyScale > 0,
+          ),
+          decoration: InputDecoration(
+            labelText: 'Amount (${widget.profile.currencyCode})',
+            helperText: 'Changes this entry only, not the schedule.',
+            helperMaxLines: 3,
+            errorText: _error,
+            errorMaxLines: 5,
+          ),
         ),
       ],
     ),
+    actions: [
+      TextButton(
+        onPressed: _posting ? null : () => Navigator.pop(context),
+        child: const Text('Cancel'),
+      ),
+      FilledButton(
+        onPressed: _posting ? null : _post,
+        child: Text(_posting ? 'Posting...' : 'Post entry'),
+      ),
+    ],
   );
 }

@@ -1,0 +1,131 @@
+import 'package:flutter/material.dart';
+
+/// Opens a form as a bottom sheet on narrow screens and as a dialog otherwise.
+/// Only the form's own actions or system back close it, so input is not lost.
+Future<T?> showAdaptiveForm<T>({
+  required BuildContext context,
+  required WidgetBuilder builder,
+}) {
+  final barrier = Theme.of(context).colorScheme.onSurface
+      .withValues(alpha: 0.25);
+  if (MediaQuery.sizeOf(context).width < 600) {
+    return showModalBottomSheet<T>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      isDismissible: false,
+      enableDrag: false,
+      barrierColor: barrier,
+      builder: (context) => Padding(
+        padding: EdgeInsets.only(
+          bottom: MediaQuery.viewInsetsOf(context).bottom,
+        ),
+        child: builder(context),
+      ),
+    );
+  }
+  return showDialog<T>(
+    context: context,
+    barrierDismissible: false,
+    barrierColor: barrier,
+    builder: builder,
+  );
+}
+
+/// Whether [context] is inside a form that [showAdaptiveForm] opened as a sheet.
+bool isInBottomSheet(BuildContext context) =>
+    ModalRoute.of(context) is ModalBottomSheetRoute;
+
+/// The height a form may use above the keyboard and inside the safe areas.
+double adaptiveFormMaxHeight(BuildContext context) {
+  final media = MediaQuery.of(context);
+  return (media.size.height -
+          media.viewInsets.bottom -
+          media.padding.vertical) *
+      0.9;
+}
+
+/// Shared layout for forms opened with [showAdaptiveForm].
+class AdaptiveForm extends StatelessWidget {
+  const AdaptiveForm({
+    required this.title,
+    required this.content,
+    required this.actions,
+    required this.saving,
+    this.dialogWidth,
+    super.key,
+  });
+
+  final String title;
+
+  /// Scrolled by this widget.
+  final Widget content;
+  final List<Widget> actions;
+
+  /// Blocks system back while true.
+  final bool saving;
+  final double? dialogWidth;
+
+  @override
+  Widget build(BuildContext context) => PopScope(
+    canPop: !saving,
+    child: isInBottomSheet(context)
+        ? _sheet(context)
+        : AlertDialog(
+            title: Text(title),
+            content: SizedBox(
+              width: dialogWidth,
+              child: SingleChildScrollView(child: content),
+            ),
+            actions: actions,
+          ),
+  );
+
+  Widget _sheet(BuildContext context) {
+    final maxHeight = adaptiveFormMaxHeight(context);
+    // Pinned actions would leave no room for the fields on short screens.
+    final pinActions =
+        maxHeight >= MediaQuery.textScalerOf(context).scale(16) * 20;
+    final actionBar = Padding(
+      padding: const EdgeInsets.only(top: 16),
+      child: OverflowBar(
+        alignment: MainAxisAlignment.end,
+        overflowAlignment: OverflowBarAlignment.end,
+        spacing: 8,
+        children: actions,
+      ),
+    );
+    return SafeArea(
+      top: false,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxHeight: maxHeight),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Flexible(
+                child: SingleChildScrollView(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(
+                        title,
+                        style: Theme.of(context).textTheme.titleLarge,
+                      ),
+                      const SizedBox(height: 16),
+                      content,
+                      if (!pinActions) actionBar,
+                    ],
+                  ),
+                ),
+              ),
+              if (pinActions) actionBar,
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

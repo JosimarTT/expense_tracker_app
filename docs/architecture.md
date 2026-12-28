@@ -17,7 +17,7 @@ read a remote database.
 | IDs | `uuid` v7 | Time-ordered, globally unique IDs generated on the device before saving. |
 | Charts | `fl_chart` | Category pie chart and spending line chart. Budget and savings progress use Flutter progress indicators. |
 | Images | `flutter_svg` | Renders the bundled welcome mascot. |
-| Formatting | `intl` | Locale-aware grouping and dates. Amount input accepts a comma or dot and shows the device locale's. |
+| Formatting | `intl` + `flutter_localizations` | Amounts follow the device locale; input accepts a comma or dot and shows the locale's. The app is in English only: dates and pickers use US order in the US region and day-first (`en_GB`) elsewhere, set in `lib/app/expense_tracker_app.dart`. |
 | Code generation | `drift_dev` + `build_runner` | Generates and statically checks database bindings. |
 
 The `build_runner` upper bound avoids version 2.17.1's `build` 5 dependency,

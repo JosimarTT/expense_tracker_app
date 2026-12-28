@@ -11,7 +11,7 @@ class BudgetBucket {
       throw ArgumentError.value(
         allocationBps,
         'allocationBps',
-        'Must be 0-10000.',
+        'Each percentage must be between 0% and 100%.',
       );
     }
   }
@@ -37,7 +37,7 @@ class BudgetRule {
     if (this.buckets.isEmpty ||
         this.buckets.fold(0, (sum, bucket) => sum + bucket.allocationBps) !=
             10000) {
-      throw ArgumentError('Budget allocations must total exactly 10000 bps.');
+      throw ArgumentError('Percentages must total exactly 100%.');
     }
     final bucketIds = <String>{};
     for (final bucket in this.buckets) {

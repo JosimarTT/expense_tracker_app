@@ -4,6 +4,7 @@ import '../../../core/database/app_database.dart' hide TransactionSchedule;
 import '../../../core/database/app_database.dart'
     as rows
     show TransactionSchedule;
+import '../../../core/errors/error_message.dart';
 import '../../../core/ids/id_generator.dart';
 import '../../transactions/data/repositories/local_transaction_repository.dart';
 import '../../transactions/domain/entities/financial_transaction.dart';
@@ -234,7 +235,7 @@ class LocalScheduleRepository implements ScheduleRepository {
           }
         });
       } on Object catch (error) {
-        failures.add('${candidate.name}: $error');
+        failures.add('${candidate.name}: ${errorMessage(error)}');
       }
     }
     if (failures.isNotEmpty) throw StateError(failures.join('\n'));

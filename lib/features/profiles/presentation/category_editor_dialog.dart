@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/providers.dart';
+import '../../../core/errors/error_message.dart';
+import '../../../core/widgets/adaptive_form.dart';
 import '../../transactions/domain/entities/financial_transaction.dart';
 import '../domain/category_options.dart';
 import '../domain/profile.dart';
@@ -70,142 +72,136 @@ class _CategoryEditorDialogState extends ConsumerState<CategoryEditorDialog> {
       if (mounted) {
         setState(() {
           _saving = false;
-          _error = 'Could not save category: $error';
+          _error = 'Could not save category: ${errorMessage(error)}';
         });
       }
     }
   }
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
-    title: Text(widget.category == null ? 'New category' : 'Edit category'),
-    content: SizedBox(
-      width: 420,
-      child: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
+  Widget build(BuildContext context) => AdaptiveForm(
+    saving: _saving,
+    dialogWidth: 420,
+    title: widget.category == null ? 'New category' : 'Edit category',
+    content: Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (widget.category != null)
+          const Padding(
+            padding: EdgeInsets.only(bottom: 12),
+            child: Text(
+              'Name, icon, and color changes also update how historical transactions appear. '
+              'A category with history cannot change transaction type.',
+            ),
+          ),
+        TextField(
+          controller: _name,
+          enabled: !_saving,
+          onChanged: (_) => setState(() {}),
+          decoration: const InputDecoration(labelText: 'Category name'),
+        ),
+        DropdownButtonFormField<TransactionType>(
+          isExpanded: true,
+          initialValue: _type,
+          decoration: const InputDecoration(labelText: 'Transaction type'),
+          items: const [
+            DropdownMenuItem(
+              value: TransactionType.income,
+              child: Text('Income'),
+            ),
+            DropdownMenuItem(
+              value: TransactionType.expense,
+              child: Text('Expense'),
+            ),
+            DropdownMenuItem(
+              value: TransactionType.savings,
+              child: Text('Savings'),
+            ),
+          ],
+          onChanged: _saving ? null : (value) => setState(() => _type = value!),
+        ),
+        if (_type == TransactionType.expense)
+          DropdownButtonFormField<String>(
+            isExpanded: true,
+            key: const Key('category-budget-bucket'),
+            initialValue: _budgetBucket,
+            decoration: const InputDecoration(
+              labelText: 'Budget classification',
+            ),
+            items: const [
+              DropdownMenuItem(value: 'needs', child: Text('Needs')),
+              DropdownMenuItem(value: 'wants', child: Text('Wants')),
+            ],
+            onChanged: _saving
+                ? null
+                : (value) => setState(() => _budgetBucket = value!),
+          ),
+        const SizedBox(height: 16),
+        Text('Material icon', style: Theme.of(context).textTheme.labelLarge),
+        Wrap(
+          spacing: 4,
           children: [
-            if (widget.category != null)
-              const Padding(
-                padding: EdgeInsets.only(bottom: 12),
-                child: Text(
-                  'Name, icon, and color changes also update how historical transactions appear. '
-                  'A category with history cannot change transaction type.',
-                ),
-              ),
-            TextField(
-              controller: _name,
-              enabled: !_saving,
-              onChanged: (_) => setState(() {}),
-              decoration: const InputDecoration(labelText: 'Category name'),
-            ),
-            DropdownButtonFormField<TransactionType>(
-              initialValue: _type,
-              decoration: const InputDecoration(labelText: 'Transaction type'),
-              items: const [
-                DropdownMenuItem(
-                  value: TransactionType.income,
-                  child: Text('Income'),
-                ),
-                DropdownMenuItem(
-                  value: TransactionType.expense,
-                  child: Text('Expense'),
-                ),
-                DropdownMenuItem(
-                  value: TransactionType.savings,
-                  child: Text('Savings'),
-                ),
-              ],
-              onChanged: _saving
-                  ? null
-                  : (value) => setState(() => _type = value!),
-            ),
-            if (_type == TransactionType.expense)
-              DropdownButtonFormField<String>(
-                key: const Key('category-budget-bucket'),
-                initialValue: _budgetBucket,
-                decoration: const InputDecoration(
-                  labelText: 'Budget classification',
-                ),
-                items: const [
-                  DropdownMenuItem(value: 'needs', child: Text('Needs')),
-                  DropdownMenuItem(value: 'wants', child: Text('Wants')),
-                ],
-                onChanged: _saving
+            for (final entry in categoryIcons.entries)
+              IconButton(
+                key: ValueKey('category-icon-${entry.key}'),
+                tooltip: entry.key.replaceAll('_', ' '),
+                onPressed: _saving
                     ? null
-                    : (value) => setState(() => _budgetBucket = value!),
-              ),
-            const SizedBox(height: 16),
-            Text(
-              'Material icon',
-              style: Theme.of(context).textTheme.labelLarge,
-            ),
-            Wrap(
-              spacing: 4,
-              children: [
-                for (final entry in categoryIcons.entries)
-                  IconButton(
-                    key: ValueKey('category-icon-${entry.key}'),
-                    tooltip: entry.key.replaceAll('_', ' '),
-                    onPressed: _saving
-                        ? null
-                        : () => setState(() => _icon = entry.key),
-                    style: IconButton.styleFrom(
-                      backgroundColor: _icon == entry.key
-                          ? Theme.of(context).colorScheme.secondaryContainer
-                          : null,
-                    ),
-                    icon: CategoryAvatar(
-                      iconKey: entry.key,
-                      colorArgb: _color,
-                      radius: 16,
-                    ),
-                  ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            Text('Color', style: Theme.of(context).textTheme.labelLarge),
-            Wrap(
-              spacing: 8,
-              children: [
-                for (final color in CategoryPresentationOptions.colors)
-                  Semantics(
-                    label: 'Color ${color.toRadixString(16)}',
-                    selected: color == _color,
-                    child: InkWell(
-                      key: ValueKey('category-color-$color'),
-                      onTap: _saving
-                          ? null
-                          : () => setState(() => _color = color),
-                      customBorder: const CircleBorder(),
-                      child: CircleAvatar(
-                        radius: 18,
-                        backgroundColor: Color(color),
-                        child: color == _color
-                            ? const Icon(Icons.check, color: Colors.white)
-                            : null,
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            Row(
-              children: [
-                CategoryAvatar(iconKey: _icon, colorArgb: _color),
-                const SizedBox(width: 8),
-                Text(_name.text.isEmpty ? 'Category preview' : _name.text),
-              ],
-            ),
-            if (_error != null)
-              Text(
-                _error!,
-                style: TextStyle(color: Theme.of(context).colorScheme.error),
+                    : () => setState(() => _icon = entry.key),
+                style: IconButton.styleFrom(
+                  backgroundColor: _icon == entry.key
+                      ? Theme.of(context).colorScheme.secondaryContainer
+                      : null,
+                ),
+                icon: CategoryAvatar(
+                  iconKey: entry.key,
+                  colorArgb: _color,
+                  radius: 16,
+                ),
               ),
           ],
         ),
-      ),
+        const SizedBox(height: 12),
+        Text('Color', style: Theme.of(context).textTheme.labelLarge),
+        Wrap(
+          spacing: 8,
+          children: [
+            for (final color in CategoryPresentationOptions.colors)
+              Semantics(
+                label: 'Color ${color.toRadixString(16)}',
+                selected: color == _color,
+                child: InkWell(
+                  key: ValueKey('category-color-$color'),
+                  onTap: _saving ? null : () => setState(() => _color = color),
+                  customBorder: const CircleBorder(),
+                  child: CircleAvatar(
+                    radius: 18,
+                    backgroundColor: Color(color),
+                    child: color == _color
+                        ? const Icon(Icons.check, color: Colors.white)
+                        : null,
+                  ),
+                ),
+              ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            CategoryAvatar(iconKey: _icon, colorArgb: _color),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(_name.text.isEmpty ? 'Category preview' : _name.text),
+            ),
+          ],
+        ),
+        if (_error != null)
+          Text(
+            _error!,
+            style: TextStyle(color: Theme.of(context).colorScheme.error),
+          ),
+      ],
     ),
     actions: [
       TextButton(

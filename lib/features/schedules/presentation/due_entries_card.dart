@@ -3,7 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../../app/providers.dart';
+import '../../../core/errors/error_message.dart';
 import '../../../core/money/money_format.dart';
+import '../../../core/widgets/adaptive_form.dart';
 import '../../profiles/domain/profile.dart';
 import '../domain/transaction_schedule.dart';
 import 'confirm_entry_dialog.dart';
@@ -58,7 +60,9 @@ class _DueEntriesCardState extends ConsumerState<DueEntriesCard>
             skip: true,
           );
     } on Object catch (error) {
-      if (mounted) setState(() => _error = 'Could not skip entry: $error');
+      if (mounted) {
+        setState(() => _error = 'Could not skip entry: ${errorMessage(error)}');
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -94,9 +98,8 @@ class _DueEntriesCardState extends ConsumerState<DueEntriesCard>
           FilledButton(
             onPressed: _busy
                 ? null
-                : () => showDialog<void>(
+                : () => showAdaptiveForm<void>(
                     context: context,
-                    barrierDismissible: false,
                     builder: (_) => ConfirmEntryDialog(
                       profile: widget.profile,
                       schedule: schedule,

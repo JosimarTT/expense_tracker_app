@@ -31,7 +31,7 @@ class FinancialTransaction {
       throw ArgumentError.value(
         amountMinor,
         'amountMinor',
-        'Must be a positive SQLite 64-bit integer.',
+        'Enter an amount greater than zero.',
       );
     }
   }

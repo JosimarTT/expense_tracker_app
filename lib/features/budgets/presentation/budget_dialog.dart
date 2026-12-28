@@ -3,9 +3,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../../app/providers.dart';
+import '../../../core/errors/error_message.dart';
 import '../../../core/money/amount_input_formatter.dart';
 import '../../../core/money/decimal_input.dart';
 import '../../../core/money/money_format.dart';
+import '../../../core/widgets/adaptive_form.dart';
 import '../domain/entities/budget_rule.dart';
 
 class BudgetDialog extends ConsumerStatefulWidget {
@@ -88,51 +90,46 @@ class _BudgetDialogState extends ConsumerState<BudgetDialog> {
       if (mounted) {
         setState(() {
           _saving = false;
-          _error = 'Could not save budget: $error';
+          _error = 'Could not save budget: ${errorMessage(error)}';
         });
       }
     }
   }
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
-    title: const Text('Monthly budget'),
-    content: SizedBox(
-      width: 400,
-      child: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Text(
-              'Percentages must total 100%. All savings transactions count toward the Savings target, separately from expenses.',
-            ),
-            if (widget.existing == null && widget.template != null)
-              Padding(
-                padding: const EdgeInsets.only(top: 12),
-                child: Text(
-                  'Copied from ${DateFormat.yMMMM().format(widget.template!.month)}. Review and save.',
-                ),
-              ),
-            for (var index = 0; index < 3; index++)
-              TextField(
-                controller: _percentages[index],
-                inputFormatters: [
-                  AmountInputFormatter(2, decimalSeparator: _decimalSeparator),
-                ],
-                enabled: !_saving,
-                keyboardType: const TextInputType.numberWithOptions(
-                  decimal: true,
-                ),
-                decoration: InputDecoration(labelText: '${_names[index]} (%)'),
-              ),
-            if (_error != null)
-              Text(
-                _error!,
-                style: TextStyle(color: Theme.of(context).colorScheme.error),
-              ),
-          ],
+  Widget build(BuildContext context) => AdaptiveForm(
+    saving: _saving,
+    dialogWidth: 400,
+    title: 'Monthly budget',
+    content: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const Text(
+          'Percentages must total 100%. All savings transactions count toward the Savings target, separately from expenses.',
         ),
-      ),
+        if (widget.existing == null && widget.template != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: Text(
+              'Copied from ${DateFormat.yMMMM().format(widget.template!.month)}. Review and save.',
+            ),
+          ),
+        for (var index = 0; index < 3; index++)
+          TextField(
+            controller: _percentages[index],
+            inputFormatters: [
+              AmountInputFormatter(2, decimalSeparator: _decimalSeparator),
+            ],
+            enabled: !_saving,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            decoration: InputDecoration(labelText: '${_names[index]} (%)'),
+          ),
+        if (_error != null)
+          Text(
+            _error!,
+            style: TextStyle(color: Theme.of(context).colorScheme.error),
+          ),
+      ],
     ),
     actions: [
       TextButton(

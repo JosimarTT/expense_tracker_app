@@ -3,7 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../../app/providers.dart';
+import '../../../core/errors/error_message.dart';
 import '../../../core/money/money_format.dart';
+import '../../../core/widgets/adaptive_form.dart';
 import '../../profiles/domain/profile.dart';
 import '../domain/transaction_schedule.dart';
 import 'confirm_entry_dialog.dart';
@@ -53,7 +55,11 @@ class _SchedulesPageState extends ConsumerState<SchedulesPage>
     try {
       await action();
     } on Object catch (error) {
-      if (mounted) setState(() => _error = 'Schedule action failed: $error');
+      if (mounted) {
+        setState(
+          () => _error = 'Schedule action failed: ${errorMessage(error)}',
+        );
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -63,9 +69,8 @@ class _SchedulesPageState extends ConsumerState<SchedulesPage>
     TransactionSchedule? existing,
     List<TransactionCategory> categories,
   ) async {
-    final saved = await showDialog<bool>(
+    final saved = await showAdaptiveForm<bool>(
       context: context,
-      barrierDismissible: false,
       builder: (_) => ScheduleEditorDialog(
         profile: widget.profile,
         categories: categories,
@@ -206,11 +211,11 @@ class _SchedulesPageState extends ConsumerState<SchedulesPage>
           Expanded(
             child: schedules.when(
               loading: () => const Center(child: CircularProgressIndicator()),
-              error: (error, _) => Center(
+              error: (_, _) => Center(
                 child: TextButton(
                   onPressed: () =>
                       ref.invalidate(schedulesProvider(widget.profile.id)),
-                  child: Text('Could not load schedules: $error. Retry'),
+                  child: Text('Could not load schedules. Tap to retry.'),
                 ),
               ),
               data: (items) {
@@ -275,9 +280,8 @@ class _SchedulesPageState extends ConsumerState<SchedulesPage>
                                     FilledButton(
                                       onPressed: _busy
                                           ? null
-                                          : () => showDialog<void>(
+                                          : () => showAdaptiveForm<void>(
                                               context: context,
-                                              barrierDismissible: false,
                                               builder: (_) =>
                                                   ConfirmEntryDialog(
                                                     profile: widget.profile,

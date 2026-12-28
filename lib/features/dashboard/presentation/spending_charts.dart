@@ -49,20 +49,16 @@ class SpendingOverview extends StatelessWidget {
     final names = {
       for (final category in categories) category.id: category.name,
     };
-    const accents = [
-      AppColors.coral,
-      AppColors.sky,
-      AppColors.lavender,
-      AppColors.mint,
-      AppColors.primary,
-    ];
+    final colors = {
+      for (final category in categories) category.id: Color(category.colorArgb),
+    };
     String name(MapEntry<String?, BigInt> entry) =>
         entry.key == null ? 'Other' : names[entry.key] ?? entry.key!;
     Color color(int index) => entries[index].key == null
         ? (theme.brightness == Brightness.dark
               ? AppColors.darkTextMuted
               : AppColors.textMuted)
-        : accents[index % accents.length];
+        : colors[entries[index].key] ?? const Color(0xFF455A64);
     final otherDescription = grouped
         ? 'Other: ${sorted.length - 4} categories. '
               '${sorted.skip(4).map((entry) => names[entry.key] ?? entry.key).join(', ')}'
@@ -460,17 +456,16 @@ class DailySpendingChart extends StatelessWidget {
                                           PeriodGranularity.day
                                     ? '${analytics.periodStart(value.toInt() - 1).day}'
                                     : (switch (analytics.granularity) {
-                                            PeriodGranularity.year =>
-                                              DateFormat.y(),
-                                            PeriodGranularity.month =>
-                                              DateFormat.yMMM(),
-                                            _ => DateFormat.MMMd(),
-                                          })
-                                          .format(
-                                            analytics.periodStart(
-                                              value.toInt() - 1,
-                                            ),
-                                          ),
+                                        PeriodGranularity.year =>
+                                          DateFormat.y(),
+                                        PeriodGranularity.month =>
+                                          DateFormat.yMMM(),
+                                        _ => DateFormat.MMMd(),
+                                      }).format(
+                                        analytics.periodStart(
+                                          value.toInt() - 1,
+                                        ),
+                                      ),
                                 style: theme.textTheme.labelSmall,
                               ),
                             ),
@@ -501,12 +496,12 @@ class DailySpendingChart extends StatelessWidget {
                                   analytics.dailyMinor[index] / max,
                                 ),
                             ],
-                            color: semantic.income,
+                            color: semantic.expense,
                             barWidth: 2,
                             dotData: const FlDotData(show: false),
                             belowBarData: BarAreaData(
                               show: true,
-                              color: semantic.incomeContainer,
+                              color: semantic.expenseContainer,
                             ),
                           ),
                         ],

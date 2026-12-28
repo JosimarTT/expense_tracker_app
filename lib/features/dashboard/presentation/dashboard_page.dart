@@ -5,7 +5,9 @@ import 'package:intl/intl.dart';
 
 import '../../../app/providers.dart';
 import '../../../app/theme/app_colors.dart';
+import '../../../core/errors/error_message.dart';
 import '../../../core/money/money_format.dart';
+import '../../../core/widgets/adaptive_form.dart';
 import '../../budgets/domain/budget_calculator.dart';
 import '../../budgets/domain/entities/budget_rule.dart';
 import '../../budgets/presentation/budget_dialog.dart';
@@ -13,7 +15,6 @@ import '../../profiles/domain/profile.dart';
 import '../../profiles/presentation/category_avatar.dart';
 import '../../profiles/presentation/category_manager_dialog.dart';
 import '../../profiles/presentation/delete_profile_dialog.dart';
-import '../../profiles/presentation/profile_avatar.dart';
 import '../../profiles/presentation/profile_dialog.dart';
 import '../../profiles/presentation/profile_selector.dart';
 import '../../profiles/presentation/welcome_view.dart';
@@ -315,12 +316,7 @@ class _ProfileDashboardState extends ConsumerState<_ProfileDashboard> {
                       onPressed: _showFilterSheet,
                     ),
                   ),
-                ] else
-                  IconButton(
-                    tooltip: 'Settings and tracker management',
-                    onPressed: () => setState(() => _tab = 3),
-                    icon: ProfileAvatarIcon(avatar: widget.profile.avatar),
-                  ),
+                ],
               ],
             ),
             const SizedBox(height: 12),
@@ -334,6 +330,7 @@ class _ProfileDashboardState extends ConsumerState<_ProfileDashboard> {
                 selected: widget.profile,
                 onSelected: widget.onSelected,
               );
+              if (_tab == 3) return profilePicker;
               if (constraints.maxWidth < 350 ||
                   MediaQuery.textScalerOf(context).scale(16) > 22) {
                 return Column(
@@ -367,7 +364,11 @@ class _ProfileDashboardState extends ConsumerState<_ProfileDashboard> {
     } on Object catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Could not update automatic savings: $error')),
+          SnackBar(
+            content: Text(
+              'Could not update automatic savings: ${errorMessage(error)}',
+            ),
+          ),
         );
       }
     } finally {
@@ -405,7 +406,9 @@ class _ProfileDashboardState extends ConsumerState<_ProfileDashboard> {
     } on Object catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Could not delete profile: $error')),
+          SnackBar(
+            content: Text('Could not delete profile: ${errorMessage(error)}'),
+          ),
         );
       }
     }
@@ -438,7 +441,11 @@ class _ProfileDashboardState extends ConsumerState<_ProfileDashboard> {
     } on Object catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Could not delete transaction: $error')),
+          SnackBar(
+            content: Text(
+              'Could not delete transaction: ${errorMessage(error)}',
+            ),
+          ),
         );
       }
     } finally {
@@ -475,7 +482,9 @@ class _ProfileDashboardState extends ConsumerState<_ProfileDashboard> {
     } on Object catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Could not delete budget: $error')),
+          SnackBar(
+            content: Text('Could not delete budget: ${errorMessage(error)}'),
+          ),
         );
       }
     }
@@ -571,17 +580,15 @@ class _ProfileDashboardState extends ConsumerState<_ProfileDashboard> {
     final canAdd = categories.requireValue.any(
       (category) => !category.isArchived && !category.isSystem,
     );
-    void addTransaction() => showDialog<void>(
+    void addTransaction() => showAdaptiveForm<void>(
       context: context,
-      barrierDismissible: false,
       builder: (_) => TransactionDialog(
         profile: widget.profile,
         categories: categories.requireValue,
       ),
     );
-    void editBudget() => showDialog<void>(
+    void editBudget() => showAdaptiveForm<void>(
       context: context,
-      barrierDismissible: false,
       builder: (_) => BudgetDialog(
         profileId: id,
         month: budgetMonth,
@@ -974,8 +981,12 @@ class _ProfileDashboardState extends ConsumerState<_ProfileDashboard> {
     final title = transaction.notes.isEmpty
         ? names[transaction.categoryId] ?? transaction.categoryId
         : transaction.notes;
-    final amountText =
-        '${transaction.type == TransactionType.income ? '+' : '-'}${_money(transaction.amountMinor)}';
+    final sign = switch (transaction.type) {
+      TransactionType.income => '+',
+      TransactionType.expense => '-',
+      TransactionType.savings => '',
+    };
+    final amountText = '$sign${_money(transaction.amountMinor)}';
     final amountLabel = Text(
       amountText,
       key: ValueKey('transaction-amount-${transaction.id}'),
@@ -1025,9 +1036,8 @@ class _ProfileDashboardState extends ConsumerState<_ProfileDashboard> {
             _deleting.contains(transaction.id) ||
                 transaction.savingsMonth != null
             ? null
-            : () => showDialog<void>(
+            : () => showAdaptiveForm<void>(
                 context: context,
-                barrierDismissible: false,
                 builder: (_) => TransactionDialog(
                   profile: widget.profile,
                   categories: categories,

@@ -3,44 +3,23 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/providers.dart';
 import '../../../app/theme/app_colors.dart';
+import '../../../core/errors/error_message.dart';
 import '../../../core/money/currency.dart';
 import '../../../core/money/money_format.dart';
+import '../../../core/widgets/adaptive_form.dart';
 import '../domain/profile.dart';
 import 'currency_picker_dialog.dart';
 import 'currency_widgets.dart';
 import 'profile_avatar.dart';
 
-Future<String?> showProfileDialog(BuildContext context) {
-  final barrier = Theme.of(context).colorScheme.onSurface
-      .withValues(alpha: 0.25);
-  if (MediaQuery.sizeOf(context).width < 600) {
-    return showModalBottomSheet<String>(
+Future<String?> showProfileDialog(BuildContext context) =>
+    showAdaptiveForm<String>(
       context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      isDismissible: false,
-      enableDrag: false,
-      barrierColor: barrier,
-      builder: (context) => Padding(
-        padding: EdgeInsets.only(
-          bottom: MediaQuery.viewInsetsOf(context).bottom,
-        ),
-        child: const ProfileDialog(isBottomSheet: true),
-      ),
+      builder: (_) => const ProfileDialog(),
     );
-  }
-  return showDialog<String>(
-    context: context,
-    barrierDismissible: false,
-    barrierColor: barrier,
-    builder: (_) => const ProfileDialog(),
-  );
-}
 
 class ProfileDialog extends ConsumerStatefulWidget {
-  const ProfileDialog({this.isBottomSheet = false, super.key});
-
-  final bool isBottomSheet;
+  const ProfileDialog({super.key});
 
   @override
   ConsumerState<ProfileDialog> createState() => _ProfileDialogState();
@@ -86,7 +65,7 @@ class _ProfileDialogState extends ConsumerState<ProfileDialog> {
       if (mounted) {
         setState(() {
           _saving = false;
-          _error = 'Could not verify profile name: $error';
+          _error = 'Could not verify profile name: ${errorMessage(error)}';
         });
       }
       return;
@@ -121,7 +100,7 @@ class _ProfileDialogState extends ConsumerState<ProfileDialog> {
       if (mounted) {
         setState(() {
           _saving = false;
-          _error = 'Could not create profile: $error';
+          _error = 'Could not create profile: ${errorMessage(error)}';
         });
       }
     }
@@ -157,17 +136,12 @@ class _ProfileDialogState extends ConsumerState<ProfileDialog> {
     final profiles = profilesState.asData?.value ?? const <LocalProfile>[];
     final nameError = _validateName(_name.text, profiles);
     final nameIsValid = profilesState.asData != null && nameError == null;
-    final media = MediaQuery.of(context);
     final currency = Currency.fromCode(_currency);
     final locale = View.of(context).platformDispatcher.locale.toString();
     final content = ConstrainedBox(
       constraints: BoxConstraints(
         maxWidth: 520,
-        maxHeight:
-            (media.size.height -
-                media.viewInsets.bottom -
-                media.padding.vertical) *
-            0.9,
+        maxHeight: adaptiveFormMaxHeight(context),
       ),
       child: SingleChildScrollView(
         keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
@@ -381,7 +355,7 @@ class _ProfileDialogState extends ConsumerState<ProfileDialog> {
     );
     return PopScope(
       canPop: !_saving,
-      child: widget.isBottomSheet
+      child: isInBottomSheet(context)
           ? SafeArea(
               top: false,
               child: SizedBox(width: double.infinity, child: content),

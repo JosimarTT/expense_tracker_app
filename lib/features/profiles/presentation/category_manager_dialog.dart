@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/providers.dart';
+import '../../../core/errors/error_message.dart';
+import '../../../core/widgets/adaptive_form.dart';
 import '../../transactions/domain/entities/financial_transaction.dart';
 import '../domain/profile.dart';
 import 'category_avatar.dart';
@@ -38,7 +40,11 @@ class _CategoryManagerDialogState extends ConsumerState<CategoryManagerDialog> {
       } on Object catch (error) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Could not check schedules: $error')),
+            SnackBar(
+              content: Text(
+                'Could not check schedules: ${errorMessage(error)}',
+              ),
+            ),
           );
         }
         return;
@@ -83,7 +89,7 @@ class _CategoryManagerDialogState extends ConsumerState<CategoryManagerDialog> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              'Could not ${archived ? 'archive' : 'restore'} category: $error',
+              'Could not ${archived ? 'archive' : 'restore'} category: ${errorMessage(error)}',
             ),
           ),
         );
@@ -96,9 +102,8 @@ class _CategoryManagerDialogState extends ConsumerState<CategoryManagerDialog> {
     WidgetRef ref,
     TransactionCategory? category,
   ) async {
-    await showDialog<void>(
+    await showAdaptiveForm<void>(
       context: context,
-      barrierDismissible: false,
       builder: (_) =>
           CategoryEditorDialog(profileId: profileId, category: category),
     );
@@ -140,7 +145,9 @@ class _CategoryManagerDialogState extends ConsumerState<CategoryManagerDialog> {
     } on Object catch (error) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Could not delete category: $error')),
+          SnackBar(
+            content: Text('Could not delete category: ${errorMessage(error)}'),
+          ),
         );
       }
     }
@@ -257,7 +264,7 @@ class _CategoryManagerDialogState extends ConsumerState<CategoryManagerDialog> {
                                         snapshot.hasError
                                         ? Tooltip(
                                             message:
-                                                'Could not check category references: ${snapshot.error}',
+                                                'Could not check category references: ${errorMessage(snapshot.error!)}',
                                             child: const Icon(
                                               Icons.error_outline,
                                             ),
@@ -289,7 +296,7 @@ class _CategoryManagerDialogState extends ConsumerState<CategoryManagerDialog> {
             ],
           ),
           AsyncError(:final error) => Center(
-            child: Text('Could not load categories: $error'),
+            child: Text('Could not load categories: ${errorMessage(error)}'),
           ),
           _ => const Center(child: CircularProgressIndicator()),
         },

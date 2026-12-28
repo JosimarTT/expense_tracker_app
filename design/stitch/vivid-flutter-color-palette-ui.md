@@ -326,11 +326,17 @@ instruction that all current buttons already implement one.
 
 ### 7.5 Shared form, loading, and error behavior
 
+- Open every form with `showAdaptiveForm`: a bottom sheet below 600px viewport
+  width, a dialog otherwise. Tapping outside or dragging never closes it.
+  Forms other than profile creation use `AdaptiveForm`: a scrolling title and
+  fields, with the actions pinned below. On short screens or with large text the
+  actions scroll with the fields. Confirmations and lists stay dialogs.
 - Validate required values inline, preserve input on failure, and reveal the field
   with the error when it is outside the viewport.
 - While saving, disable repeat submission and controls; show saving text.
-  Block close/back/barrier dismissal during the pending profile save.
+  Block close/back/barrier dismissal during a pending save.
 - Show storage and validation failures explicitly and provide a valid retry path.
+  Use `errorMessage` for the reason; never show exception types or SQL errors.
 - Loading, empty, content, and error are separate states; never show empty success
   content when a storage operation has failed.
 - Inputs retain named resting, focus, error, and focused-error borders.
@@ -347,7 +353,8 @@ fonts do not replace this document's tokens or imply seeded user data.
   Keep selected semantics and a container highlight in addition to color.
 - Home: a single profile-selector/month-controls header without a separate
   greeting/avatar row; settings remain accessible through the Profile tab.
-  Retain screen titles on Transactions, Stats, and Profile.
+  Retain screen titles on Transactions, Stats, and Profile. Profile shows only its
+  title and the profile selector, without month controls.
   Follow with one row of expense/income/savings cards (savings target and
   progress live in Stats), spending overview
   with category donut and legend, then the three latest transactions and View all.
@@ -390,7 +397,10 @@ fonts do not replace this document's tokens or imply seeded user data.
   `onExpenseContainer`. These explicit foregrounds preserve semantic hues and
   provide at least 4.5:1 contrast against their containers in both themes
   (light income 5.96:1, light expense 5.57:1; dark 6.79:1 and 5.23:1).
-  Existing chart accents and transaction colors are unchanged.
+  Transaction colors are unchanged.
+- Transaction amounts show + for income, - for expenses, and no sign for savings,
+  which are set aside rather than earned or spent.
+- Dates use English month names: month first in the US region, day first elsewhere.
 - Transactions: searchable category/notes/amount, All/Income/Expense/Savings filters,
   newest/oldest sorting, and Today/Yesterday/calendar-date groups. Category is
   the primary label; notes are secondary. Normal transaction rows place the
@@ -492,7 +502,8 @@ fonts do not replace this document's tokens or imply seeded user data.
 - All views share the selected profile, but Home has its own calendar month.
   Transactions and Stats share their detailed scope. Savings and income
   are excluded from expense charts. Archived categories remain in history.
-- Chart colors cycle through coral, sky, lavender, mint, and primary tokens.
+- Category charts and legends use each category's own color, matching its icon.
+  The expense trend uses the expense accent and container.
   Category legends use three aligned columns: category left, amount centered,
   whole-number percentage right. Long category names use one-line ellipsis;
   tapping the name reveals a tooltip and semantics retain the full name.
