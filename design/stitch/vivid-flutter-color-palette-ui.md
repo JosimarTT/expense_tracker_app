@@ -378,16 +378,22 @@ fonts do not replace this document's tokens or imply seeded user data.
   8px gaps; names, amounts and actions wrap and are never truncated. A loading
   failure shows a retry action. Automatic entries that fail keep their banner.
 - Home savings uses actual savings transactions, not income minus expenses,
-  scoped to the selected profile and month. Show the saved amount, then an
-  accessible lavender progress bar against the saved budget's savings target,
-  the target amount, and the amount to go, target reached, or amount above target.
-  Clamp the bar at completion without hiding excess contributions. Use the
-  theme's information container, standard text roles, 16px padding, and 16px
-  gaps. Stack text so long amounts and larger text can wrap without clipping.
-  Without a savings bucket, show the actual amount and an explicit no-target
-  message; do not assume a default 20% allocation. For zero targets, omit the
-  bar and explain whether income is needed or the target amount is zero.
-  Hide this card alongside the summary when totals exceed the supported range.
+  scoped to the selected profile and month. Show the saved amount only, in the
+  summary row, and hide it with the summary when totals exceed the supported
+  range.
+- Stats budget cards: Needs, Wants, Savings, in that order, share one recipe: the
+  standard flat card with 16px padding and default surface and text colors; the
+  bucket name and whole percentage, written "Needs · 55%", with a bold status on
+  the right; 8px; an 8px rounded progress bar; 8px; the detail line. When the
+  title and status do not fit on one row, the status wraps below. Needs, Wants
+  and custom buckets show "left" or "over" as status, "spent of limit" as
+  "X of Y" detail, a primary bar, and an error bar when over budget. Savings
+  shows "to go", "Reached" or "extra", "saved of target" as "X of Y", and an
+  onInfoContainer bar. Clamp the bar at completion without hiding excess amounts.
+  Keep cents. Without a savings bucket or with a zero savings target, omit the
+  status and bar and show the saved amount with the reason: no target in this
+  budget, income needed, or a zero target. Do not assume a default 20%
+  allocation.
 - Summary-card direction arrows sit immediately before the Expenses/Income
   labels in one compact row, with the amount below. Arrows indicate money
   direction, not a comparison or trend, and do not repeat the accessible label.
@@ -493,7 +499,7 @@ fonts do not replace this document's tokens or imply seeded user data.
   full-month business rules and the explicit label
   "Budget progress — full month, filters not applied." All time/custom scopes
   hide targets/editing and show "Budget targets are available in Month view only."
-  The budget editor sets percentages only; Needs/Wants classification belongs to
+  The budget editor sets whole percentages only; Needs/Wants classification belongs to
   the category and is edited in the category form. When a new budget is prefilled from an earlier one, show "Copied from <month>. Review and
   save." above the percentages. "Delete budget" is an error-colored text button
   beside the edit action, shown only when a budget exists, and asks to confirm.

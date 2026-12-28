@@ -22,7 +22,11 @@ class LocalBudgetRepository implements BudgetRepository {
       LEFT JOIN budget_buckets k ON k.profile_id = b.profile_id
         AND k.budget_id = b.budget_id AND k.deleted_at IS NULL
       WHERE b.profile_id = ? AND b.deleted_at IS NULL
-      ORDER BY b.month, b.budget_id, k.bucket_id
+      ORDER BY b.month, b.budget_id,
+        CASE k.bucket_id
+          WHEN 'needs' THEN 0 WHEN 'wants' THEN 1 WHEN 'savings' THEN 2 ELSE 3
+        END,
+        k.bucket_id
       ''',
           variables: [Variable(profileId)],
           readsFrom: {_database.budgets, _database.budgetBuckets},

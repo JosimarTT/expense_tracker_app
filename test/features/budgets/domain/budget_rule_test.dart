@@ -13,7 +13,7 @@ BudgetBucket bucket(String id, int bps) =>
     BudgetBucket(id: id, name: id, allocationBps: bps);
 
 void main() {
-  test('Supports 50/30/20 and arbitrary labels and decimal percentages', () {
+  test('Supports 50/30/20 and arbitrary labels', () {
     final standard = rule([
       bucket('Needs', 5000),
       bucket('Wants', 3000),
@@ -21,14 +21,15 @@ void main() {
     ]);
     expect(standard.buckets.length, 3);
 
-    final custom = rule([
-      bucket('Essentials', 6525),
-      bucket('Future', 3475),
-    ]);
-    expect(custom.buckets.first.allocationBps, 6525);
+    final custom = rule([bucket('Essentials', 6500), bucket('Future', 3500)]);
+    expect(custom.buckets.first.allocationBps, 6500);
   });
 
-  for (final total in [9999, 10001]) {
+  test('Rejects percentages with decimals', () {
+    expect(() => bucket('a', 6525), throwsArgumentError);
+  });
+
+  for (final total in [9900, 10100]) {
     test('Rejects allocations totaling $total instead of 10000', () {
       expect(
         () => rule([bucket('a', 5000), bucket('b', total - 5000)]),
@@ -73,8 +74,11 @@ void main() {
   });
 
   test('Recognizes only Needs/Wants/Savings buckets as standard', () {
-    BudgetRule named(String last) =>
-        rule([bucket('needs', 5000), bucket('wants', 3000), bucket(last, 2000)]);
+    BudgetRule named(String last) => rule([
+      bucket('needs', 5000),
+      bucket('wants', 3000),
+      bucket(last, 2000),
+    ]);
     expect(named('savings').hasStandardBuckets, isTrue);
     expect(named('travel').hasStandardBuckets, isFalse);
     expect(rule([bucket('needs', 10000)]).hasStandardBuckets, isFalse);

@@ -138,6 +138,119 @@ class _SummaryMetric extends StatelessWidget {
   }
 }
 
+/// One Stats budget bucket: title and status, the progress bar, then detail.
+class BudgetBucketCard extends StatelessWidget {
+  const BudgetBucketCard({
+    required this.title,
+    required this.detail,
+    this.barColor,
+    this.status,
+    this.value,
+    this.semanticsLabel,
+    super.key,
+  });
+
+  final String title;
+  final String detail;
+
+  /// Null uses the theme's primary color.
+  final Color? barColor;
+
+  /// What remains or exceeds, shown at the end of the title row.
+  final String? status;
+
+  /// Null hides the progress bar.
+  final double? value;
+  final String? semanticsLabel;
+
+  @override
+  Widget build(BuildContext context) => Card(
+    margin: EdgeInsets.zero,
+    child: Padding(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 8,
+        children: [
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            spacing: 8,
+            children: [
+              Text(title),
+              if (status case final status?)
+                Text(
+                  status,
+                  style: const TextStyle(fontWeight: FontWeight.w700),
+                ),
+            ],
+          ),
+          if (value != null)
+            LinearProgressIndicator(
+              value: value,
+              minHeight: 8,
+              borderRadius: BorderRadius.circular(4),
+              color: barColor,
+              semanticsLabel: semanticsLabel,
+            ),
+          Text(detail),
+        ],
+      ),
+    ),
+  );
+}
+
+class SavingsProgressCard extends StatelessWidget {
+  const SavingsProgressCard({
+    required this.savedMinor,
+    required this.progress,
+    required this.incomeMinor,
+    required this.money,
+    super.key,
+  });
+
+  final int savedMinor;
+
+  /// Null when the saved budget has no savings bucket.
+  final BucketProgress? progress;
+  final int incomeMinor;
+  final String Function(int) money;
+
+  @override
+  Widget build(BuildContext context) {
+    final semantic = Theme.of(context).extension<AppSemanticColors>()!;
+    final savings = progress;
+    final target = savings?.targetMinor ?? 0;
+    final String? status;
+    final String detail;
+    if (target == 0) {
+      final reason = savings == null
+          ? 'This budget has no savings target'
+          : incomeMinor == 0
+          ? 'Record income to get a target'
+          : 'The target is zero for this month';
+      status = null;
+      detail = '${money(savedMinor)} saved · $reason';
+    } else {
+      status = savedMinor < target
+          ? '${money(target - savedMinor)} to go'
+          : savedMinor == target
+          ? 'Reached'
+          : '${money(savedMinor - target)} extra';
+      detail = '${money(savedMinor)} of ${money(target)}';
+    }
+    return BudgetBucketCard(
+      title: savings == null
+          ? 'Savings'
+          : '${savings.bucket.name} · ${savings.bucket.allocationBps ~/ 100}%',
+      status: status,
+      detail: detail,
+      value: target == 0 ? null : savings!.progress,
+      barColor: semantic.onInfoContainer,
+      semanticsLabel: 'Savings progress',
+    );
+  }
+}
+
 class DashboardEmptyState extends StatelessWidget {
   const DashboardEmptyState({
     required this.month,

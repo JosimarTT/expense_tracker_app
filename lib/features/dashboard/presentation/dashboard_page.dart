@@ -752,42 +752,36 @@ class _ProfileDashboardState extends ConsumerState<_ProfileDashboard> {
                 'No income this month. Budget limits are zero until income is recorded.',
               ),
             for (final progress in summary.buckets) ...[
-              Card(
-                margin: EdgeInsets.zero,
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        '${progress.bucket.name} (${progress.bucket.allocationBps / 100}%)',
-                      ),
-                      if (progress.bucket.id == 'savings') ...[
-                        Text('Savings target: ${_money(progress.targetMinor)}'),
-                        Text('Saved: ${_money(progress.spentMinor)}'),
-                        LinearProgressIndicator(
-                          value: progress.progress,
-                          semanticsLabel: 'Savings progress',
-                        ),
-                      ] else ...[
-                        Text(
-                          '${_money(progress.spentMinor)} of ${_money(progress.targetMinor)}',
-                        ),
-                        LinearProgressIndicator(
-                          value: progress.progress,
-                          semanticsLabel: '${progress.bucket.name} spending',
-                          color: progress.isOverBudget
-                              ? Theme.of(context).colorScheme.error
-                              : null,
-                        ),
-                        if (progress.isOverBudget)
-                          Text(
-                            'Over budget by ${_money(progress.spentMinor - progress.targetMinor)}',
-                          ),
-                      ],
-                    ],
-                  ),
+              if (progress.bucket.id == 'savings')
+                SavingsProgressCard(
+                  savedMinor: summary.savingsMinor,
+                  progress: progress,
+                  incomeMinor: summary.incomeMinor,
+                  money: _money,
+                )
+              else
+                BudgetBucketCard(
+                  title:
+                      '${progress.bucket.name} · ${progress.bucket.allocationBps ~/ 100}%',
+                  status: progress.isOverBudget
+                      ? '${_money(progress.spentMinor - progress.targetMinor)} over'
+                      : '${_money(progress.targetMinor - progress.spentMinor)} left',
+                  detail:
+                      '${_money(progress.spentMinor)} of ${_money(progress.targetMinor)}',
+                  value: progress.progress,
+                  barColor: progress.isOverBudget
+                      ? Theme.of(context).colorScheme.error
+                      : null,
+                  semanticsLabel: '${progress.bucket.name} spending',
                 ),
+              const SizedBox(height: 16),
+            ],
+            if (!summary.buckets.any((b) => b.bucket.id == 'savings')) ...[
+              SavingsProgressCard(
+                savedMinor: summary.savingsMinor,
+                progress: null,
+                incomeMinor: summary.incomeMinor,
+                money: _money,
               ),
               const SizedBox(height: 16),
             ],

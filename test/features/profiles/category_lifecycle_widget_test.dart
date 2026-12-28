@@ -235,9 +235,10 @@ void main() {
         expect(find.textContaining('Copied from'), findsNothing);
         final needs = find.widgetWithText(TextField, 'Needs (%)');
         String text() => tester.widget<TextField>(needs).controller!.text;
-        expect(text(), '50,00');
-        await tester.enterText(needs, '60.5');
-        expect(text(), '60,5');
+        expect(text(), '50');
+        // Separators are dropped: percentages are whole numbers.
+        await tester.enterText(needs, '6,0.');
+        expect(text(), '60');
         await tester.tap(find.text('Save budget'));
         await settle(tester);
         expect(find.textContaining('Could not save budget:'), findsOneWidget);
@@ -247,7 +248,7 @@ void main() {
         );
         await tester.enterText(
           find.widgetWithText(TextField, 'Wants (%)'),
-          '19,5',
+          '20',
         );
         await tester.tap(find.text('Save budget'));
         await settle(tester);
@@ -256,8 +257,8 @@ void main() {
           () => budgets.watchBudgets('a').first,
         ))!.single;
         expect(allocations(saved), {
-          'needs': 6050,
-          'wants': 1950,
+          'needs': 6000,
+          'wants': 2000,
           'savings': 2000,
         });
         await tester.pumpWidget(const SizedBox.shrink());
@@ -339,8 +340,8 @@ void main() {
       await tester.tap(find.text('Cancel'));
       await settle(tester);
       await tester.ensureVisible(find.byTooltip('Archive Entertainment'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Archive Entertainment'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Archive Entertainment'));
       await settle(tester);
       expect(find.text('Archive "Entertainment"?'), findsOneWidget);
       expect(find.textContaining('Used by schedules'), findsNothing);

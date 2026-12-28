@@ -1,12 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../../app/providers.dart';
 import '../../../core/errors/error_message.dart';
-import '../../../core/money/amount_input_formatter.dart';
 import '../../../core/money/decimal_input.dart';
-import '../../../core/money/money_format.dart';
 import '../../../core/widgets/adaptive_form.dart';
 import '../domain/entities/budget_rule.dart';
 
@@ -34,9 +33,6 @@ class _BudgetDialogState extends ConsumerState<BudgetDialog> {
   static const _ids = ['needs', 'wants', 'savings'];
   static const _names = ['Needs', 'Wants', 'Savings'];
   late final BudgetRule? _source = widget.existing ?? widget.template;
-  late final _decimalSeparator = inputDecimalSeparator(
-    View.of(context).platformDispatcher.locale.toString(),
-  );
   late final List<TextEditingController> _percentages = List.generate(3, (
     index,
   ) {
@@ -44,9 +40,7 @@ class _BudgetDialogState extends ConsumerState<BudgetDialog> {
         .where((bucket) => bucket.id == _ids[index])
         .firstOrNull;
     final bps = source?.allocationBps ?? [5000, 3000, 2000][index];
-    return TextEditingController(
-      text: formatScaledDecimal(bps, 2, decimalSeparator: _decimalSeparator),
-    );
+    return TextEditingController(text: '${bps ~/ 100}');
   });
   bool _saving = false;
   String? _error;
@@ -80,7 +74,8 @@ class _BudgetDialogState extends ConsumerState<BudgetDialog> {
                       .firstOrNull
                       ?.name ??
                   _names[index],
-              allocationBps: parseScaledDecimal(_percentages[index].text, 2),
+              allocationBps:
+                  parseScaledDecimal(_percentages[index].text, 0) * 100,
             ),
         ],
       );
@@ -117,11 +112,9 @@ class _BudgetDialogState extends ConsumerState<BudgetDialog> {
         for (var index = 0; index < 3; index++)
           TextField(
             controller: _percentages[index],
-            inputFormatters: [
-              AmountInputFormatter(2, decimalSeparator: _decimalSeparator),
-            ],
+            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
             enabled: !_saving,
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            keyboardType: TextInputType.number,
             decoration: InputDecoration(labelText: '${_names[index]} (%)'),
           ),
         if (_error != null)

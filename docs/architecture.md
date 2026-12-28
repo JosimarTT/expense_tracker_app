@@ -144,7 +144,8 @@ records by their time fields.
 
 Buckets are rows rather than fixed Needs/Wants/Savings columns or opaque JSON, so
 the domain supports any names and counts. Percentages use basis points:
-5000/3000/2000 is 50/30/20.
+5000/3000/2000 is 50/30/20. Percentages are whole numbers, so every value is a
+multiple of 100.
 
 - `BudgetRule` requires a total of exactly 10000 basis points, and unique
   buckets. SQL constrains single rows only and does **not** enforce the 100% total, so never bypass the domain with raw writes.

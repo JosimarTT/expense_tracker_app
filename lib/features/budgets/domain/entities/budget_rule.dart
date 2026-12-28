@@ -14,6 +14,13 @@ class BudgetBucket {
         'Each percentage must be between 0% and 100%.',
       );
     }
+    if (allocationBps % 100 != 0) {
+      throw ArgumentError.value(
+        allocationBps,
+        'allocationBps',
+        'Each percentage must be a whole number.',
+      );
+    }
   }
 
   final String id;

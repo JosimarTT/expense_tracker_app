@@ -516,8 +516,8 @@ void main() {
     await settleDatabase(tester);
     await tester.tap(find.byKey(const Key('dashboard-tab-2')));
     await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(find.text('Needs (60.0%)'), 200);
-    expect(find.text('Needs (60.0%)'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Needs · 60%'), 200);
+    expect(find.text('Needs · 60%'), findsOneWidget);
     expect(find.textContaining('No income this month'), findsOneWidget);
     await tester.tap(find.byKey(const Key('add-transaction')));
     await tester.pumpAndSettle();

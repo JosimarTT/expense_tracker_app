@@ -715,11 +715,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Save budget'));
       await settle(tester);
-      for (final label in [
-        'Needs (50.0%)',
-        'Wants (30.0%)',
-        'Savings (20.0%)',
-      ]) {
+      for (final label in ['Needs · 50%', 'Wants · 30%', 'Savings · 20%']) {
         await tester.scrollUntilVisible(find.text(label), 100);
         checkCards();
         final cardFinder = find.ancestor(
@@ -771,7 +767,7 @@ void main() {
       await tester.tap(find.byKey(const Key('dashboard-tab-2')));
       await settle(tester);
       final delete = find.text('Delete budget');
-      await tester.scrollUntilVisible(find.text('Needs (60.0%)'), 200);
+      await tester.scrollUntilVisible(find.text('Needs · 60%'), 200);
       await tester.ensureVisible(delete);
       await tester.pumpAndSettle();
       await tester.tap(delete);
@@ -799,7 +795,7 @@ void main() {
             .widget<TextField>(find.widgetWithText(TextField, 'Needs (%)'))
             .controller!
             .text,
-        '70.00',
+        '70',
       );
       await tester.tap(find.text('Cancel'));
       await tester.pumpAndSettle();
@@ -859,10 +855,83 @@ void main() {
       await settle(tester);
       await tester.scrollUntilVisible(find.text(r'$40.00 of $500.00'), -100);
       expect(find.text(r'$0.00 of $300.00'), findsOneWidget);
+      expect(find.text(r'$460.00 left'), findsOneWidget);
       expect(find.textContaining('Unallocated'), findsNothing);
       await close(tester);
     },
   );
+
+  testWidgets('Savings progress shows in Stats with detail, not on Home', (
+    tester,
+  ) async {
+    await tester.runAsync(() async {
+      await LocalBudgetRepository(db).save(
+        BudgetRule(
+          id: 'budget',
+          profileId: 'a',
+          name: 'Monthly',
+          month: today,
+          buckets: [
+            BudgetBucket(id: 'needs', name: 'Needs', allocationBps: 5000),
+            BudgetBucket(id: 'wants', name: 'Wants', allocationBps: 3000),
+            BudgetBucket(id: 'savings', name: 'Savings', allocationBps: 2000),
+          ],
+        ),
+      );
+      await save('Income', TransactionType.income, 100000);
+      await save('Saved', TransactionType.savings, 5000);
+    });
+    await open(tester);
+    expect(find.byType(SavingsProgressCard), findsNothing);
+    expect(find.bySemanticsLabel('Savings progress'), findsNothing);
+    await tester.tap(find.byKey(const Key('dashboard-tab-2')));
+    await settle(tester);
+    await tester.scrollUntilVisible(find.text(r'$50.00 of $200.00'), 200);
+    expect(find.text(r'$150.00 to go'), findsOneWidget);
+    await tester.ensureVisible(find.text('Wants · 30%'));
+    await tester.pumpAndSettle();
+    final tops = [
+      for (final title in ['Needs · 50%', 'Wants · 30%', 'Savings · 20%'])
+        tester.getTopLeft(find.text(title)).dy,
+    ];
+    expect(tops[0], lessThan(tops[1]));
+    expect(tops[1], lessThan(tops[2]));
+    for (final title in ['Needs · 50%', 'Wants · 30%']) {
+      final card = find.ancestor(
+        of: find.text(title),
+        matching: find.byType(Card),
+      );
+      expect(tester.widget<Card>(card).color, isNull);
+    }
+    await close(tester);
+  });
+
+  testWidgets('A budget without a savings bucket shows no savings target', (
+    tester,
+  ) async {
+    await tester.runAsync(() async {
+      await LocalBudgetRepository(db).save(
+        BudgetRule(
+          id: 'budget',
+          profileId: 'a',
+          name: 'Monthly',
+          month: today,
+          buckets: [
+            BudgetBucket(id: 'custom', name: 'All', allocationBps: 10000),
+          ],
+        ),
+      );
+      await save('Saved', TransactionType.savings, 5000);
+    });
+    await open(tester);
+    await tester.tap(find.byKey(const Key('dashboard-tab-2')));
+    await settle(tester);
+    await tester.scrollUntilVisible(
+      find.text(r'$50.00 saved · This budget has no savings target'),
+      200,
+    );
+    await close(tester);
+  });
 
   testWidgets('Date filter: all time, custom range, back to month and paging', (
     tester,
