@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../app/providers.dart';
 import '../../../core/widgets/error_snack_bar.dart';
+import '../../backup/presentation/backup_settings.dart';
 import '../../profiles/domain/profile.dart';
 import '../../profiles/presentation/category_manager_page.dart';
 import '../../profiles/presentation/delete_profile_dialog.dart';
@@ -15,6 +16,7 @@ class ProfileTab extends ConsumerStatefulWidget {
   const ProfileTab({
     required this.profile,
     required this.onCreateProfile,
+    required this.onRestoreBackup,
     super.key,
   });
 
@@ -22,6 +24,9 @@ class ProfileTab extends ConsumerStatefulWidget {
 
   /// Null while a profile is being created.
   final VoidCallback? onCreateProfile;
+
+  /// Null while a restore cannot start.
+  final Future<void> Function()? onRestoreBackup;
 
   @override
   ConsumerState<ProfileTab> createState() => _ProfileTabState();
@@ -159,6 +164,8 @@ class _ProfileTabState extends ConsumerState<ProfileTab> {
             ],
           ),
         ),
+        const SizedBox(height: 16),
+        BackupSettings(onRestore: widget.onRestoreBackup),
         const SizedBox(height: 16),
         OutlinedButton.icon(
           key: const Key('delete-profile'),

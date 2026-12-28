@@ -26,6 +26,7 @@ void main() {
         addTearDown(tester.view.resetPhysicalSize);
         addTearDown(tester.view.resetDevicePixelRatio);
         var creations = 0;
+        var restores = 0;
         await tester.pumpWidget(
           MaterialApp(
             theme: brightness == Brightness.dark
@@ -37,7 +38,10 @@ void main() {
                 textScaler: TextScaler.linear(scale),
               ),
               child: Scaffold(
-                body: WelcomeView(onCreateProfile: () => creations++),
+                body: WelcomeView(
+                  onCreateProfile: () => creations++,
+                  onRestoreBackup: () => restores++,
+                ),
               ),
             ),
           ),
@@ -55,7 +59,6 @@ void main() {
         );
         expect(find.byType(SvgPicture), findsOneWidget);
         expect(find.byType(FilledButton), findsOneWidget);
-        expect(find.textContaining('Restore'), findsNothing);
         expect(find.textContaining('150+'), findsNothing);
         expect(find.textContaining('Spending Rings'), findsNothing);
         await tester.ensureVisible(find.text('Create your first profile'));
@@ -64,6 +67,11 @@ void main() {
         expect(tester.getSize(button).height, greaterThanOrEqualTo(54));
         await tester.tap(button);
         expect(creations, 1);
+        final restore = find.byType(OutlinedButton);
+        await tester.ensureVisible(restore);
+        await tester.pumpAndSettle();
+        await tester.tap(restore);
+        expect(restores, 1);
         expect(tester.takeException(), isNull);
       });
     }

@@ -4,9 +4,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/database/app_database.dart' hide TransactionSchedule;
 import '../core/ids/id_generator.dart';
+import '../features/backup/data/file_picker_backup_files.dart';
+import '../features/backup/data/local_backup_repository.dart';
+import '../features/backup/domain/backup_repository.dart';
 import '../features/budgets/data/local_budget_repository.dart';
-import '../features/budgets/domain/budget_rule.dart';
 import '../features/budgets/domain/budget_repository.dart';
+import '../features/budgets/domain/budget_rule.dart';
 import '../features/profiles/data/local_category_repository.dart';
 import '../features/profiles/data/local_profile_repository.dart';
 import '../features/profiles/domain/category.dart';
@@ -66,6 +69,14 @@ final budgetRepositoryProvider = Provider<BudgetRepository>(
 
 final settingsRepositoryProvider = Provider<SettingsRepository>(
   (ref) => LocalSettingsRepository(ref.watch(databaseProvider)),
+);
+
+final backupRepositoryProvider = Provider<BackupRepository>(
+  (ref) => LocalBackupRepository(ref.watch(databaseProvider)),
+);
+
+final backupFilesProvider = Provider<BackupFiles>(
+  (ref) => FilePickerBackupFiles(),
 );
 
 final themeChoiceProvider = StreamProvider<ThemeChoice>(

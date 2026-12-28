@@ -17,6 +17,7 @@ read a remote database.
 | IDs | `uuid` v7 | Time-ordered, globally unique IDs generated on the device before saving. |
 | Charts | `fl_chart` | Category pie chart and spending line chart. Budget and savings progress use Flutter progress indicators. |
 | Images | `flutter_svg` | Renders the bundled category, avatar, navigation and mascot artwork. |
+| Backup files | `file_picker` | The system's save and open dialogs, with no storage permission. |
 | Formatting | `intl` + `material_ui` localizations | Amounts follow the device locale; input accepts a comma or dot and shows the locale's. The app is in English only: dates and pickers use US order in the US region and day-first (`en_GB`) elsewhere, set in `lib/app/expense_tracker_app.dart`. |
 | Code generation | `drift_dev` + `build_runner` | Generates and statically checks database bindings. |
 
@@ -37,6 +38,7 @@ lib/
     money/              # Currencies, exact parsing, formatting
   dev/                  # Debug data sets, used only by main_dev.dart
   features/
+    backup/             # domain, data, presentation: export and restore
     budgets/            # domain, data, presentation
     dashboard/          # domain, presentation: the four tabs, charts, filters
     profiles/           # domain, data, presentation: profiles and categories
@@ -210,6 +212,21 @@ years, with an optional end date.
   post until it is restored or they get another category.
 - The first date and recurrence are fixed after creation. Other edits affect only
   unposted entries. Canceling keeps posted transactions and cannot be undone.
+
+## Backup and restore
+
+A backup is one unencrypted JSON file:
+`{"app": "expense_tracker", "format_version": 1, "created_at": …, "tables": {…}}`.
+`tables` holds every row of every table, tombstones and settings included, as
+Drift's generated JSON. Amounts stay integers.
+
+- Restore replaces all data in one database transaction. The whole file is parsed
+  first, and any failure leaves the existing data unchanged.
+- Only the current `format_version` is accepted. Increase it after any schema
+  change; a test pins the columns. Before public release older backups are simply
+  rejected. After release, a version bump needs code that converts older files.
+- After a restore the dashboard starts over: it drops the selected profile and
+  transaction filters, opens Home, and posts due schedules.
 
 ## Reporting
 

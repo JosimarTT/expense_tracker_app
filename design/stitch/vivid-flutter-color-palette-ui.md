@@ -331,8 +331,9 @@ instruction that all current buttons already implement one.
   This is UI validation, not a database-wide uniqueness guarantee.
 - Do not include the removed live profile-preview card.
 - Currency is immutable once a profile is created. Do not imply a change action.
-- Cancel/close preserves the active profile. Do not show backup-restore actions
-  until restore is implemented.
+- Cancel/close preserves the active profile. The form has no restore action; the
+  welcome screen offers "Restore backup" as an outlined button below "Create your
+  first profile".
 - Editing reuses this form with the title "Edit profile", a "Save" button and
   only the avatar and name; it shows no currency section or notice.
 
@@ -464,11 +465,16 @@ user data.
   scoped to the selected profile and month. Show the saved amount only, in the
   summary row, and hide it with the summary when totals exceed the supported
   range.
-- Profile settings: two standard cards of divided rows, 16px apart. The first has
+- Profile settings: three standard cards of divided rows, 16px apart. The first has
   Edit profile, Create profile, Manage categories and Scheduled transactions, each
   with a leading icon and a chevron. The second has the automatic savings switch and the
-  appearance rows, each with a leading icon. Delete profile follows as an error-colored
-  outlined button.
+  appearance rows, each with a leading icon. The third has Export backup and
+  Restore backup, each with a leading icon and a one-line explanation that says
+  "Exporting…" or "Restoring…" while it runs; both rows are disabled meanwhile.
+  Delete profile follows as an error-colored outlined button.
+- Restoring over existing profiles needs a `confirmDelete` confirmation with a
+  "Restore" button, naming the backup's date and its number of profiles and
+  transactions. Afterwards the app shows Home.
 - Profile appearance: a "Dark mode" switch and a "Color palette" row. The switch
   always shows what is in use. The app follows the device until the switch is first
   changed, then keeps that choice; no row returns to following it. The palette row

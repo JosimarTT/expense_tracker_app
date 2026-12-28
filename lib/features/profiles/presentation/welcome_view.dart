@@ -4,9 +4,17 @@ import 'package:flutter_svg/flutter_svg.dart';
 import '../../../core/money/currency.dart';
 
 class WelcomeView extends StatelessWidget {
-  const WelcomeView({required this.onCreateProfile, super.key});
+  const WelcomeView({
+    required this.onCreateProfile,
+    required this.onRestoreBackup,
+    this.restoring = false,
+    super.key,
+  });
 
-  final VoidCallback onCreateProfile;
+  /// Both are null while the other action or a restore is running.
+  final VoidCallback? onCreateProfile;
+  final VoidCallback? onRestoreBackup;
+  final bool restoring;
 
   @override
   Widget build(BuildContext context) {
@@ -102,6 +110,17 @@ class WelcomeView extends StatelessWidget {
                     padding: EdgeInsets.symmetric(vertical: 12),
                     child: Text(
                       'Create your first profile',
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                OutlinedButton(
+                  onPressed: onRestoreBackup,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    child: Text(
+                      restoring ? 'Restoring…' : 'Restore backup',
                       textAlign: TextAlign.center,
                     ),
                   ),

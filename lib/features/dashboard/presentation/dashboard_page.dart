@@ -10,6 +10,7 @@ import '../../../core/widgets/adaptive_form.dart';
 import '../../../core/widgets/confirm_delete.dart';
 import '../../../core/widgets/error_snack_bar.dart';
 import '../../../core/widgets/message_card.dart';
+import '../../backup/presentation/backup_settings.dart';
 import '../../budgets/domain/budget_calculator.dart';
 import '../../budgets/domain/budget_rule.dart';
 import '../../budgets/presentation/budget_dialog.dart';
@@ -45,6 +46,10 @@ class DashboardPage extends ConsumerStatefulWidget {
 class _DashboardPageState extends ConsumerState<DashboardPage> {
   String? _selectedProfileId;
   bool _creatingProfile = false;
+  bool _restoring = false;
+
+  /// Remounts the dashboard after a restore.
+  int _restores = 0;
 
   Future<void> _createProfile() async {
     if (_creatingProfile) return;
@@ -54,6 +59,24 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
       if (id != null && mounted) unawaited(_selectProfile(id));
     } finally {
       if (mounted) setState(() => _creatingProfile = false);
+    }
+  }
+
+  Future<void> _restoreBackup({required bool confirm}) async {
+    if (_restoring) return;
+    setState(() => _restoring = true);
+    try {
+      if (await restoreBackup(context, ref, confirm: confirm) && mounted) {
+        // Filters may name categories that the restore removed.
+        ref.invalidate(transactionScopeProvider);
+        setState(() {
+          _selectedProfileId = null;
+          // A new processor also posts the restored schedules that are due.
+          _restores++;
+        });
+      }
+    } finally {
+      if (mounted) setState(() => _restoring = false);
     }
   }
 
@@ -84,7 +107,13 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
         ),
         data: (items) {
           if (items.isEmpty) {
-            return WelcomeView(onCreateProfile: _createProfile);
+            return WelcomeView(
+              onCreateProfile: _restoring ? null : _createProfile,
+              onRestoreBackup: _creatingProfile || _restoring
+                  ? null
+                  : () => _restoreBackup(confirm: false),
+              restoring: _restoring,
+            );
           }
           // Wait for the saved choice, so another profile never shows first.
           if (_selectedProfileId == null && savedId.isLoading) {
@@ -95,6 +124,7 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
               items.where((profile) => profile.id == wantedId).firstOrNull ??
               items.first;
           return ScheduleProcessor(
+            key: ValueKey(_restores),
             profiles: items,
             child: _ProfileDashboard(
               key: ValueKey(selected.id),
@@ -102,6 +132,9 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
               profiles: items,
               onSelected: _selectProfile,
               onCreateProfile: _creatingProfile ? null : _createProfile,
+              onRestoreBackup: _restoring
+                  ? null
+                  : () => _restoreBackup(confirm: true),
             ),
           );
         },
@@ -116,12 +149,14 @@ class _ProfileDashboard extends ConsumerStatefulWidget {
     required this.profiles,
     required this.onSelected,
     required this.onCreateProfile,
+    required this.onRestoreBackup,
     super.key,
   });
   final LocalProfile profile;
   final List<LocalProfile> profiles;
   final ValueChanged<String> onSelected;
   final VoidCallback? onCreateProfile;
+  final Future<void> Function()? onRestoreBackup;
 
   @override
   ConsumerState<_ProfileDashboard> createState() => _ProfileDashboardState();
@@ -458,6 +493,7 @@ class _ProfileDashboardState extends ConsumerState<_ProfileDashboard> {
         ProfileTab(
           profile: widget.profile,
           onCreateProfile: widget.onCreateProfile,
+          onRestoreBackup: widget.onRestoreBackup,
         ),
       ],
     };

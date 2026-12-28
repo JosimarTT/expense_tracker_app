@@ -39,7 +39,11 @@ The phone's own backups (Google or iCloud) may include the database.
 
 Savings are records only: the app has no accounts or balances and moves no money.
 
-Not implemented: in-app backup, export and restore, cloud sync, authentication,
+Backup: the Profile tab exports all profiles and settings to one unencrypted JSON
+file and restores it, replacing all data. The welcome screen can restore too. A
+backup from a different data format version is rejected.
+
+Not implemented: CSV export and import, cloud sync, authentication,
 subscriptions, shared editing, receipt scanning, bank integrations, account
 transfers, and currency conversion.
 
@@ -106,7 +110,6 @@ setup.
 
 Before public release:
 
-- Backup, export, and restore.
 - Schema versioning with snapshots and non-destructive migration tests.
 - On-device persistence and lifecycle testing.
 
