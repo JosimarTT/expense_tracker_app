@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'package:material_ui/material_ui.dart' show DateUtils;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -9,28 +10,40 @@ enum DateRangeMode { month, allTime, custom }
 
 /// The date range of the shared scope. Custom ends are inclusive local days.
 class DateScope {
+  /// [month], or the current month, which then follows the date.
   DateScope.month(DateTime month)
     : mode = DateRangeMode.month,
-      month = DateTime(month.year, month.month),
+      chosenMonth = DateUtils.isSameMonth(month, clock.now())
+          ? null
+          : DateTime(month.year, month.month),
       customStart = null,
       customEnd = null;
 
   const DateScope.allTime()
     : mode = DateRangeMode.allTime,
-      month = null,
+      chosenMonth = null,
       customStart = null,
       customEnd = null;
 
   DateScope.custom(DateTime start, DateTime end)
     : mode = DateRangeMode.custom,
-      month = null,
+      chosenMonth = null,
       customStart = DateUtils.dateOnly(start.isAfter(end) ? end : start),
       customEnd = DateUtils.dateOnly(start.isAfter(end) ? start : end);
 
   final DateRangeMode mode;
-  final DateTime? month;
+
+  /// The month to stay on, or null to show the current one.
+  final DateTime? chosenMonth;
   final DateTime? customStart;
   final DateTime? customEnd;
+
+  /// The month shown, or null outside month mode.
+  DateTime? get month {
+    if (mode != DateRangeMode.month) return null;
+    final now = clock.now();
+    return chosenMonth ?? DateTime(now.year, now.month);
+  }
 
   /// Inclusive local start, or null when open.
   DateTime? get start => switch (mode) {
@@ -54,12 +67,12 @@ class DateScope {
   bool operator ==(Object other) =>
       other is DateScope &&
       other.mode == mode &&
-      other.month == month &&
+      other.chosenMonth == chosenMonth &&
       other.customStart == customStart &&
       other.customEnd == customEnd;
 
   @override
-  int get hashCode => Object.hash(mode, month, customStart, customEnd);
+  int get hashCode => Object.hash(mode, chosenMonth, customStart, customEnd);
 }
 
 /// The filter and sort choices shared by the Transactions and Stats views of
@@ -70,7 +83,7 @@ class TransactionScope {
     this.sort = TransactionSort.newestFirst,
     this.showArchived = false,
     DateScope? dates,
-  }) : dates = dates ?? DateScope.month(DateTime.now());
+  }) : dates = dates ?? DateScope.month(clock.now());
 
   final TransactionFilter filter;
   final TransactionSort sort;

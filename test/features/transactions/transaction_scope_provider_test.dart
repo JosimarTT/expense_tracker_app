@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'package:expense_tracker_app/app/providers.dart';
 import 'package:expense_tracker_app/features/transactions/domain/financial_transaction.dart';
 import 'package:expense_tracker_app/features/transactions/domain/transaction_filter.dart';
@@ -111,6 +112,48 @@ void main() {
       container.read(transactionScopeProvider('a')).dates.mode,
       DateRangeMode.month,
     );
+  });
+
+  test('Only a month other than the current one is kept fixed', () {
+    final now = DateTime.now();
+    expect(DateScope.month(now).chosenMonth, isNull);
+    expect(DateScope.month(now).month, DateTime(now.year, now.month));
+    for (final delta in [-1, 1]) {
+      final other = DateTime(now.year, now.month + delta);
+      expect(DateScope.month(other).chosenMonth, other);
+      expect(DateScope.month(other).month, other);
+    }
+  });
+
+  test('Only the current month moves when the date does', () {
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    DateScope dates(String id) =>
+        container.read(transactionScopeProvider(id)).dates;
+    final january = Clock.fixed(DateTime(2026, 1, 31));
+    final february = Clock.fixed(DateTime(2026, 2, 1));
+    final fixed = {
+      'earlier': DateScope.month(DateTime(2025, 11)),
+      'all': const DateScope.allTime(),
+      'custom': DateScope.custom(DateTime(2026, 1, 1), DateTime(2026, 1, 31)),
+    };
+    withClock(january, () {
+      for (final id in ['a', 'b']) {
+        expect(dates(id).month, DateTime(2026, 1));
+      }
+      for (final MapEntry(:key, :value) in fixed.entries) {
+        container.read(transactionScopeProvider(key).notifier).setDates(value);
+      }
+    });
+    withClock(february, () {
+      for (final id in ['a', 'b']) {
+        expect(dates(id).month, DateTime(2026, 2));
+      }
+      for (final MapEntry(:key, :value) in fixed.entries) {
+        expect(dates(key), value);
+      }
+      expect(dates('earlier').month, DateTime(2025, 11));
+    });
   });
 
   test('Scope is kept per profile and counts sheet choices only', () {

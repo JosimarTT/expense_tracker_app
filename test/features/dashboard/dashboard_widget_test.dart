@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'package:expense_tracker_app/features/profiles/domain/category.dart';
 import 'package:expense_tracker_app/features/profiles/data/local_category_repository.dart';
 import 'package:drift/native.dart';
@@ -2285,5 +2286,63 @@ void main() {
     await settle(tester);
     expect(card, findsNothing);
     await close(tester);
+  });
+
+  group('Resume in a new month', () {
+    DateTime monthFromNow(int delta) {
+      final now = clock.now();
+      return DateTime(now.year, now.month + delta);
+    }
+
+    /// Moves the test's clock to the next month, then resumes the app.
+    Future<void> resumeNextMonth(WidgetTester tester) async {
+      final next = monthFromNow(1);
+      await tester.pump(next.difference(clock.now()));
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await settle(tester);
+    }
+
+    Future<void> showTab(WidgetTester tester, int tab) async {
+      await tester.tap(find.byKey(Key('dashboard-tab-$tab')));
+      await settle(tester);
+    }
+
+    Finder header(DateTime month) => find.text(DateFormat.yMMM().format(month));
+
+    testWidgets('moves views and new entries to it', (tester) async {
+      await open(tester);
+      final next = monthFromNow(1);
+      await resumeNextMonth(tester);
+      expect(header(next), findsOneWidget);
+      await tester.tap(find.byKey(const Key('add-transaction')));
+      await tester.pumpAndSettle();
+      final date = tester
+          .widget<TransactionDialog>(find.byType(TransactionDialog))
+          .initialDate!;
+      expect(DateUtils.isSameMonth(date, next), isTrue);
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      await showTab(tester, 1);
+      expect(header(next), findsOneWidget);
+      await close(tester);
+    });
+
+    testWidgets('keeps browsed months', (tester) async {
+      await open(tester);
+      final homeMonth = monthFromNow(-1);
+      final listMonth = monthFromNow(-2);
+      await tester.tap(find.byTooltip('Previous month'));
+      await settle(tester);
+      // Transactions opens on Home's month, so one more step differs from it.
+      await showTab(tester, 1);
+      await tester.tap(find.byTooltip('Previous month'));
+      await settle(tester);
+      await resumeNextMonth(tester);
+      expect(header(listMonth), findsOneWidget);
+      await showTab(tester, 0);
+      expect(header(homeMonth), findsOneWidget);
+      await close(tester);
+    });
   });
 }

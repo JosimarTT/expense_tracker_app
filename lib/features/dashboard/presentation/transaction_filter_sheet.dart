@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -128,9 +129,8 @@ class TransactionFilterSheet extends ConsumerWidget {
                           showCheckmark: false,
                           label: const Text('Month'),
                           selected: scope.dates.mode == DateRangeMode.month,
-                          onSelected: (_) => notifier.setDates(
-                            DateScope.month(DateTime.now()),
-                          ),
+                          onSelected: (_) =>
+                              notifier.setDates(DateScope.month(clock.now())),
                         ),
                         ChoiceChip(
                           shape: const StadiumBorder(),

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:clock/clock.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
@@ -173,9 +174,11 @@ class _ProfileDashboard extends ConsumerStatefulWidget {
   ConsumerState<_ProfileDashboard> createState() => _ProfileDashboardState();
 }
 
-class _ProfileDashboardState extends ConsumerState<_ProfileDashboard> {
+class _ProfileDashboardState extends ConsumerState<_ProfileDashboard>
+    with WidgetsBindingObserver {
   /// Home's month, also used by Stats outside the month view.
-  DateTime _homeMonth = DateTime(DateTime.now().year, DateTime.now().month);
+  DateScope _home = DateScope.month(clock.now());
+  DateTime get _homeMonth => _home.month!;
   final _deletingIds = <String>{};
   DashboardTab _tab = DashboardTab.home;
   bool _searching = false;
@@ -193,6 +196,7 @@ class _ProfileDashboardState extends ConsumerState<_ProfileDashboard> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     final query = ref
         .read(transactionScopeProvider(widget.profile.id))
         .filter
@@ -206,8 +210,15 @@ class _ProfileDashboardState extends ConsumerState<_ProfileDashboard> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _search.dispose();
     super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // The month may have changed since the last build.
+    if (state == AppLifecycleState.resumed) setState(() {});
   }
 
   String _formatAmount(int minor) =>
@@ -376,7 +387,7 @@ class _ProfileDashboardState extends ConsumerState<_ProfileDashboard> {
         DashboardTab.home => _homeMonth,
         DashboardTab.transactions || DashboardTab.stats => scope.dates.month,
         DashboardTab.profile => null,
-      }, DateTime.now());
+      }, clock.now());
       showAdaptiveForm<void>(
         context: context,
         builder: (_) => TransactionDialog(
@@ -533,14 +544,16 @@ class _ProfileDashboardState extends ConsumerState<_ProfileDashboard> {
       onShiftMonth: (delta) {
         if (_tab == DashboardTab.home) {
           setState(() {
-            _homeMonth = DateTime(_homeMonth.year, _homeMonth.month + delta);
+            _home = DateScope.month(
+              DateTime(_homeMonth.year, _homeMonth.month + delta),
+            );
           });
         } else {
           final month = scope.dates.month!;
           _showMonth(DateTime(month.year, month.month + delta));
         }
       },
-      onResetDates: () => _showMonth(DateTime.now()),
+      onResetDates: () => _showMonth(clock.now()),
       searching: _searching,
       search: _search,
       onSearchOpened: () => setState(() => _searching = true),

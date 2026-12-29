@@ -255,7 +255,8 @@ Drift's generated JSON. Amounts stay integers.
 
 - Transactions and Stats share one `TransactionScope` per profile: dates (month,
   all time, or a custom range), type, categories, search, and sort. Home has its
-  own month picker.
+  own month picker. A view on the current month follows the date; a browsed month
+  stays.
 - Search matches notes, category names, and amounts. It ignores case, including
   accented letters, and accepts a comma or dot as the decimal separator.
 - `TransactionFilter` drives both the list and the SQL aggregates. The list loads
