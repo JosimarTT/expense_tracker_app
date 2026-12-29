@@ -12,6 +12,8 @@ Agent instructions for this Flutter app: local-first, Android and iOS, Riverpod 
 - Personal, single-maintainer project: use simple, focused solutions and existing patterns. No unrequested
   features, abstractions or compatibility code.
 - Do not commit or push unless explicitly asked.
+- After changing files, end the report with a one-line commit message in a code block: imperative, plain words, at
+  most 60 characters, no prefix or attribution.
 - One task per session. On unrelated work or context compaction, suggest `/handoff` and a fresh session.
 - `.claude/CURRENT_TASK.md` (git-ignored) is the only handoff. Handoff notes are not approval.
 - Search first and read only relevant sections. Filter test and build output to the summary and failures.
