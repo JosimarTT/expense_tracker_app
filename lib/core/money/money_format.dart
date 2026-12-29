@@ -1,9 +1,14 @@
 import 'package:intl/intl.dart';
 
-// intl has no es_PE number data; its Latin American data matches Peru.
+// intl has no es_PE number data; its Latin American data matches Peru. It has
+// none at all for some device languages, such as ast or yue, and would throw.
 String _numberLocale(String? locale) {
   final requested = Intl.canonicalizedLocale(locale ?? Intl.getCurrentLocale());
-  return requested == 'es_PE' ? 'es_419' : requested;
+  return Intl.verifiedLocale(
+    requested == 'es_PE' ? 'es_419' : requested,
+    NumberFormat.localeExists,
+    onFailure: (_) => 'en_US',
+  )!;
 }
 
 /// The decimal separator for editable amounts: a comma where [locale] uses one,

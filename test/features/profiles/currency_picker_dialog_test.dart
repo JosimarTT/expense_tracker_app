@@ -91,6 +91,22 @@ void main() {
     }
   });
 
+  testWidgets('shows symbols on a device language without number data', (
+    tester,
+  ) async {
+    tester.platformDispatcher.localeTestValue = const Locale('ast', 'ES');
+    addTearDown(tester.platformDispatcher.clearLocaleTestValue);
+    await _openPicker(tester);
+    expect(tester.takeException(), isNull);
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('quick-currency-EUR')),
+        matching: find.text('€'),
+      ),
+      findsOneWidget,
+    );
+  });
+
   testWidgets(
     'no results and clear search restore all currencies and quick picks',
     (tester) async {

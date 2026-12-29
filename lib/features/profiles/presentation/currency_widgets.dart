@@ -1,15 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 
-import '../../../core/widgets/device_locale.dart';
 import '../../../app/theme/app_colors.dart';
 import '../../../core/money/currency.dart';
 
-String _currencySymbol(BuildContext context, String code) =>
-    NumberFormat.simpleCurrency(
-      locale: deviceLocale(context),
-      name: code,
-    ).currencySymbol;
+// Simple currency symbols don't vary by locale, and intl throws for some.
+String _currencySymbol(String code) =>
+    NumberFormat.simpleCurrency(locale: 'en_US', name: code).currencySymbol;
 
 class CurrencyBadge extends StatelessWidget {
   const CurrencyBadge({required this.code, super.key});
@@ -32,7 +29,7 @@ class CurrencyBadge extends StatelessWidget {
         child: FittedBox(
           fit: BoxFit.scaleDown,
           child: Text(
-            _currencySymbol(context, code),
+            _currencySymbol(code),
             style: Theme.of(context).textTheme.titleMedium
                 ?.copyWith(fontSize: 24, color: colors.onSurface),
           ),
@@ -72,7 +69,7 @@ class PopularCurrencyChips extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(
-                        _currencySymbol(context, code),
+                        _currencySymbol(code),
                         style: TextStyle(
                           color: code == selectedCode
                               ? theme.colorScheme.onPrimary

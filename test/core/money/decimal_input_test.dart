@@ -49,6 +49,7 @@ void main() {
       ('es_ES', ','),
       ('es_PE', '.'),
       ('fa', '.'),
+      ('ast_ES', '.'),
     ]) {
       expect(inputDecimalSeparator(locale), separator, reason: locale);
     }

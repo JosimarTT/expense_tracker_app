@@ -40,6 +40,17 @@ void main() {
     expect(formatMoney(-1250, 'USD', 2, locale: 'en_US'), r'-$12.50');
   });
 
+  test('Languages without number data format amounts as en_US', () {
+    for (final locale in ['ast_ES', 'yue_Hant_HK', 'kab', 'so_SO', 'yo_NG']) {
+      expect(
+        formatMoney(123450, 'USD', 2, locale: locale),
+        r'$1,234.50',
+        reason: locale,
+      );
+    }
+    expect(formatMoney(123450, 'EUR', 2, locale: 'de_XX'), '1.234,50\u00a0€');
+  });
+
   test('Locale formatting keeps large fractional amounts exact', () {
     expect(
       formatMoney(9223372036854775807, 'EUR', 2, locale: 'de_DE'),
