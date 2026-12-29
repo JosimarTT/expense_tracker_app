@@ -51,4 +51,7 @@ Agent instructions for this Flutter app: local-first, Android and iOS, Riverpod 
 - Add or update focused behavior tests with each code change. A test must fail when the change is reverted.
 - Iterate with `flutter test <path>`. Before completing code changes, run `flutter analyze`, `flutter test` and
   `flutter build apk --debug`. Report failures and checks not run.
-- Never launch the app, start an emulator, or hot reload or restart. The user runs the app.
+- After a non-trivial code change, you may test it on an Android emulator, starting one if none is running. The
+  `lib/main_dev.dart` data is disposable. Do not erase the normal build's (`lib/main.dart`) data. Leave the development
+  build installed.
+- Never hot reload or restart the user's running session. For trivial changes, the user runs the app.
