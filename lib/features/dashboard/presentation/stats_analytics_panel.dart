@@ -6,7 +6,6 @@ import '../../../core/money/minor_units.dart';
 import '../../../app/theme/app_colors.dart';
 import '../../../core/widgets/message_card.dart';
 import '../../profiles/domain/profile.dart';
-import '../../transactions/domain/financial_transaction.dart';
 import '../../transactions/domain/transaction_filter.dart';
 import '../../transactions/presentation/transaction_scope_provider.dart';
 import '../domain/spending_analytics.dart';
@@ -35,7 +34,7 @@ class StatsAnalyticsPanel extends ConsumerStatefulWidget {
 class _StatsAnalyticsPanelState extends ConsumerState<StatsAnalyticsPanel> {
   SpendingAnalytics? _lastAnalytics;
   TransactionTotals? _lastTotals;
-  TransactionType? _lastType;
+  TransactionFilter? _lastFilter;
   LocalProfile get profile => widget.profile;
   List<TransactionCategory> get categories => widget.categories;
   String Function(BigInt) get formatAmount => widget.formatAmount;
@@ -103,7 +102,7 @@ class _StatsAnalyticsPanelState extends ConsumerState<StatsAnalyticsPanel> {
           context,
           _lastAnalytics!,
           _lastTotals!,
-          _lastType,
+          _lastFilter!,
           isMonth,
         );
       }
@@ -125,17 +124,18 @@ class _StatsAnalyticsPanelState extends ConsumerState<StatsAnalyticsPanel> {
     final rangeTotals = totals.requireValue;
     _lastAnalytics = analytics;
     _lastTotals = rangeTotals;
-    _lastType = filter.type;
-    return _content(context, analytics, rangeTotals, filter.type, isMonth);
+    _lastFilter = filter;
+    return _content(context, analytics, rangeTotals, filter, isMonth);
   }
 
   Widget _content(
     BuildContext context,
     SpendingAnalytics analytics,
     TransactionTotals rangeTotals,
-    TransactionType? filterType,
+    TransactionFilter filter,
     bool isMonth,
   ) {
+    final filterType = filter.type;
     final semantic = Theme.of(context).extension<AppSemanticColors>()!;
     final canShowSummary = [
       rangeTotals.income,
@@ -213,12 +213,19 @@ class _StatsAnalyticsPanelState extends ConsumerState<StatsAnalyticsPanel> {
                     ),
                   Text('Savings: ${formatAmount(rangeTotals.savings)}'),
                   const SizedBox(height: 8),
-                  const Text('Remaining to allocate'),
-                  Text(
-                    formatAmount(rangeTotals.remaining),
-                    key: const Key('remaining-amount'),
-                    style: Theme.of(context).textTheme.titleLarge,
-                  ),
+                  // Filtered totals would give a wrong remainder.
+                  if (filter.matchesAllEntries) ...[
+                    const Text('Remaining to allocate'),
+                    Text(
+                      formatAmount(rangeTotals.remaining),
+                      key: const Key('remaining-amount'),
+                      style: Theme.of(context).textTheme.titleLarge,
+                    ),
+                  ] else
+                    Text(
+                      'Clear type, category and search filters to see what remains to allocate.',
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
                 ],
               ),
             ),

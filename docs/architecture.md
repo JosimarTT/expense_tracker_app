@@ -183,7 +183,8 @@ An expense can be marked as paid from savings. It stays an expense in its
 category, charts and totals, but the month's income does not pay for it:
 
 - The remaining amount is
-  `income - (expenses - paid from savings) - savings`.
+  `income - (expenses - paid from savings) - savings`. Stats shows it only
+  without type, category or search filters.
 - Savings left is all savings, automatic entries included, minus all expenses
   paid from savings, over every date. It can be negative, since only recorded
   savings are known. It is calculated, not stored.

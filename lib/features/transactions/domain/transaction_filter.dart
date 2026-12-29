@@ -36,6 +36,10 @@ class TransactionFilter {
   final Set<String> categoryIds;
   final String query;
 
+  /// Whether every entry in the date range matches: no type, category or search.
+  bool get matchesAllEntries =>
+      type == null && categoryIds.isEmpty && query.isEmpty;
+
   TransactionFilter withRange(DateTime? start, DateTime? end) =>
       TransactionFilter(
         start: start,

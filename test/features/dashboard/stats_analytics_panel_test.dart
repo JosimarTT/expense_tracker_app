@@ -262,6 +262,78 @@ void main() {
     );
   });
 
+  testWidgets('Remaining to allocate needs totals without filters', (
+    tester,
+  ) async {
+    var loading = false;
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          statsTotalsProvider.overrideWith(
+            (ref, key) => loading && key.filter.matchesAllEntries
+                ? const Stream.empty()
+                : Stream.value(TransactionTotals(expense: BigInt.from(100))),
+          ),
+          statsCategoriesProvider.overrideWith((ref, key) => Stream.value({})),
+          statsPeriodsProvider.overrideWith((ref, key) => Stream.value([])),
+        ],
+        child: MaterialApp(
+          theme: AppTheme.light,
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: StatsAnalyticsPanel(
+                profile: profile,
+                categories: const [],
+                formatAmount: (amount) => '\$$amount',
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final scope = ProviderScope.containerOf(
+      tester.element(find.byType(StatsAnalyticsPanel)),
+    ).read(transactionScopeProvider('a').notifier);
+    final amount = find.byKey(const Key('remaining-amount'));
+    final note = find.textContaining('to see what remains to allocate');
+
+    scope.setDates(const DateScope.allTime());
+    await tester.pumpAndSettle();
+    expect(amount, findsOneWidget);
+    expect(note, findsNothing);
+
+    for (final (apply, clear) in [
+      (() => scope.setType(TransactionType.expense), () => scope.setType(null)),
+      (
+        () => scope.setCategories({'food'}),
+        () => scope.setCategories(const []),
+      ),
+      (() => scope.setQuery('lunch'), () => scope.setQuery('')),
+    ]) {
+      apply();
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('monthly-summary')), findsOneWidget);
+      expect(amount, findsNothing);
+      expect(note, findsOneWidget);
+      clear();
+      await tester.pumpAndSettle();
+      expect(amount, findsOneWidget);
+      expect(note, findsNothing);
+    }
+
+    // The old filtered totals stay on screen while the new ones load.
+    scope.setQuery('lunch');
+    await tester.pumpAndSettle();
+    loading = true;
+    scope.setDates(DateScope.month(DateTime(2026, 3)));
+    scope.setQuery('');
+    await tester.pump();
+    await tester.pump();
+    expect(amount, findsNothing);
+    expect(note, findsOneWidget);
+  });
+
   testWidgets('A yearly trend labels its points with years', (tester) async {
     await tester.pumpWidget(
       MaterialApp(

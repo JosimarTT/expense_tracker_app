@@ -643,7 +643,10 @@ user data.
   the whole screen with a spinner. Aggregate errors have an explicit retry action.
   A compact monthly/period summary below the analytics shows income, expenses,
   savings, and remaining to allocate (income minus expenses not paid from
-  savings, minus savings).
+  savings, minus savings). With a type, category or search filter, replace the
+  remaining amount and its label with the bodySmall note "Clear type, category
+  and search filters to see what remains to allocate."; a date range alone keeps
+  the amount.
   Preserve negative remainders and zero-income values; do not substitute an
   ambiguous "used" percentage or progress bar. Budget editing, percentages,
   and bucket progress follow the summary only in Month mode, using the existing
