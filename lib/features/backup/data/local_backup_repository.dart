@@ -3,7 +3,10 @@ import 'dart:convert';
 import 'package:drift/drift.dart';
 
 import '../../../core/database/app_database.dart';
+import '../../../core/dates/month_key.dart';
+import '../../budgets/domain/budget_rule.dart' as domain;
 import '../../profiles/data/local_profile_repository.dart';
+import '../../schedules/data/local_schedule_repository.dart';
 import '../domain/backup_repository.dart';
 
 const _app = 'expense_tracker';
@@ -45,7 +48,7 @@ class LocalBackupRepository implements BackupRepository {
 
   @override
   Future<BackupInfo> inspect(String contents) async {
-    final backup = _parse(contents);
+    final backup = await _load(contents);
     final device = await _database.transaction(() async {
       return (
         profiles: await _database.select(_database.profiles).get(),
@@ -75,6 +78,7 @@ class LocalBackupRepository implements BackupRepository {
               device.transactions,
               profile.profileId,
             ),
+            isDamaged: backup.damaged.contains(profile.profileId),
             sharesName: device.profiles.any(
               (row) =>
                   row.profileId != profile.profileId &&
@@ -88,7 +92,10 @@ class LocalBackupRepository implements BackupRepository {
 
   @override
   Future<void> restore(String contents, {Set<String>? profileIds}) async {
-    final backup = _parse(contents);
+    final backup = await _load(contents);
+    if (profileIds != null && profileIds.any(backup.damaged.contains)) {
+      throw const FormatException(_damaged);
+    }
     try {
       await _database.transaction(
         () => profileIds == null
@@ -103,6 +110,24 @@ class LocalBackupRepository implements BackupRepository {
   }
 
   Future<void> _replaceAll(_Backup backup) async {
+    await _deleteAll();
+    await _insert(
+      backup.only({
+        for (final row in backup.profiles)
+          if (!backup.damaged.contains(row.profileId)) row.profileId,
+      }),
+    );
+    await _database.batch(
+      (batch) => batch.insertAll(_database.appSettings, [
+        for (final row in backup.settings)
+          backup.damaged.contains(row.activeProfileId)
+              ? row.copyWith(activeProfileId: const Value(null))
+              : row,
+      ]),
+    );
+  }
+
+  Future<void> _deleteAll() async {
     // Children go before the rows they reference.
     for (final table in <TableInfo<Table, Object?>>[
       _database.appSettings,
@@ -116,10 +141,6 @@ class LocalBackupRepository implements BackupRepository {
     ]) {
       await _database.delete(table).go();
     }
-    await _insert(backup);
-    await _database.batch(
-      (batch) => batch.insertAll(_database.appSettings, backup.settings),
-    );
   }
 
   Future<void> _replaceProfiles(_Backup backup, Set<String> ids) async {
@@ -152,6 +173,54 @@ class LocalBackupRepository implements BackupRepository {
       ..insertAll(_database.scheduleOccurrences, backup.occurrences);
   });
 
+  /// Parses the file and finds the profiles that cannot be restored.
+  Future<_Backup> _load(String contents) async {
+    final backup = _parse(contents);
+    for (final profile in backup.profiles) {
+      try {
+        _checkLoadable(backup.only({profile.profileId}));
+      } on ArgumentError {
+        // A value is outside what the app supports.
+        backup.damaged.add(profile.profileId);
+      } on FormatException {
+        // A date or month cannot be read.
+        backup.damaged.add(profile.profileId);
+      }
+    }
+    backup.damaged.addAll(await _rejectedByDatabase(backup));
+    if (backup.profiles.isNotEmpty &&
+        backup.profiles.every(
+          (row) => backup.damaged.contains(row.profileId),
+        )) {
+      throw const FormatException(_damaged);
+    }
+    return backup;
+  }
+
+  /// The profiles whose rows the database refuses. Writes each one to emptied
+  /// tables, then rolls everything back.
+  Future<Set<String>> _rejectedByDatabase(_Backup backup) async {
+    final rejected = <String>{};
+    try {
+      await _database.transaction(() async {
+        await _deleteAll();
+        for (final profile in backup.profiles) {
+          try {
+            await _database.transaction(
+              () => _insert(backup.only({profile.profileId})),
+            );
+          } on Object {
+            rejected.add(profile.profileId);
+          }
+        }
+        throw const _Rollback();
+      });
+    } on _Rollback {
+      // Expected: nothing is kept.
+    }
+    return rejected;
+  }
+
   _Backup _parse(String contents) {
     final Object? file;
     try {
@@ -173,20 +242,33 @@ class LocalBackupRepository implements BackupRepository {
       throw const FormatException(_damaged);
     }
 
+    final damaged = <String>{};
     List<T> rows<T>(String name, T Function(Map<String, dynamic>) read) {
       final list = tables[name];
       if (list is! List) throw const FormatException(_damaged);
-      return [
-        for (final row in list)
-          if (row is Map<String, dynamic>)
-            read(row)
-          else
-            throw const FormatException(_damaged),
-      ];
+      final result = <T>[];
+      for (final row in list) {
+        if (row is! Map<String, dynamic>) {
+          throw const FormatException(_damaged);
+        }
+        try {
+          result.add(read(row));
+        } on TypeError {
+          // A value is missing or has the wrong type. Without its profile row
+          // or ID, there is no profile to hold it against.
+          final profileId = row['profile_id'];
+          if (name == 'profiles' || profileId is! String) {
+            throw const FormatException(_damaged);
+          }
+          damaged.add(profileId);
+        }
+      }
+      return result;
     }
 
+    final _Backup backup;
     try {
-      return _Backup(
+      backup = _Backup(
         createdAt: DateTime.fromMillisecondsSinceEpoch(createdAt),
         profiles: rows('profiles', Profile.fromJson),
         categories: rows('categories', Category.fromJson),
@@ -196,15 +278,67 @@ class LocalBackupRepository implements BackupRepository {
         schedules: rows('transaction_schedules', TransactionSchedule.fromJson),
         occurrences: rows('schedule_occurrences', ScheduleOccurrence.fromJson),
         settings: rows('app_settings', AppSetting.fromJson),
+        damaged: damaged,
       );
-    } on TypeError {
-      // A value is missing or has the wrong type.
-      throw const FormatException(_damaged);
     } on ArgumentError {
       // The date is outside the supported range.
       throw const FormatException(_damaged);
     }
+
+    // A row of a profile the file does not hold would be silently left out.
+    final ids = {for (final row in backup.profiles) row.profileId};
+    final owners = [
+      for (final row in backup.categories) row.profileId,
+      for (final row in backup.transactions) row.profileId,
+      for (final row in backup.budgets) row.profileId,
+      for (final row in backup.budgetBuckets) row.profileId,
+      for (final row in backup.schedules) row.profileId,
+      for (final row in backup.occurrences) row.profileId,
+      ...damaged,
+    ];
+    if (!ids.containsAll(owners)) throw const FormatException(_damaged);
+    return backup;
   }
+
+  /// Applies the rules that the database does not enforce, so that a restore
+  /// never writes data the app fails to load.
+  void _checkLoadable(_Backup backup) {
+    for (final budget in backup.budgets) {
+      if (budget.deletedAt != null) continue;
+      domain.BudgetRule(
+        id: budget.budgetId,
+        profileId: budget.profileId,
+        name: budget.name,
+        month: parseMonthKey(budget.month),
+        buckets: [
+          for (final bucket in backup.budgetBuckets)
+            if (bucket.profileId == budget.profileId &&
+                bucket.budgetId == budget.budgetId &&
+                bucket.deletedAt == null)
+              domain.BudgetBucket(
+                id: bucket.bucketId,
+                name: bucket.name,
+                allocationBps: bucket.allocationBps,
+              ),
+        ],
+      );
+    }
+    for (final schedule in backup.schedules) {
+      if (schedule.deletedAt == null) scheduleFromRow(schedule);
+    }
+    for (final month in [
+      for (final profile in backup.profiles) profile.autoSavingsSince,
+      for (final entry in backup.transactions) entry.savingsMonth,
+    ]) {
+      // Read the same way as when unused money is calculated.
+      if (month != null) DateTime.parse('$month-01');
+    }
+  }
+}
+
+/// Thrown to undo a trial write.
+class _Rollback implements Exception {
+  const _Rollback();
 }
 
 class _Backup {
@@ -218,7 +352,11 @@ class _Backup {
     required this.schedules,
     required this.occurrences,
     required this.settings,
+    required this.damaged,
   });
+
+  /// The IDs of the profiles that cannot be restored.
+  final Set<String> damaged;
 
   final DateTime createdAt;
   final List<Profile> profiles;
@@ -247,6 +385,7 @@ class _Backup {
       schedules: pick(schedules, (row) => row.profileId),
       occurrences: pick(occurrences, (row) => row.profileId),
       settings: const [],
+      damaged: const {},
     );
   }
 }

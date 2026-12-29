@@ -48,7 +48,21 @@ Future<bool> restoreBackup(
       }
     }
     await repository.restore(contents, profileIds: ids);
-    messenger.showSnackBar(const SnackBar(content: Text('Backup restored.')));
+    final skipped = [
+      if (everything)
+        for (final profile in info.profiles)
+          if (profile.isDamaged) '"${profile.name}"',
+    ];
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(
+          skipped.isEmpty
+              ? 'Backup restored.'
+              : 'Backup restored without ${skipped.join(', ')}, which '
+                    '${skipped.length == 1 ? 'is' : 'are'} damaged.',
+        ),
+      ),
+    );
     return true;
   } on Object catch (error) {
     showErrorSnackBar(messenger, 'restore the backup', error);

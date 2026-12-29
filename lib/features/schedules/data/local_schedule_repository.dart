@@ -14,36 +14,37 @@ import '../../profiles/domain/category.dart';
 String scheduleDateText(DateTime date) =>
     date.toIso8601String().substring(0, 10);
 
+/// Reads a stored row. Throws if the app cannot load it.
+TransactionSchedule scheduleFromRow(rows.TransactionSchedule row) =>
+    TransactionSchedule(
+      id: row.scheduleId,
+      profileId: row.profileId,
+      name: row.name,
+      notes: row.notes,
+      amountMinor: row.amountMinor,
+      type: TransactionType.values.byName(row.type),
+      categoryId: row.categoryId,
+      startDate: DateTime.parse(row.startDate),
+      endDate: row.endDate == null ? null : DateTime.parse(row.endDate!),
+      repeatUnit: RepeatUnit.values.byName(row.repeatUnit),
+      interval: row.repeatInterval,
+      automatic: row.automatic == 1,
+      paused: row.paused == 1,
+      nextIndex: row.nextIndex,
+    );
+
 class LocalScheduleRepository implements ScheduleRepository {
   LocalScheduleRepository(this._database, this._ids);
 
   final AppDatabase _database;
   final IdGenerator _ids;
 
-  TransactionSchedule _toSchedule(rows.TransactionSchedule row) =>
-      TransactionSchedule(
-        id: row.scheduleId,
-        profileId: row.profileId,
-        name: row.name,
-        notes: row.notes,
-        amountMinor: row.amountMinor,
-        type: TransactionType.values.byName(row.type),
-        categoryId: row.categoryId,
-        startDate: DateTime.parse(row.startDate),
-        endDate: row.endDate == null ? null : DateTime.parse(row.endDate!),
-        repeatUnit: RepeatUnit.values.byName(row.repeatUnit),
-        interval: row.repeatInterval,
-        automatic: row.automatic == 1,
-        paused: row.paused == 1,
-        nextIndex: row.nextIndex,
-      );
-
   @override
   Stream<List<TransactionSchedule>> watchSchedules(String profileId) {
     final query = _database.select(_database.transactionSchedules)
       ..where((row) => row.profileId.equals(profileId) & row.deletedAt.isNull())
       ..orderBy([(row) => OrderingTerm.asc(row.name)]);
-    return query.watch().map((rows) => rows.map(_toSchedule).toList());
+    return query.watch().map((rows) => rows.map(scheduleFromRow).toList());
   }
 
   Future<rows.TransactionSchedule> _find(
@@ -141,7 +142,7 @@ class LocalScheduleRepository implements ScheduleRepository {
     required bool skip,
     int? amountMinor,
   }) async {
-    final schedule = _toSchedule(row);
+    final schedule = scheduleFromRow(row);
     final due = schedule.nextDate;
     if (due == null || !schedule.isDue(now)) {
       throw StateError('This occurrence is not due or the schedule is paused.');
@@ -224,7 +225,7 @@ class LocalScheduleRepository implements ScheduleRepository {
       try {
         await _database.transaction(() async {
           var row = await _find(profileId, candidate.scheduleId);
-          while (row.automatic == 1 && _toSchedule(row).isDue(now)) {
+          while (row.automatic == 1 && scheduleFromRow(row).isDue(now)) {
             await _postOrSkip(row, now, skip: false);
             row = await _find(profileId, row.scheduleId);
           }
@@ -259,7 +260,11 @@ class LocalScheduleRepository implements ScheduleRepository {
         );
     if (paused || skipBefore == null) return;
     var current = await _find(profileId, scheduleId);
-    for (var i = _toSchedule(current).missedBefore(skipBefore); i > 0; i--) {
+    for (
+      var i = scheduleFromRow(current).missedBefore(skipBefore);
+      i > 0;
+      i--
+    ) {
       await _postOrSkip(current, skipBefore, skip: true);
       current = await _find(profileId, scheduleId);
     }

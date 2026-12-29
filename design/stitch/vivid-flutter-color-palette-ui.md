@@ -493,7 +493,9 @@ user data.
   counts, or adds one, noting a shared name. "Restore" is disabled with nothing
   ticked. Replacing needs a further `confirmDelete` confirmation with a "Replace"
   button naming the profiles. Afterwards the app shows Home. The welcome screen
-  restores everything without asking.
+  restores everything without asking. A damaged profile stays in the list with a
+  disabled, unticked box and "Damaged, cannot be restored". The welcome screen
+  restores the others and names the skipped ones in the confirmation message.
 - Profile appearance: a "Dark mode" switch and a "Color palette" row. The switch
   always shows what is in use. The app follows the device until the switch is first
   changed, then keeps that choice; no row returns to following it. The palette row

@@ -40,6 +40,16 @@ Future<void> fill(AppDatabase db, String profile) async {
     "'needs', 'Needs', 10000, 1, 2)",
   );
   await insert(
+    'INSERT INTO budgets (profile_id, budget_id, name, month, created_at, '
+    "updated_at, deleted_at) VALUES ('$profile', 'old', 'Old', '2026-09', 1, "
+    '2, 3)',
+  );
+  await insert(
+    'INSERT INTO budget_buckets (profile_id, budget_id, bucket_id, name, '
+    "allocation_bps, created_at, updated_at, deleted_at) VALUES ('$profile', "
+    "'old', 'needs', 'Needs', 5000, 1, 2, 3)",
+  );
+  await insert(
     'INSERT INTO transaction_schedules (profile_id, schedule_id, name, '
     'amount_minor, type, category_id, start_date, repeat_unit, '
     'repeat_interval, automatic, next_index, paused, created_at, updated_at) '
@@ -107,6 +117,8 @@ void main() {
 
     Map<String, dynamic> firstRow(Map<String, dynamic> file, String table) =>
         ((file['tables'] as Map)[table] as List).first as Map<String, dynamic>;
+    String damaged(String table, String column, Object value) =>
+        changed((file) => firstRow(file, table)[column] = value);
 
     final repository = LocalBackupRepository(target);
     for (final (contents, message) in [
@@ -121,6 +133,16 @@ void main() {
         'damaged',
       ),
       (changed((file) => file['created_at'] = 9000000000000000), 'damaged'),
+      (damaged('transactions', 'category_id', 'missing'), 'damaged'),
+      (damaged('categories', 'profile_id', 'nobody'), 'damaged'),
+      // Values the database accepts but the app cannot load.
+      (damaged('budget_buckets', 'allocation_bps', 9000), 'damaged'),
+      (damaged('budgets', 'month', 'soon'), 'damaged'),
+      (damaged('transaction_schedules', 'start_date', 'soon'), 'damaged'),
+      (damaged('transaction_schedules', 'start_date', '1899-12-31'), 'damaged'),
+      (damaged('transaction_schedules', 'end_date', '2026-09-30'), 'damaged'),
+      (damaged('profiles', 'auto_savings_since', 'soon'), 'damaged'),
+      (damaged('transactions', 'savings_month', 'soon'), 'damaged'),
     ]) {
       final rejected = throwsA(
         isA<FormatException>().having(
@@ -136,9 +158,10 @@ void main() {
     // Found only while writing, after the old rows are deleted.
     await expectLater(
       repository.restore(
-        changed(
-          (file) => firstRow(file, 'transactions')['category_id'] = 'missing',
-        ),
+        changed((file) {
+          final settings = (file['tables'] as Map)['app_settings'] as List;
+          settings.add(settings.first);
+        }),
       ),
       throwsStateError,
     );
@@ -202,18 +225,60 @@ void main() {
     );
     // Replacing the selected profile keeps it selected.
     expect((await tables(target))['app_settings'], settings);
+  });
 
-    // A failure while writing keeps the profile that was being replaced.
-    final before = await tables(target);
-    final broken = jsonDecode(backup) as Map<String, dynamic>;
-    for (final row in (broken['tables'] as Map)['transactions'] as List) {
-      (row as Map)['category_id'] = 'missing';
-    }
-    await expectLater(
-      repository.restore(jsonEncode(broken), profileIds: {'a'}),
-      throwsStateError,
+  test('a damaged profile is left out and the others restore', () async {
+    await fill(source, 'b');
+    // The settings now select 'a', the profile that gets damaged.
+    await source.customStatement(
+      "UPDATE app_settings SET active_profile_id = 'a'",
     );
-    expect(await tables(target), before);
+    final backup = await LocalBackupRepository(source).export(now);
+    final before = await tables(target);
+
+    for (final (table, column, value) in [
+      ('transactions', 'amount_minor', 12.5), // Unreadable.
+      ('transactions', 'category_id', 'missing'), // Refused by the database.
+      ('budget_buckets', 'allocation_bps', 9000), // Refused by the app.
+    ]) {
+      final file = jsonDecode(backup) as Map<String, dynamic>;
+      final row = ((file['tables'] as Map)[table] as List)
+          .cast<Map<String, dynamic>>()
+          .firstWhere((row) => row['profile_id'] == 'a');
+      row[column] = value;
+      final contents = jsonEncode(file);
+      final repository = LocalBackupRepository(target);
+
+      final info = await repository.inspect(contents);
+      expect(
+        {for (final profile in info.profiles) profile.id: profile.isDamaged},
+        {'a': true, 'b': false},
+        reason: column,
+      );
+      await expectLater(
+        repository.restore(contents, profileIds: {'a', 'b'}),
+        throwsFormatException,
+      );
+      expect(await tables(target), before, reason: column);
+
+      await repository.restore(contents, profileIds: {'b'});
+      expect(await rowsOf(target, 'b'), await rowsOf(source, 'b'));
+      expect((await rowsOf(target, 'a'))['profiles'], isEmpty);
+
+      await repository.restore(contents);
+      expect(await rowsOf(target, 'b'), await rowsOf(source, 'b'));
+      expect(
+        (await target.select(target.profiles).get()).map((p) => p.profileId),
+        ['b'],
+      );
+      final settings = await target.select(target.appSettings).getSingle();
+      expect(settings.themeMode, 'dark');
+      expect(settings.activeProfileId, isNull);
+
+      await target.close();
+      target = AppDatabase.forTesting(NativeDatabase.memory());
+      await fill(target, 'other');
+    }
   });
 
   test('a schema change needs a new backup format version', () {

@@ -16,10 +16,12 @@ class RestoreDialog extends StatefulWidget {
 
 class _RestoreDialogState extends State<RestoreDialog> {
   late final _selected = {
-    for (final profile in widget.info.profiles) profile.id,
+    for (final profile in widget.info.profiles)
+      if (!profile.isDamaged) profile.id,
   };
 
   String _describe(BackupProfile profile) {
+    if (profile.isDamaged) return 'Damaged, cannot be restored';
     final count = profile.transactionCount;
     final transactions = '$count transaction${count == 1 ? '' : 's'}';
     if (profile.deviceName case final name?) {
@@ -52,11 +54,13 @@ class _RestoreDialogState extends State<RestoreDialog> {
             title: Text('${profile.name} (${profile.currencyCode})'),
             subtitle: Text(_describe(profile)),
             value: _selected.contains(profile.id),
-            onChanged: (value) => setState(
-              () => value!
-                  ? _selected.add(profile.id)
-                  : _selected.remove(profile.id),
-            ),
+            onChanged: profile.isDamaged
+                ? null
+                : (value) => setState(
+                    () => value!
+                        ? _selected.add(profile.id)
+                        : _selected.remove(profile.id),
+                  ),
           ),
       ],
     ),

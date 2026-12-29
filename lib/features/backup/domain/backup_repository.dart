@@ -16,6 +16,7 @@ class BackupProfile {
     this.deviceName,
     this.deviceTransactionCount = 0,
     this.sharesName = false,
+    this.isDamaged = false,
   });
 
   final String id;
@@ -30,19 +31,24 @@ class BackupProfile {
 
   /// Another profile on the device already has this name.
   final bool sharesName;
+
+  /// Some of its data cannot be loaded, so it cannot be restored.
+  final bool isDamaged;
 }
 
 /// Backs up and restores everything the app stores, as the text of one file.
 abstract interface class BackupRepository {
   Future<String> export(DateTime now);
 
-  /// Reads [contents] without changing any data. Throws a [FormatException] if
-  /// it is not a backup this version can restore.
+  /// Reads [contents] without changing any data and marks the damaged profiles.
+  /// Throws a [FormatException] if it is not a backup this version can restore,
+  /// or none of it can be restored.
   Future<BackupInfo> inspect(String contents);
 
   /// Restores the profiles in [profileIds], replacing those the device already
   /// has and keeping all other data and settings. Without [profileIds],
-  /// replaces all data and settings. A failure changes nothing.
+  /// replaces all data and settings, leaving out damaged profiles. Asking for a
+  /// damaged profile throws a [FormatException]. A failure changes nothing.
   Future<void> restore(String contents, {Set<String>? profileIds});
 }
 

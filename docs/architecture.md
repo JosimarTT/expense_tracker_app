@@ -243,6 +243,10 @@ Drift's generated JSON. Amounts stay integers.
 
 - A restore runs in one database transaction. The whole file is parsed first, and
   any failure leaves the existing data unchanged.
+- A profile with an unreadable value, a row the database refuses (found by a
+  rolled-back trial write) or a broken budget, schedule or month rule is damaged.
+  It is never restored, not even in part; the other profiles still are. The whole
+  file is refused if every profile is damaged or the damage belongs to none.
 - From the Profile tab the user picks profiles. A picked profile whose ID is on
   the device is replaced, others are added, and everything else, settings
   included, stays. Versions of a profile are never merged.

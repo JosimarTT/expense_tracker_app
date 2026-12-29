@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:drift/native.dart';
 import 'package:expense_tracker_app/app/expense_tracker_app.dart';
 import 'package:expense_tracker_app/app/providers.dart';
@@ -76,6 +78,25 @@ Future<String> travelBackup() async {
   }
 }
 
+/// A backup of a healthy "Travel" profile and a damaged "Broken" one.
+Future<String> partlyDamagedBackup() async {
+  final db = AppDatabase.forTesting(NativeDatabase.memory());
+  try {
+    await createProfile(db, 'Travel');
+    await createProfile(db, 'Broken', id: 'b');
+    final file = jsonDecode(
+      await LocalBackupRepository(db).export(DateTime(2026, 12, 28)),
+    ) as Map<String, dynamic>;
+    final category = ((file['tables'] as Map)['categories'] as List)
+        .cast<Map<String, dynamic>>()
+        .firstWhere((row) => row['profile_id'] == 'b');
+    category['type'] = 'unknown';
+    return jsonEncode(file);
+  } finally {
+    await db.close();
+  }
+}
+
 void main() {
   late AppDatabase db;
   late FakeFiles files;
@@ -138,9 +159,16 @@ void main() {
       files.savedName,
       matches(r'^expense-tracker-backup-\d{4}-\d{2}-\d{2}\.json$'),
     );
-    final info = await tester.runAsync(
-      () => LocalBackupRepository(db).inspect(files.savedContents!),
-    );
+    // Read on another database: inspecting writes, and a write from runAsync to
+    // the database the app is watching never completes in a widget test.
+    final info = await tester.runAsync(() async {
+      final other = AppDatabase.forTesting(NativeDatabase.memory());
+      try {
+        return await LocalBackupRepository(other).inspect(files.savedContents!);
+      } finally {
+        await other.close();
+      }
+    });
     expect(info!.profiles.single.name, 'Personal');
     await close(tester);
   });
@@ -265,6 +293,42 @@ void main() {
     );
     expect(find.byType(CheckboxListTile), findsNothing);
     expect(await names(tester), ['Personal']);
+    await close(tester);
+  });
+
+  testWidgets('a damaged profile cannot be ticked', (tester) async {
+    await tester.runAsync(() => createProfile(db, 'Personal', id: 'p'));
+    files.picked = await tester.runAsync(partlyDamagedBackup);
+    await open(tester);
+    await tapProfileRow(tester, 'restore-backup');
+
+    expect(find.text('Damaged, cannot be restored'), findsOneWidget);
+    final damaged = tester.widget<CheckboxListTile>(
+      find.byKey(const Key('restore-b')),
+    );
+    expect(damaged.value, isFalse);
+    expect(damaged.onChanged, isNull);
+
+    await tester.tap(find.text('Restore'));
+    await settle(tester);
+    expect(await names(tester), unorderedEquals(['Personal', 'Travel']));
+    expect(find.text('Backup restored.'), findsOneWidget);
+    await close(tester);
+  });
+
+  testWidgets('the welcome screen names the skipped profile', (tester) async {
+    files.picked = await tester.runAsync(partlyDamagedBackup);
+    await open(tester);
+    await tester.ensureVisible(find.text('Restore backup'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Restore backup'));
+    await settle(tester);
+
+    expect(await names(tester), ['Travel']);
+    expect(
+      find.text('Backup restored without "Broken", which is damaged.'),
+      findsOneWidget,
+    );
     await close(tester);
   });
 }
