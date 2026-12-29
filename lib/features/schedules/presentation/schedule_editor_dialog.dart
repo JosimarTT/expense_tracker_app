@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 
 import '../../../core/widgets/device_locale.dart';
 import '../../../app/providers.dart';
@@ -12,6 +13,7 @@ import '../../../core/widgets/app_dropdown.dart';
 import '../../../core/widgets/date_field.dart';
 import '../../profiles/domain/profile.dart';
 import '../../profiles/presentation/category_avatar.dart';
+import '../../profiles/presentation/profile_money.dart';
 import '../../transactions/domain/financial_transaction.dart';
 import '../../transactions/presentation/transaction_type_icon.dart';
 import '../domain/transaction_schedule.dart';
@@ -107,31 +109,32 @@ class _ScheduleEditorDialogState extends ConsumerState<ScheduleEditorDialog> {
     });
     try {
       if (_categoryId == null) throw StateError('Choose an active category.');
-      await ref
-          .read(scheduleRepositoryProvider)
-          .save(
-            TransactionSchedule(
-              id:
-                  widget.existing?.id ??
-                  ref.read(idGeneratorProvider).generate(),
-              profileId: widget.profile.id,
-              name: _name.text,
-              notes: _notes.text,
-              amountMinor: parseScaledDecimal(
-                _amount.text,
-                widget.profile.currencyScale,
-              ),
-              type: _type,
-              categoryId: _categoryId!,
-              startDate: _start,
-              endDate: _end,
-              repeatUnit: _unit,
-              interval: _unit == RepeatUnit.once
-                  ? 1
-                  : int.parse(_interval.text),
-              automatic: _automatic,
-            ),
-          );
+      final schedule = TransactionSchedule(
+        id: widget.existing?.id ?? ref.read(idGeneratorProvider).generate(),
+        profileId: widget.profile.id,
+        name: _name.text,
+        notes: _notes.text,
+        amountMinor: parseScaledDecimal(
+          _amount.text,
+          widget.profile.currencyScale,
+        ),
+        type: _type,
+        categoryId: _categoryId!,
+        startDate: _start,
+        endDate: _end,
+        repeatUnit: _unit,
+        interval: _unit == RepeatUnit.once ? 1 : int.parse(_interval.text),
+        automatic: _automatic,
+        // Saving keeps the stored values; these only count unposted entries.
+        nextIndex: widget.existing?.nextIndex ?? 0,
+        paused: widget.existing?.paused ?? false,
+      );
+      if (!await _confirmPastEntries(schedule)) {
+        if (mounted) setState(() => _saving = false);
+        return;
+      }
+      if (!mounted) return;
+      await ref.read(scheduleRepositoryProvider).save(schedule);
       if (mounted) Navigator.pop(context, true);
     } on Object catch (error) {
       if (mounted) {
@@ -141,6 +144,52 @@ class _ScheduleEditorDialogState extends ConsumerState<ScheduleEditorDialog> {
         });
       }
     }
+  }
+
+  /// Saving an automatic schedule posts every unposted date right away, so ask
+  /// first when some are in the past.
+  Future<bool> _confirmPastEntries(TransactionSchedule schedule) async {
+    final now = DateTime.now();
+    if (!schedule.automatic ||
+        schedule.paused ||
+        schedule.missedBefore(now) == 0) {
+      return true;
+    }
+    // Counting up to tomorrow includes an entry due today.
+    final count = schedule.missedBefore(
+      DateTime(now.year, now.month, now.day + 1),
+    );
+    final entries = count == 1 ? '1 entry' : '$count entries';
+    final amount = formatProfileMoney(
+      context,
+      widget.profile,
+      schedule.amountMinor,
+    );
+    final first = DateFormat.yMMMd().format(schedule.nextDate!);
+    final hint = widget.existing == null
+        ? 'To post fewer, go back and choose a later first date.'
+        : 'To confirm them one by one, go back and turn off automatic posting.';
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        scrollable: true,
+        title: const Text('Post past entries?'),
+        content: Text(
+          'Saving posts $entries of $amount now, starting from $first. $hint',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Go back'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Save and post'),
+          ),
+        ],
+      ),
+    );
+    return confirmed ?? false;
   }
 
   @override

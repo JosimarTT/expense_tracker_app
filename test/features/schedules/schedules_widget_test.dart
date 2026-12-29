@@ -6,6 +6,7 @@ import 'package:expense_tracker_app/app/theme/app_theme.dart';
 import 'package:expense_tracker_app/core/database/app_database.dart'
     hide TransactionSchedule;
 import 'package:expense_tracker_app/core/ids/id_generator.dart';
+import 'package:expense_tracker_app/core/widgets/date_field.dart';
 import 'package:expense_tracker_app/features/profiles/presentation/category_avatar.dart';
 import 'package:expense_tracker_app/features/profiles/data/local_profile_repository.dart';
 import 'package:expense_tracker_app/features/profiles/domain/profile.dart';
@@ -17,6 +18,7 @@ import 'package:expense_tracker_app/features/transactions/domain/financial_trans
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/intl.dart';
 
 const personal = LocalProfile(
   id: 'a',
@@ -631,4 +633,138 @@ void main() {
       },
     );
   }
+
+  testWidgets('A backdated automatic schedule asks before posting', (
+    tester,
+  ) async {
+    await open(tester);
+    await tester.tap(find.text('Add schedule'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Schedule name'),
+      'Coffee',
+    );
+    final amount = find.widgetWithText(TextField, 'Amount (USD)');
+    await tester.ensureVisible(amount);
+    await tester.enterText(amount, '25.50');
+    final toggle = find.byType(SwitchListTile);
+    await tester.ensureVisible(toggle);
+    await tester.tap(toggle);
+    await tester.pumpAndSettle();
+    final repeat = find.text('Monthly');
+    await tester.ensureVisible(repeat);
+    await tester.tap(repeat);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Daily').last);
+    await tester.pumpAndSettle();
+    final firstDate = find.byType(DateField).first;
+    await tester.ensureVisible(firstDate);
+    await tester.tap(firstDate);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Icons.edit_outlined));
+    await tester.pumpAndSettle();
+    final start = daysAgo(2);
+    await tester.enterText(
+      find.descendant(
+        of: find.byType(DatePickerDialog),
+        matching: find.byType(TextField),
+      ),
+      '${start.month}/${start.day}/${start.year}',
+    );
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Save schedule'));
+    await settle(tester);
+    expect(
+      find.textContaining(
+        'Saving posts 3 entries of \$25.50 now, starting from '
+        '${DateFormat.yMMMd().format(start)}.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.textContaining('a later first date'), findsOneWidget);
+    await tester.tap(find.text('Go back'));
+    await settle(tester);
+    expect(find.text('New schedule'), findsOneWidget);
+    expect(find.text('Coffee'), findsOneWidget);
+    expect(
+      await tester.runAsync(() => db.select(db.transactionSchedules).get()),
+      isEmpty,
+    );
+    expect(
+      await tester.runAsync(() => db.select(db.transactions).get()),
+      isEmpty,
+    );
+
+    await tester.tap(find.text('Save schedule'));
+    await settle(tester);
+    await tester.tap(find.text('Save and post'));
+    await settle(tester);
+    expect(find.text('New schedule'), findsNothing);
+    expect(
+      await tester.runAsync(() => db.select(db.transactions).get()),
+      hasLength(3),
+    );
+    await close(tester);
+  });
+
+  testWidgets('Switching to automatic counts only unposted entries', (
+    tester,
+  ) async {
+    await add(tester, 'Rent', days: 2, unit: RepeatUnit.day);
+    await tester.runAsync(
+      () => schedules.postOrSkip(
+        profileId: 'a',
+        scheduleId: 'Rent',
+        expectedIndex: 0,
+        now: DateTime.now(),
+        skip: true,
+      ),
+    );
+    await open(tester);
+    await choose(tester, 'Edit');
+    final toggle = find.byType(SwitchListTile);
+    await tester.ensureVisible(toggle);
+    await tester.tap(toggle);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Save schedule'));
+    await settle(tester);
+    expect(
+      find.textContaining('Saving posts 2 entries of \$100.00 now'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('turn off automatic posting'), findsOneWidget);
+    await tester.tap(find.text('Save and post'));
+    await settle(tester);
+    expect(
+      await tester.runAsync(() => db.select(db.transactions).get()),
+      hasLength(2),
+    );
+    await close(tester);
+  });
+
+  testWidgets('Editing a paused automatic schedule does not ask', (
+    tester,
+  ) async {
+    await add(
+      tester,
+      'Rent',
+      days: 2,
+      automatic: true,
+      paused: true,
+      unit: RepeatUnit.day,
+    );
+    await open(tester);
+    await choose(tester, 'Edit');
+    await tester.tap(find.text('Save schedule'));
+    await settle(tester);
+    expect(find.text('Post past entries?'), findsNothing);
+    expect(find.text('Edit schedule'), findsNothing);
+    expect(
+      await tester.runAsync(() => db.select(db.transactions).get()),
+      isEmpty,
+    );
+    await close(tester);
+  });
 }

@@ -218,6 +218,8 @@ years, with an optional end date.
   Every missed date is posted. Each schedule catches up in its own database
   transaction, so one failure neither half-posts that schedule nor blocks others;
   the app shows a banner for failures.
+- Saving an automatic schedule that is not paused and has unposted dates before
+  today asks first, stating how many entries will post.
 - Other schedules wait for the user to confirm or skip each due entry, on Home or
   the Schedules page. Confirming can change the amount of that entry only. The call
   carries the expected occurrence index, so a stale confirmation cannot post the
