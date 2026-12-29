@@ -60,6 +60,24 @@ void main() {
       );
     });
 
+    test('$name gives every action button the same corners', () {
+      for (final style in [
+        theme.filledButtonTheme.style,
+        theme.elevatedButtonTheme.style,
+        theme.outlinedButtonTheme.style,
+        theme.textButtonTheme.style,
+      ]) {
+        expect(
+          style?.shape?.resolve({}),
+          isA<RoundedRectangleBorder>().having(
+            (shape) => shape.borderRadius,
+            'borderRadius',
+            BorderRadius.circular(16),
+          ),
+        );
+      }
+    });
+
     test('$name rounds action menus', () {
       expect(
         theme.popupMenuTheme.shape,

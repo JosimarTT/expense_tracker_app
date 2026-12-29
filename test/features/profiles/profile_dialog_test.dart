@@ -288,11 +288,14 @@ void main() {
         final avatarRect = tester.getRect(avatarButton);
         expect(checkCenter.dx, closeTo(avatarRect.right - 5, 1));
         expect(checkCenter.dy, closeTo(avatarRect.top + 5, 1));
-        final createStyle = tester
-            .widget<FilledButton>(find.widgetWithText(FilledButton, 'Create'))
-            .style!;
+        final createMaterial = tester.widget<Material>(
+          find.descendant(
+            of: find.widgetWithText(FilledButton, 'Create'),
+            matching: find.byType(Material),
+          ),
+        );
         expect(
-          createStyle.shape!.resolve({}),
+          createMaterial.shape,
           isA<RoundedRectangleBorder>().having(
             (shape) => shape.borderRadius,
             'borderRadius',

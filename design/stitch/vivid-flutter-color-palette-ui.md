@@ -296,9 +296,9 @@ implicitly restyled by this convention.
 | Bottom sheet | 32 at top | Drag handle when draggable; form sheets have none |
 | Input/currency selector/date field | 20 | Input resting border 1.2 light / 1 dark; focus 2 |
 | Month and date-range control | 20 | Surface fill, input resting border, 48 high like the profile selector |
-| General filled/elevated action | Stadium | Minimum height 54 |
+| General filled/elevated action | 16 | Minimum height 54 |
 | Profile Create button | 16 | Minimum height 56; full available form width |
-| Text/outlined action | Stadium | Minimum 48 x 48 |
+| Text/outlined action | 16 | Minimum 48 x 48 |
 | Avatar card | 16 | Minimum height 76; unselected border 1, selected 2 |
 | Currency badge | 16 | 48 x 48; padding 6; border 1 |
 | Quick-currency chip | 12 | Padding horizontal 8 / vertical 4; border 1 or selected 1.5 |
@@ -307,8 +307,9 @@ implicitly restyled by this convention.
 | Category tile | 30% of its width | 40 x 40 by default; artwork 75% of the tile |
 
 Flat surfaces are the default: zero card, app-bar, and chip elevation and no
-surface tint. Do not add shadows to quick-currency chips. Profile controls are
-local exceptions to stadium buttons, not a global button-shape change.
+surface tint. Do not add shadows to quick-currency chips. Every action button has
+16px corners, set by the theme without per-button overrides; only filter chips are
+stadium pills.
 Default Material hover/pressed/focus feedback is retained unless specified;
 `primaryDark` is reserved for an explicit pressed-color override, not an
 instruction that all current buttons already implement one.

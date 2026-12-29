@@ -86,6 +86,9 @@ abstract final class AppTheme {
       borderRadius: BorderRadius.circular(24),
       side: BorderSide(color: border),
     );
+    final buttonShape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(16),
+    );
     final inputBorder = OutlineInputBorder(
       borderRadius: BorderRadius.circular(20),
       borderSide: BorderSide(
@@ -158,7 +161,7 @@ abstract final class AppTheme {
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
           minimumSize: const Size(64, 54),
-          shape: const StadiumBorder(),
+          shape: buttonShape,
           textStyle: const TextStyle(
             fontFamily: 'Nunito',
             fontSize: 16,
@@ -172,20 +175,21 @@ abstract final class AppTheme {
           foregroundColor: scheme.onPrimary,
           elevation: 0,
           minimumSize: const Size(64, 54),
-          shape: const StadiumBorder(),
+          shape: buttonShape,
         ),
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
           foregroundColor: accentText,
           minimumSize: const Size(48, 48),
+          shape: buttonShape,
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           foregroundColor: accentText,
           minimumSize: const Size(48, 48),
-          shape: const StadiumBorder(),
+          shape: buttonShape,
         ),
       ),
       inputDecorationTheme: InputDecorationThemeData(

@@ -366,9 +366,6 @@ class _ProfileDialogState extends ConsumerState<ProfileDialog> {
                 onPressed: _saving ? null : _save,
                 style: FilledButton.styleFrom(
                   minimumSize: const Size.fromHeight(56),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16),
-                  ),
                 ),
                 child: Text(
                   _saving
