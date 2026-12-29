@@ -624,8 +624,14 @@ user data.
   its month into Stats.
   Totals, category breakdowns and trend points come from profile-scoped SQL
   aggregates, not the paginated transaction list or an all-history row stream.
-  Charts remain expense-only; Income/Savings filters show their filtered summary
-  totals and truthful empty expense charts.
+  The category donut remains expense-only; Income/Savings filters show their
+  filtered summary totals and a truthful empty donut.
+  The trend card shows one of expenses, income or savings (the amount saved in
+  each period, not a balance), each scaled to its own highest period. Single-select
+  Expense, Income and Savings type pills sit under its subtitle, wrapping with
+  8px gaps; Expense is the start. The choice affects only this card, per profile,
+  until the app closes. A shared Type filter decides the card's type and hides the
+  pills.
   Show a previous-full-calendar-month comparison only in Month mode, using the
   same type/category/search restrictions. Custom range and All time replace the
   comparison with "Expenses in the selected period."
@@ -661,9 +667,10 @@ user data.
   Budget classification, for expenses only.
 - All views share the selected profile, but Home has its own calendar month.
   Transactions and Stats share their detailed scope. Savings and income
-  are excluded from expense charts. Archived categories remain in history.
+  are excluded from expense charts (the donut and the expense trend). Archived categories remain in history.
 - Category charts and legends use each category's own color, matching its icon.
-  The expense trend uses the expense accent and container.
+  The trend uses the accent and container of its type: expense, income, or info
+  for savings.
   Category legends use three aligned columns: category left, amount centered,
   whole-number percentage right. Long category names use one-line ellipsis;
   tapping the name reveals a tooltip and semantics retain the full name.

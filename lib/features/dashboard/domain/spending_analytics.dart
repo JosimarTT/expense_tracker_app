@@ -39,7 +39,7 @@ class SpendingAnalytics {
     required this.month,
     required TransactionTotals totals,
     required Map<String, BigInt> categories,
-    required List<PeriodTotal> periods,
+    required List<PeriodTotal> this.periods,
     required this.granularity,
     required this.periodLabel,
     required this.comparePreviousMonth,
@@ -49,15 +49,14 @@ class SpendingAnalytics {
     expenseCount = totals.expenseCount;
     previousExpenseMinor = previousExpense ?? BigInt.zero;
     categoryMinor.addAll(categories);
-    periodMinor = [for (final period in periods) period.totals.expense];
-    periodStarts = [for (final period in periods) period.start];
+    periodMinor = [for (final period in periods!) period.totals.expense];
   }
 
   final DateTime month;
   PeriodGranularity granularity = PeriodGranularity.day;
   String? periodLabel;
   bool comparePreviousMonth = true;
-  List<DateTime>? periodStarts;
+  List<PeriodTotal>? periods;
   BigInt expenseMinor = BigInt.zero;
   BigInt previousExpenseMinor = BigInt.zero;
   int expenseCount = 0;
@@ -65,7 +64,18 @@ class SpendingAnalytics {
   late final List<BigInt> periodMinor;
 
   DateTime periodStart(int index) =>
-      periodStarts?[index] ?? DateTime(month.year, month.month, index + 1);
+      periods?[index].start ?? DateTime(month.year, month.month, index + 1);
+
+  /// The trend points of [type]. Income and savings need [SpendingAnalytics.aggregated].
+  List<BigInt> periodAmounts(TransactionType type) => switch (type) {
+    TransactionType.expense => periodMinor,
+    TransactionType.income => [
+      for (final period in periods!) period.totals.income,
+    ],
+    TransactionType.savings => [
+      for (final period in periods!) period.totals.savings,
+    ],
+  };
 
   double? get changePercent => previousExpenseMinor == BigInt.zero
       ? null

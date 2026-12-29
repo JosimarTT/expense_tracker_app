@@ -4,6 +4,7 @@ import 'package:expense_tracker_app/features/dashboard/presentation/spending_cha
 import 'package:expense_tracker_app/features/dashboard/presentation/stats_analytics_panel.dart';
 import 'package:expense_tracker_app/features/dashboard/presentation/stats_providers.dart';
 import 'package:expense_tracker_app/features/profiles/domain/profile.dart';
+import 'package:expense_tracker_app/features/transactions/domain/financial_transaction.dart';
 import 'package:expense_tracker_app/features/transactions/domain/transaction_filter.dart';
 import 'package:expense_tracker_app/features/transactions/presentation/transaction_scope_provider.dart';
 import 'package:fl_chart/fl_chart.dart';
@@ -104,6 +105,85 @@ void main() {
       });
     }
   }
+
+  testWidgets('The trend type is a local choice unless a type is filtered', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          statsTotalsProvider.overrideWith(
+            (ref, key) => Stream.value(TransactionTotals()),
+          ),
+          statsCategoriesProvider.overrideWith((ref, key) => Stream.value({})),
+          statsPeriodsProvider.overrideWith(
+            (ref, key) => Stream.value([
+              PeriodTotal(
+                start: DateTime(2026, 10),
+                end: DateTime(2026, 11),
+                totals: TransactionTotals(
+                  expense: BigInt.from(100),
+                  income: BigInt.from(200),
+                  savings: BigInt.from(300),
+                ),
+              ),
+            ]),
+          ),
+        ],
+        child: MaterialApp(
+          theme: AppTheme.light,
+          home: Scaffold(
+            body: ListView(
+              children: [
+                StatsAnalyticsPanel(
+                  profile: profile,
+                  categories: const [],
+                  formatAmount: (amount) => '\$$amount',
+                ),
+                const SizedBox(height: 3000),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(StatsAnalyticsPanel)),
+    );
+    final income = find.widgetWithText(ChoiceChip, 'Income');
+    await tester.scrollUntilVisible(income, 150);
+    await tester.ensureVisible(income);
+    await tester.pumpAndSettle();
+    await tester.tap(income);
+    await tester.pumpAndSettle();
+    expect(find.text(r'Highest daily income: $200'), findsOneWidget);
+    expect(container.read(transactionScopeProvider('a')).filter.type, isNull);
+
+    // The list drops the panel once it is far out of view.
+    final position = tester
+        .state<ScrollableState>(find.byType(Scrollable).first)
+        .position;
+    position.jumpTo(position.maxScrollExtent);
+    await tester.pumpAndSettle();
+    expect(find.byType(StatsAnalyticsPanel), findsNothing);
+    position.jumpTo(0);
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.byType(SpendingTrendChart), 150);
+    expect(find.text(r'Highest daily income: $200'), findsOneWidget);
+
+    container
+        .read(transactionScopeProvider('a').notifier)
+        .setType(TransactionType.savings);
+    await tester.pumpAndSettle();
+    expect(find.text(r'Highest daily savings: $300'), findsOneWidget);
+    expect(find.byType(ChoiceChip), findsNothing);
+
+    container.read(transactionScopeProvider('a').notifier).setType(null);
+    await tester.pumpAndSettle();
+    expect(find.text(r'Highest daily income: $200'), findsOneWidget);
+    expect(find.byType(ChoiceChip), findsNWidgets(3));
+  });
 
   testWidgets('All time shows no error while the date range is unknown', (
     tester,

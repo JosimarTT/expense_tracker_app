@@ -523,6 +523,8 @@ void main() {
       await tester.scrollUntilVisible(find.text('Monthly budget'), 200);
       expect(find.text('Monthly budget'), findsOneWidget);
       await tester.scrollUntilVisible(find.text('Set monthly budget'), 100);
+      await tester.ensureVisible(find.text('Set monthly budget'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Set monthly budget'));
       await tester.pumpAndSettle();
       expect(find.byType(TextField), findsNWidgets(3));
@@ -900,6 +902,8 @@ void main() {
       await tester.pumpAndSettle();
       checkCards();
       await tester.scrollUntilVisible(find.text('Set monthly budget'), 200);
+      await tester.ensureVisible(find.text('Set monthly budget'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Set monthly budget'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Save budget'));
@@ -1735,9 +1739,13 @@ void main() {
     await settle(tester);
     await tester.tap(find.byTooltip('Filter statistics'));
     await settle(tester);
-    await tester.ensureVisible(find.widgetWithText(ChoiceChip, 'Income'));
+    final sheetIncome = find.descendant(
+      of: find.byType(BottomSheet),
+      matching: find.widgetWithText(ChoiceChip, 'Income'),
+    );
+    await tester.ensureVisible(sheetIncome);
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(ChoiceChip, 'Income'));
+    await tester.tap(sheetIncome);
     await settle(tester);
     await tester.tap(find.text('Show 1 transaction'));
     await settle(tester);

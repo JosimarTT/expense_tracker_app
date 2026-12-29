@@ -1,3 +1,4 @@
+import 'package:expense_tracker_app/app/theme/app_colors.dart';
 import 'package:expense_tracker_app/app/theme/app_theme.dart';
 import 'package:expense_tracker_app/features/dashboard/domain/spending_analytics.dart';
 import 'package:expense_tracker_app/features/dashboard/presentation/spending_charts.dart';
@@ -319,6 +320,91 @@ void main() {
       final data = tester.widget<LineChart>(find.byType(LineChart)).data;
       expect(data.lineTouchData.touchTooltipData.fitInsideHorizontally, isTrue);
       expect(data.clipData.any, isFalse);
+    });
+  }
+
+  for (final (type, noun, highest, record) in [
+    (TransactionType.expense, 'expenses', 'spending', 'an expense'),
+    (TransactionType.income, 'income', 'income', 'income'),
+    (TransactionType.savings, 'savings', 'savings', 'savings'),
+  ]) {
+    testWidgets('The ${type.name} trend shows its own amounts and colors', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      final semantic = AppTheme.light.extension<AppSemanticColors>()!;
+      final (line, fill) = switch (type) {
+        TransactionType.expense => (
+          semantic.expense,
+          semantic.expenseContainer,
+        ),
+        TransactionType.income => (semantic.income, semantic.incomeContainer),
+        TransactionType.savings => (semantic.info, semantic.infoContainer),
+      };
+      // Each type peaks in a different month.
+      TransactionTotals totals(int month) => TransactionTotals(
+        expense: BigInt.from([400, 100, 0][month - 1]),
+        income: BigInt.from([100, 400, 0][month - 1]),
+        savings: BigInt.from([0, 100, 400][month - 1]),
+      );
+      TransactionType? tapped;
+      Future<void> pump(List<PeriodTotal> periods) => tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light,
+          home: Scaffold(
+            body: SpendingTrendChart(
+              type: type,
+              onTypeSelected: (value) => tapped = value,
+              formatAmount: (amount) => '\$$amount',
+              analytics: SpendingAnalytics.aggregated(
+                month: DateTime(2026),
+                totals: TransactionTotals(),
+                categories: const {},
+                periods: periods,
+                granularity: PeriodGranularity.month,
+                periodLabel: 'Range',
+                comparePreviousMonth: false,
+              ),
+            ),
+          ),
+        ),
+      );
+      await pump([
+        for (var month = 1; month <= 3; month++)
+          PeriodTotal(
+            start: DateTime(2026, month),
+            end: DateTime(2026, month + 1),
+            totals: totals(month),
+          ),
+      ]);
+      final bar = tester
+          .widget<LineChart>(find.byType(LineChart))
+          .data
+          .lineBarsData
+          .single;
+      expect(bar.spots.map((spot) => spot.y), switch (type) {
+        TransactionType.expense => [1.0, 0.25, 0.0],
+        TransactionType.income => [0.25, 1.0, 0.0],
+        TransactionType.savings => [0.0, 0.25, 1.0],
+      });
+      expect(bar.color, line);
+      expect(bar.belowBarData.color, fill);
+      expect(find.text('Monthly $noun - Range'), findsOneWidget);
+      expect(find.text('Highest monthly $highest: \$400'), findsOneWidget);
+      expect(
+        find.bySemanticsLabel(RegExp('Monthly $noun\\. .*\\\$400')),
+        findsOneWidget,
+      );
+      await tester.tap(find.widgetWithText(ChoiceChip, 'Income'));
+      expect(tapped, TransactionType.income);
+
+      await pump(const []);
+      expect(
+        find.text('Record $record to see your monthly trend.'),
+        findsOneWidget,
+      );
+      expect(find.byType(ChoiceChip), findsNWidgets(3));
+      semantics.dispose();
     });
   }
 

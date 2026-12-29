@@ -6,6 +6,7 @@ import '../../../core/money/minor_units.dart';
 import '../../../app/theme/app_colors.dart';
 import '../../../core/widgets/message_card.dart';
 import '../../profiles/domain/profile.dart';
+import '../../transactions/domain/financial_transaction.dart';
 import '../../transactions/domain/transaction_filter.dart';
 import '../../transactions/presentation/transaction_scope_provider.dart';
 import '../domain/spending_analytics.dart';
@@ -34,6 +35,7 @@ class StatsAnalyticsPanel extends ConsumerStatefulWidget {
 class _StatsAnalyticsPanelState extends ConsumerState<StatsAnalyticsPanel> {
   SpendingAnalytics? _lastAnalytics;
   TransactionTotals? _lastTotals;
+  TransactionType? _lastType;
   LocalProfile get profile => widget.profile;
   List<TransactionCategory> get categories => widget.categories;
   String Function(BigInt) get formatAmount => widget.formatAmount;
@@ -97,7 +99,13 @@ class _StatsAnalyticsPanelState extends ConsumerState<StatsAnalyticsPanel> {
         !periods.hasValue ||
         (isMonth && !previous!.hasValue)) {
       if (_lastAnalytics != null) {
-        return _content(context, _lastAnalytics!, _lastTotals!, isMonth);
+        return _content(
+          context,
+          _lastAnalytics!,
+          _lastTotals!,
+          _lastType,
+          isMonth,
+        );
       }
       return const Padding(
         padding: EdgeInsets.all(16),
@@ -117,13 +125,15 @@ class _StatsAnalyticsPanelState extends ConsumerState<StatsAnalyticsPanel> {
     final rangeTotals = totals.requireValue;
     _lastAnalytics = analytics;
     _lastTotals = rangeTotals;
-    return _content(context, analytics, rangeTotals, isMonth);
+    _lastType = filter.type;
+    return _content(context, analytics, rangeTotals, filter.type, isMonth);
   }
 
   Widget _content(
     BuildContext context,
     SpendingAnalytics analytics,
     TransactionTotals rangeTotals,
+    TransactionType? filterType,
     bool isMonth,
   ) {
     final semantic = Theme.of(context).extension<AppSemanticColors>()!;
@@ -145,7 +155,15 @@ class _StatsAnalyticsPanelState extends ConsumerState<StatsAnalyticsPanel> {
           formatAmount: formatAmount,
         ),
         const SizedBox(height: 16),
-        SpendingTrendChart(analytics: analytics, formatAmount: formatAmount),
+        // A type filter leaves the other trends empty, so it decides the type.
+        SpendingTrendChart(
+          analytics: analytics,
+          formatAmount: formatAmount,
+          type: filterType ?? ref.watch(trendTypeProvider(profile.id)),
+          onTypeSelected: filterType != null
+              ? null
+              : ref.read(trendTypeProvider(profile.id).notifier).select,
+        ),
         const SizedBox(height: 16),
         Card(
           color: semantic.incomeContainer,

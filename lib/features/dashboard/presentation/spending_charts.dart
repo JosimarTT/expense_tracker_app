@@ -6,9 +6,11 @@ import 'package:intl/intl.dart';
 import '../../../app/theme/app_colors.dart';
 import '../../../core/widgets/text_width.dart';
 import '../../profiles/domain/category_options.dart';
+import '../../transactions/domain/financial_transaction.dart';
 import '../../transactions/domain/transaction_filter.dart';
 import '../domain/spending_analytics.dart';
 import '../../profiles/domain/category.dart';
+import 'type_filter_pills.dart';
 
 class SpendingOverview extends StatelessWidget {
   const SpendingOverview({
@@ -379,10 +381,16 @@ class SpendingTrendChart extends StatelessWidget {
   const SpendingTrendChart({
     required this.analytics,
     required this.formatAmount,
+    this.type = TransactionType.expense,
+    this.onTypeSelected,
     super.key,
   });
   final SpendingAnalytics analytics;
   final String Function(BigInt) formatAmount;
+  final TransactionType type;
+
+  /// Null hides the type pills.
+  final ValueChanged<TransactionType>? onTypeSelected;
 
   @override
   Widget build(BuildContext context) {
@@ -397,18 +405,39 @@ class SpendingTrendChart extends StatelessWidget {
     final periodFormat = analytics.granularity == PeriodGranularity.year
         ? DateFormat.y()
         : DateFormat.yMMMd();
-    final max = analytics.periodMinor.fold(
-      BigInt.zero,
-      (a, b) => a > b ? a : b,
-    );
+    final (noun, highest, record, line, fill) = switch (type) {
+      TransactionType.expense => (
+        'expenses',
+        'spending',
+        'an expense',
+        semantic.expense,
+        semantic.expenseContainer,
+      ),
+      TransactionType.income => (
+        'income',
+        'income',
+        'income',
+        semantic.income,
+        semantic.incomeContainer,
+      ),
+      TransactionType.savings => (
+        'savings',
+        'savings',
+        'savings',
+        semantic.info,
+        semantic.infoContainer,
+      ),
+    };
+    final amounts = analytics.periodAmounts(type);
+    final max = amounts.fold(BigInt.zero, (a, b) => a > b ? a : b);
     final descriptions = [
-      for (var index = 0; index < analytics.periodMinor.length; index++)
-        if (analytics.periodMinor[index] > BigInt.zero)
-          '${periodFormat.format(analytics.periodStart(index))}: ${formatAmount(analytics.periodMinor[index])}',
+      for (var index = 0; index < amounts.length; index++)
+        if (amounts[index] > BigInt.zero)
+          '${periodFormat.format(analytics.periodStart(index))}: ${formatAmount(amounts[index])}',
     ];
     // Label ticks count from the first period: weekly steps for daily trends
     // longer than a week, about four steps for the other granularities.
-    final count = analytics.periodMinor.length;
+    final count = amounts.length;
     final labelInterval = analytics.granularity == PeriodGranularity.day
         ? (count > 7 ? 7 : 1)
         : (count / 4).ceil().clamp(1, double.infinity).toInt();
@@ -422,24 +451,43 @@ class SpendingTrendChart extends StatelessWidget {
           children: [
             Text('$frequency trend', style: theme.textTheme.titleMedium),
             Text(
-              '$frequency expenses - ${analytics.periodLabel ?? DateFormat.yMMMM().format(analytics.month)}',
+              '$frequency $noun - ${analytics.periodLabel ?? DateFormat.yMMMM().format(analytics.month)}',
             ),
+            if (onTypeSelected != null) ...[
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final option in const [
+                    TransactionType.expense,
+                    TransactionType.income,
+                    TransactionType.savings,
+                  ])
+                    TransactionTypePill(
+                      type: option,
+                      selected: option == type,
+                      onSelected: () => onTypeSelected!(option),
+                    ),
+                ],
+              ),
+            ],
             const SizedBox(height: 16),
             if (max == BigInt.zero)
               Padding(
                 padding: EdgeInsets.symmetric(vertical: 24),
                 child: Text(
-                  'Record an expense to see your ${frequency.toLowerCase()} trend.',
+                  'Record $record to see your ${frequency.toLowerCase()} trend.',
                 ),
               )
             else ...[
               Text(
-                'Highest ${frequency.toLowerCase()} spending: ${formatAmount(max)}',
+                'Highest ${frequency.toLowerCase()} $highest: ${formatAmount(max)}',
               ),
               const SizedBox(height: 12),
               Semantics(
                 container: true,
-                label: '$frequency expenses. ${descriptions.join('. ')}',
+                label: '$frequency $noun. ${descriptions.join('. ')}',
                 child: ExcludeSemantics(
                   child: SizedBox(
                     height: 180,
@@ -447,9 +495,7 @@ class SpendingTrendChart extends StatelessWidget {
                       duration: Duration.zero,
                       LineChartData(
                         minX: 1,
-                        maxX: analytics.periodMinor.length < 2
-                            ? 2
-                            : analytics.periodMinor.length.toDouble(),
+                        maxX: count < 2 ? 2 : count.toDouble(),
                         minY: 0,
                         maxY: 1,
                         baselineX: 1,
@@ -504,7 +550,7 @@ class SpendingTrendChart extends StatelessWidget {
                             getTooltipItems: (spots) => [
                               for (final spot in spots)
                                 LineTooltipItem(
-                                  '${periodFormat.format(analytics.periodStart(spot.x.toInt() - 1))}\n${formatAmount(analytics.periodMinor[spot.x.toInt() - 1])}',
+                                  '${periodFormat.format(analytics.periodStart(spot.x.toInt() - 1))}\n${formatAmount(amounts[spot.x.toInt() - 1])}',
                                   TextStyle(color: theme.colorScheme.onSurface),
                                 ),
                             ],
@@ -514,23 +560,13 @@ class SpendingTrendChart extends StatelessWidget {
                         lineBarsData: [
                           LineChartBarData(
                             spots: [
-                              for (
-                                var index = 0;
-                                index < analytics.periodMinor.length;
-                                index++
-                              )
-                                FlSpot(
-                                  index + 1.0,
-                                  analytics.periodMinor[index] / max,
-                                ),
+                              for (var index = 0; index < count; index++)
+                                FlSpot(index + 1.0, amounts[index] / max),
                             ],
-                            color: semantic.expense,
+                            color: line,
                             barWidth: 2,
                             dotData: const FlDotData(show: false),
-                            belowBarData: BarAreaData(
-                              show: true,
-                              color: semantic.expenseContainer,
-                            ),
+                            belowBarData: BarAreaData(show: true, color: fill),
                           ),
                         ],
                       ),

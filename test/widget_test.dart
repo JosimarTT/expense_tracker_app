@@ -527,7 +527,8 @@ void main() {
       find.widgetWithText(TextField, 'Amount (USD)'),
       '1000',
     );
-    await tester.tap(find.text('Expense'));
+    // The Stats trend behind the form has its own Expense pill.
+    await tester.tap(find.text('Expense').last);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Income').last);
     await tester.pumpAndSettle();

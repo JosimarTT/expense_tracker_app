@@ -1,5 +1,6 @@
 import 'package:expense_tracker_app/features/dashboard/domain/spending_analytics.dart';
 import 'package:expense_tracker_app/features/transactions/domain/financial_transaction.dart';
+import 'package:expense_tracker_app/features/transactions/domain/transaction_filter.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 FinancialTransaction entry({
@@ -133,5 +134,41 @@ void main() {
       transactions: [entry(amount: 1000, date: DateTime(2026, 9, 10))],
     );
     expect(reduction.changePercent, -100);
+  });
+
+  test('Trend points are exact for each type', () {
+    final big = BigInt.parse('9223372036854775808');
+    final analytics = SpendingAnalytics.aggregated(
+      month: DateTime(2026, 10),
+      totals: TransactionTotals(),
+      categories: const {},
+      periods: [
+        for (var day = 1; day <= 2; day++)
+          PeriodTotal(
+            start: DateTime(2026, 10, day),
+            end: DateTime(2026, 10, day + 1),
+            totals: TransactionTotals(
+              income: big + BigInt.from(day),
+              expense: BigInt.from(day * 10),
+              savings: BigInt.from(day * 100),
+            ),
+          ),
+      ],
+      granularity: PeriodGranularity.day,
+      periodLabel: null,
+      comparePreviousMonth: true,
+    );
+    expect(analytics.periodAmounts(TransactionType.expense), [
+      BigInt.from(10),
+      BigInt.from(20),
+    ]);
+    expect(analytics.periodAmounts(TransactionType.income), [
+      big + BigInt.one,
+      big + BigInt.two,
+    ]);
+    expect(analytics.periodAmounts(TransactionType.savings), [
+      BigInt.from(100),
+      BigInt.from(200),
+    ]);
   });
 }

@@ -263,6 +263,52 @@ void main() {
     expect(edited.expenseFromSavings, BigInt.from(big));
   });
 
+  test('Period totals keep income and savings by period and profile', () async {
+    const income = TransactionType.income;
+    const save = TransactionType.savings;
+    await add(
+      'p1',
+      900,
+      category: 'pay',
+      type: income,
+      at: DateTime(2026, 10, 2),
+    );
+    await add(
+      's1',
+      300,
+      category: 'save',
+      type: save,
+      at: DateTime(2026, 10, 3),
+    );
+    await add(
+      'p2',
+      700,
+      category: 'pay',
+      type: income,
+      at: DateTime(2026, 11, 2),
+    );
+    await add(
+      'other',
+      5,
+      profile: 'b',
+      category: 'pay',
+      type: income,
+      at: DateTime(2026, 10, 2),
+    );
+
+    final months = await repository
+        .watchPeriodTotals('a', TransactionFilter(), PeriodGranularity.month)
+        .first;
+    expect(months.map((p) => p.totals.income), [
+      BigInt.from(900),
+      BigInt.from(700),
+    ]);
+    expect(months.map((p) => p.totals.savings), [
+      BigInt.from(300),
+      BigInt.zero,
+    ]);
+  });
+
   test('Period totals bucket by local day, week and month', () async {
     await add('d1', 100, at: DateTime(2026, 10, 5, 0, 30));
     await add('d2', 200, at: DateTime(2026, 10, 5, 23, 30));
