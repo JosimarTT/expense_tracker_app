@@ -14,6 +14,7 @@ import '../../profiles/domain/profile.dart';
 import '../../profiles/presentation/category_avatar.dart';
 import '../../profiles/presentation/profile_money.dart';
 import '../domain/financial_transaction.dart';
+import '../domain/transaction_filter.dart';
 import 'transaction_type_icon.dart';
 import '../../profiles/domain/category.dart';
 
@@ -124,7 +125,13 @@ class _TransactionDialogState extends ConsumerState<TransactionDialog> {
         paidFromSavings: _paidFromSavings,
       );
       await ref.read(transactionRepositoryProvider).save(value);
-      if (mounted) Navigator.pop(context);
+      final note = await _overLimitNote(value);
+      if (!mounted) return;
+      final messenger = ScaffoldMessenger.of(context);
+      Navigator.pop(context);
+      if (note != null) {
+        messenger.showSnackBar(SnackBar(content: Text(note)));
+      }
     } on Object catch (error) {
       if (mounted) {
         setState(() {
@@ -132,6 +139,37 @@ class _TransactionDialogState extends ConsumerState<TransactionDialog> {
           _error = 'Could not save transaction: ${errorMessage(error)}';
         });
       }
+    }
+  }
+
+  /// The note for an expense that leaves its category over its monthly limit.
+  Future<String?> _overLimitNote(FinancialTransaction saved) async {
+    final category = widget.categories
+        .where((category) => category.id == saved.categoryId)
+        .firstOrNull;
+    final limit = category?.monthlyLimitMinor;
+    if (saved.type != TransactionType.expense ||
+        saved.paidFromSavings ||
+        limit == null) {
+      return null;
+    }
+    try {
+      final totals = await ref
+          .read(transactionRepositoryProvider)
+          .watchTotals(
+            saved.profileId,
+            TransactionFilter.month(saved.occurredAt.toLocal())
+                .withCategories({saved.categoryId}),
+          )
+          .first;
+      final over =
+          totals.expense - totals.expenseFromSavings - BigInt.from(limit);
+      if (over <= BigInt.zero || !mounted) return null;
+      final amount = formatProfileTotal(context, widget.profile, over);
+      return '${category!.name} is $amount over its monthly limit.';
+    } on Object {
+      // The entry is saved; a failed lookup only skips the note.
+      return null;
     }
   }
 

@@ -1,6 +1,7 @@
 import 'package:expense_tracker_app/features/profiles/data/local_category_repository.dart';
 import 'package:drift/native.dart';
 import 'package:expense_tracker_app/app/providers.dart';
+import 'package:expense_tracker_app/app/theme/app_theme.dart';
 import 'package:expense_tracker_app/core/database/app_database.dart'
     hide BudgetBucket, TransactionSchedule;
 import 'package:expense_tracker_app/core/ids/id_generator.dart';
@@ -9,6 +10,7 @@ import 'package:expense_tracker_app/features/budgets/domain/budget_rule.dart';
 import 'package:expense_tracker_app/features/budgets/presentation/budget_dialog.dart';
 import 'package:expense_tracker_app/features/profiles/data/local_profile_repository.dart';
 import 'package:expense_tracker_app/features/profiles/domain/profile.dart';
+import 'package:expense_tracker_app/features/profiles/presentation/category_editor_dialog.dart';
 import 'package:expense_tracker_app/features/profiles/presentation/category_manager_page.dart';
 import 'package:expense_tracker_app/features/profiles/presentation/category_avatar.dart';
 import 'package:expense_tracker_app/features/schedules/data/local_schedule_repository.dart';
@@ -28,20 +30,20 @@ Future<void> settle(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
+const profile = LocalProfile(
+  id: 'a',
+  name: 'Personal',
+  currencyCode: 'USD',
+  currencyScale: 2,
+);
+
 void main() {
   late AppDatabase db;
   late LocalProfileRepository profiles;
   setUp(() async {
     db = AppDatabase.forTesting(NativeDatabase.memory());
     profiles = LocalProfileRepository(db);
-    await profiles.create(
-      const LocalProfile(
-        id: 'a',
-        name: 'Personal',
-        currencyCode: 'USD',
-        currencyScale: 2,
-      ),
-    );
+    await profiles.create(profile);
   });
   tearDown(() => db.close());
 
@@ -50,6 +52,7 @@ void main() {
       ProviderScope(
         overrides: [databaseProvider.overrideWithValue(db)],
         child: MaterialApp(
+          theme: AppTheme.light,
           home: Builder(
             builder: (context) => Scaffold(
               body: TextButton(
@@ -90,7 +93,7 @@ void main() {
         await LocalCategoryRepository(db)
             .setArchived(profileId: 'a', categoryId: 'dining', archived: true);
       });
-      await open(tester, const CategoryManagerPage(profileId: 'a'));
+      await open(tester, const CategoryManagerPage(profile: profile));
       expect(find.text('Salary'), findsNothing);
       expect(find.text('Dining out'), findsNothing);
       await tester.tap(find.text('Show archived'));
@@ -168,7 +171,7 @@ void main() {
         );
         await transactions.delete(profileId: 'a', transactionId: 'tx');
       });
-      await open(tester, const CategoryManagerPage(profileId: 'a'));
+      await open(tester, const CategoryManagerPage(profile: profile));
       await tester.tap(find.byTooltip('Archive Dining out'));
       await settle(tester);
       await tester.tap(find.text('Archive'));
@@ -351,7 +354,7 @@ void main() {
           paused: true,
         );
       });
-      await open(tester, const CategoryManagerPage(profileId: 'a'));
+      await open(tester, const CategoryManagerPage(profile: profile));
       await tester.tap(find.byTooltip('Archive Dining out'));
       await settle(tester);
       expect(
@@ -370,4 +373,49 @@ void main() {
       await tester.pumpAndSettle();
     },
   );
+
+  testWidgets('The monthly limit is checked, stored, prefilled and dropped', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1000, 2600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final limit = find.widgetWithText(TextField, 'Monthly limit (USD)');
+    Future<TransactionCategory> stored() async => (await tester.runAsync(
+      () => LocalCategoryRepository(db).watchCategories('a').first,
+    ))!.singleWhere((category) => category.name == 'Coffee');
+    Future<void> save() async {
+      await tester.tap(find.text('Save category'));
+      await settle(tester);
+    }
+
+    await open(tester, const CategoryEditorDialog(profile: profile));
+    await tester.enterText(find.byType(TextField).first, 'Coffee');
+    await tester.enterText(limit, '0');
+    await save();
+    expect(
+      find.text('Enter an amount above zero, or leave empty.'),
+      findsOneWidget,
+    );
+    await tester.enterText(limit, '12.50');
+    await save();
+    final created = await stored();
+    expect(created.monthlyLimitMinor, 1250);
+
+    await open(
+      tester,
+      CategoryEditorDialog(profile: profile, category: created),
+    );
+    expect(tester.widget<TextField>(limit).controller!.text, '12.50');
+    await tester.tap(find.byType(AppDropdown<TransactionType>));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Income').last);
+    await tester.pumpAndSettle();
+    expect(limit, findsNothing);
+    await save();
+    expect((await stored()).monthlyLimitMinor, isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pumpAndSettle();
+  });
 }

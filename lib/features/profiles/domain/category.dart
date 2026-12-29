@@ -10,6 +10,7 @@ class TransactionCategory {
     required this.colorArgb,
     required this.defaultBudgetBucket,
     this.isArchived = false,
+    this.monthlyLimitMinor,
   });
 
   final String id;
@@ -19,6 +20,9 @@ class TransactionCategory {
   final int colorArgb;
   final String? defaultBudgetBucket;
   final bool isArchived;
+
+  /// The most to spend in a calendar month; only for expense categories.
+  final int? monthlyLimitMinor;
   bool get isSystem => id == unusedMoneyId;
 }
 

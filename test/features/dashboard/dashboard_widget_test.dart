@@ -2235,4 +2235,47 @@ void main() {
       );
     }
   }
+
+  testWidgets('Stats shows category limits in Month view without a budget', (
+    tester,
+  ) async {
+    final card = find.byKey(const Key('category-limits'));
+    await tester.runAsync(() => save('Food', TransactionType.expense, 1500));
+    await open(tester);
+    await tester.tap(find.byKey(const Key('dashboard-tab-2')));
+    await settle(tester);
+    expect(card, findsNothing);
+
+    await tester.runAsync(
+      () => LocalCategoryRepository(db).save(
+        'a',
+        const TransactionCategory(
+          id: 'groceries',
+          name: 'Groceries',
+          type: TransactionType.expense,
+          iconKey: 'grocery',
+          colorArgb: 0xFFA3D3A8,
+          defaultBudgetBucket: 'needs',
+          monthlyLimitMinor: 1000,
+        ),
+      ),
+    );
+    await settle(tester);
+    await tester.scrollUntilVisible(card, 200);
+    expect(
+      find.descendant(of: card, matching: find.text(r'$5.00 over')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: card, matching: find.text(r'$15.00 of $10.00')),
+      findsOneWidget,
+    );
+
+    ProviderScope.containerOf(tester.element(find.byType(Scaffold).first))
+        .read(transactionScopeProvider('a').notifier)
+        .setDates(const DateScope.allTime());
+    await settle(tester);
+    expect(card, findsNothing);
+    await close(tester);
+  });
 }

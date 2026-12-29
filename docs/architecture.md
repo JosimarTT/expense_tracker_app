@@ -102,7 +102,7 @@ opens. Profile isolation is not authentication or encryption.
 | Table | Key | Purpose |
 | --- | --- | --- |
 | `profiles` | `profile_id` | Local financial workspace: name, avatar, currency, scale, and the automatic savings setting with its first month. Not a login identity. |
-| `categories` | `(profile_id, category_id)` | Income, expense, or savings classification, icon, color, Needs/Wants budget bucket, and archive state. |
+| `categories` | `(profile_id, category_id)` | Income, expense, or savings classification, icon, color, Needs/Wants budget bucket, optional monthly limit, and archive state. |
 | `transactions` | `(profile_id, transaction_id)` | Type, category, positive amount, optional notes, and date. The category type must match. `savings_month` is set only on generated unused-money entries and is unique per profile. `paid_from_savings`, 0 or 1, is allowed on expenses only. Indexed by profile and date. |
 | `budgets` | `(profile_id, budget_id)` | Named rule for one calendar month. |
 | `budget_buckets` | `(profile_id, budget_id, bucket_id)` | Bucket labels and allocation percentages. |
@@ -168,6 +168,12 @@ latest earlier budget with the standard buckets, or 50/30/20 without one, and is
 stored only when the user saves it. The editor does not overwrite rules with custom
 buckets. Deleting a budget from Stats keeps its transactions.
 
+An expense category can have a monthly limit in minor units, independent of the
+budget and its buckets. Like the bucket, it is stored on the category only, so it
+applies to every month. Expenses paid from savings do not count against it. The
+transaction form notes an expense that leaves its category over the limit;
+posted schedule entries count but show no note.
+
 ## Savings
 
 Savings is a transaction type beside income and expense. It records money set
@@ -228,7 +234,7 @@ years, with an optional end date.
 ## Backup and restore
 
 A backup is one unencrypted JSON file:
-`{"app": "expense_tracker", "format_version": 2, "created_at": …, "tables": {…}}`.
+`{"app": "expense_tracker", "format_version": 3, "created_at": …, "tables": {…}}`.
 `tables` holds every row of every table, tombstones and settings included, as
 Drift's generated JSON. Amounts stay integers.
 

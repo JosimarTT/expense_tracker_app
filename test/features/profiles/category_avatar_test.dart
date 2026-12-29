@@ -11,6 +11,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+const profile = LocalProfile(
+  id: 'a',
+  name: 'Personal',
+  currencyCode: 'USD',
+  currencyScale: 2,
+);
+
 void main() {
   testWidgets(
     'Category picker and name field share the selected icon and color',
@@ -19,7 +26,7 @@ void main() {
         ProviderScope(
           child: MaterialApp(
             theme: AppTheme.light,
-            home: const Scaffold(body: CategoryEditorDialog(profileId: 'a')),
+            home: const Scaffold(body: CategoryEditorDialog(profile: profile)),
           ),
         ),
       );

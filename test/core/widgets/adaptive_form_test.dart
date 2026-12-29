@@ -119,7 +119,7 @@ void main() {
   final otherForms = <String, (Type, Widget, String)>{
     'Category': (
       CategoryEditorDialog,
-      const Scaffold(body: CategoryManagerPage(profileId: 'a')),
+      const Scaffold(body: CategoryManagerPage(profile: profile)),
       'Add category',
     ),
     'Schedule': (
@@ -205,7 +205,7 @@ void main() {
       'Save',
     ),
     ('Budget', BudgetDialog(profileId: 'a', month: today), 'Save budget'),
-    ('Category', const CategoryEditorDialog(profileId: 'a'), 'Save category'),
+    ('Category', const CategoryEditorDialog(profile: profile), 'Save category'),
     (
       'Schedule',
       const ScheduleEditorDialog(profile: profile, categories: categories),
@@ -278,7 +278,7 @@ void main() {
       tester,
       MaterialApp(
         theme: AppTheme.light,
-        home: const Scaffold(body: CategoryManagerPage(profileId: 'a')),
+        home: const Scaffold(body: CategoryManagerPage(profile: profile)),
       ),
     );
     await tester.tap(find.text('Add category'));

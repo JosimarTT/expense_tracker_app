@@ -122,7 +122,7 @@ class _ProfileTabState extends ConsumerState<ProfileTab> {
                 onTap: () => Navigator.push<void>(
                   context,
                   MaterialPageRoute(
-                    builder: (_) => CategoryManagerPage(profileId: profile.id),
+                    builder: (_) => CategoryManagerPage(profile: profile),
                   ),
                 ),
               ),

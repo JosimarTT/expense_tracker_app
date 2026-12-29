@@ -649,6 +649,16 @@ user data.
   save." above the percentages. "Delete budget" shows only when a budget exists and asks to confirm.
   Budget filtering remains deferred. Hide the summary and show the
   existing explicit error when totals exceed the supported range.
+- Stats category limits: a standard card titled "Category limits", 16px below
+  Monthly budget, in Month mode only and hidden when no category qualifies. It
+  says "Full month, filters not applied." Rows are sorted by name and use the
+  budget row recipe: category name, bold "left" or "over", primary bar (error
+  when over), "X of Y".
+- Category limit note: saving an expense that leaves its category over the limit
+  shows a snackbar, "<Category> is <amount> over its monthly limit." No note
+  otherwise.
+- The category form has an optional "Monthly limit (<currency>)" field under
+  Budget classification, for expenses only.
 - All views share the selected profile, but Home has its own calendar month.
   Transactions and Stats share their detailed scope. Savings and income
   are excluded from expense charts. Archived categories remain in history.

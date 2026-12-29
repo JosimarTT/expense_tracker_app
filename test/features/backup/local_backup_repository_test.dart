@@ -17,9 +17,10 @@ Future<void> fill(AppDatabase db, String profile) async {
   );
   await insert(
     'INSERT INTO categories (profile_id, category_id, name, type, icon_key, '
-    'color_argb, default_budget_bucket, created_at, updated_at, deleted_at) '
+    'color_argb, default_budget_bucket, created_at, updated_at, deleted_at, '
+    'monthly_limit_minor) '
     "VALUES ('$profile', 'food', 'Food', 'expense', 'food', 4294901760, "
-    "'needs', 1, 2, 3)",
+    "'needs', 1, 2, 3, 5000)",
   );
   await insert(
     'INSERT INTO transactions (profile_id, transaction_id, notes, '
@@ -217,7 +218,7 @@ void main() {
 
   test('a schema change needs a new backup format version', () {
     // After changing these columns, increase backupFormatVersion.
-    expect(backupFormatVersion, 2);
+    expect(backupFormatVersion, 3);
     expect(
       {
         for (final table in source.allTables)
@@ -232,7 +233,7 @@ void main() {
             'local_revision is_synced',
         'categories':
             'profile_id category_id name type icon_key color_argb '
-            'default_budget_bucket created_at updated_at deleted_at '
+            'default_budget_bucket monthly_limit_minor created_at updated_at deleted_at '
             'local_revision is_synced',
         'transactions':
             'profile_id transaction_id notes amount_minor type savings_month '

@@ -10,11 +10,12 @@ import '../../transactions/domain/financial_transaction.dart';
 import 'category_avatar.dart';
 import 'category_editor_dialog.dart';
 import '../domain/category.dart';
+import '../domain/profile.dart';
 
 class CategoryManagerPage extends ConsumerStatefulWidget {
-  const CategoryManagerPage({required this.profileId, super.key});
+  const CategoryManagerPage({required this.profile, super.key});
 
-  final String profileId;
+  final LocalProfile profile;
 
   @override
   ConsumerState<CategoryManagerPage> createState() =>
@@ -23,7 +24,7 @@ class CategoryManagerPage extends ConsumerStatefulWidget {
 
 class _CategoryManagerPageState extends ConsumerState<CategoryManagerPage> {
   bool _showArchived = false;
-  String get profileId => widget.profileId;
+  String get profileId => widget.profile.id;
 
   Future<void> _archive(TransactionCategory category) async {
     final archived = !category.isArchived;
@@ -99,7 +100,7 @@ class _CategoryManagerPageState extends ConsumerState<CategoryManagerPage> {
     await showAdaptiveForm<void>(
       context: context,
       builder: (_) =>
-          CategoryEditorDialog(profileId: profileId, category: category),
+          CategoryEditorDialog(profile: widget.profile, category: category),
     );
     ref.invalidate(categoriesProvider(profileId));
   }

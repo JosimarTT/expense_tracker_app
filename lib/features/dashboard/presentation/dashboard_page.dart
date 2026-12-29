@@ -12,6 +12,7 @@ import '../../../core/widgets/message_card.dart';
 import '../../backup/presentation/backup_settings.dart';
 import '../../budgets/domain/budget_calculator.dart';
 import '../../budgets/domain/budget_rule.dart';
+import '../../budgets/domain/category_limit.dart';
 import '../../budgets/presentation/budget_dialog.dart';
 import '../../profiles/domain/profile.dart';
 import '../../profiles/presentation/profile_dialog.dart';
@@ -29,6 +30,7 @@ import 'dashboard_bottom_bar.dart';
 import 'dashboard_empty_state.dart';
 import 'dashboard_header.dart';
 import 'home_tab.dart';
+import 'category_limits_card.dart';
 import 'monthly_budget_card.dart';
 import 'profile_tab.dart';
 import 'stats_analytics_panel.dart';
@@ -358,6 +360,12 @@ class _ProfileDashboardState extends ConsumerState<_ProfileDashboard> {
       // Keep entries editable even when an aggregate cannot be represented.
       summary = null;
     }
+    final categoryLimits = categoryLimitProgress(
+      profileId: id,
+      month: budgetMonth,
+      categories: categories.requireValue,
+      transactions: monthTransactions,
+    );
     final savingsLeft = ref.watch(savingsLeftProvider(id)).value;
     final canEditBudget = rule == null || rule.hasStandardBuckets;
     final canAdd = categories.requireValue.any(
@@ -498,6 +506,13 @@ class _ProfileDashboardState extends ConsumerState<_ProfileDashboard> {
             onEdit: canEditBudget ? editBudget : null,
             onDelete: rule == null ? null : () => _deleteBudget(rule),
           ),
+        if (isMonthScope && categoryLimits.isNotEmpty) ...[
+          const SizedBox(height: 16),
+          CategoryLimitsCard(
+            limits: categoryLimits,
+            formatAmount: _formatTotal,
+          ),
+        ],
       ],
       DashboardTab.profile => [
         ProfileTab(

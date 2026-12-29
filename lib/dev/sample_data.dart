@@ -126,6 +126,7 @@ class _Seeder {
     required int colorArgb,
     TransactionType type = TransactionType.expense,
     String? bucket,
+    int? monthlyLimitMinor,
   }) async {
     final id = _id('category');
     await _container
@@ -139,6 +140,7 @@ class _Seeder {
             iconKey: iconKey,
             colorArgb: colorArgb,
             defaultBudgetBucket: bucket,
+            monthlyLimitMinor: monthlyLimitMinor,
           ),
         );
     return id;
@@ -262,6 +264,7 @@ class _Seeder {
       iconKey: 'bolt',
       colorArgb: 0xFFF8DC8C,
       bucket: 'needs',
+      monthlyLimitMinor: 25000,
     );
     final pets = await _category(
       id,
@@ -269,6 +272,7 @@ class _Seeder {
       iconKey: 'pets',
       colorArgb: 0xFFCDAE92,
       bucket: 'needs',
+      monthlyLimitMinor: 10000,
     );
     final travel = await _category(
       id,
@@ -374,6 +378,8 @@ class _Seeder {
       }
     }
     _entry(id, _now, 675, 'dining', notes: 'Coffee');
+    // Puts Pets over its monthly limit.
+    _entry(id, _now, 18000, pets, notes: 'Vet');
     _entry(
       id,
       _now.subtract(const Duration(minutes: 1)),

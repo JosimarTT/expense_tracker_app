@@ -28,6 +28,7 @@ class LocalCategoryRepository implements CategoryRepository {
             colorArgb: row.colorArgb,
             defaultBudgetBucket: row.defaultBudgetBucket,
             isArchived: row.deletedAt != null,
+            monthlyLimitMinor: row.monthlyLimitMinor,
           ),
       ],
     );
@@ -63,6 +64,14 @@ class LocalCategoryRepository implements CategoryRepository {
     } else if (category.defaultBudgetBucket != 'needs' &&
         category.defaultBudgetBucket != 'wants') {
       throw ArgumentError('Expense categories must default to Needs or Wants.');
+    }
+
+    final limit = category.monthlyLimitMinor;
+    if (limit != null &&
+        (limit <= 0 || category.type != TransactionType.expense)) {
+      throw ArgumentError(
+        'A monthly limit must be above zero, on an expense category.',
+      );
     }
 
     await _database.transaction(() async {
@@ -118,6 +127,7 @@ class LocalCategoryRepository implements CategoryRepository {
               createdAt: existing?.createdAt ?? now,
               updatedAt: now,
               deletedAt: Value(existing?.deletedAt),
+              monthlyLimitMinor: Value(limit),
               localRevision: Value((existing?.localRevision ?? 0) + 1),
               isSynced: const Value(0),
             ),

@@ -29,6 +29,7 @@ TransactionCategory category(
   String id, {
   TransactionType type = TransactionType.expense,
   bool isArchived = false,
+  int? limit,
 }) => TransactionCategory(
   id: id,
   name: id,
@@ -37,6 +38,7 @@ TransactionCategory category(
   colorArgb: 0xFF93B7E0,
   isArchived: isArchived,
   defaultBudgetBucket: null,
+  monthlyLimitMinor: limit,
 );
 
 void main() {
@@ -195,4 +197,37 @@ void main() {
       },
     );
   }
+
+  testWidgets('Saving an expense over its category limit shows a note', (
+    tester,
+  ) async {
+    final note = find.text(r'dining is $0.01 over its monthly limit.');
+    Future<void> add(String amount, {bool fromSavings = false}) async {
+      await open(
+        tester,
+        TransactionDialog(
+          profile: profile,
+          categories: [category('dining', limit: 1000)],
+        ),
+      );
+      await tester.enterText(find.byType(TextField).first, amount);
+      if (fromSavings) {
+        await tester.tap(find.byKey(const Key('paid-from-savings')));
+        await tester.pump();
+      }
+      await tester.tap(find.text('Save'));
+      await settle(tester);
+      expect(find.byType(TransactionDialog), findsNothing);
+    }
+
+    await add('50.00', fromSavings: true);
+    expect(find.byType(SnackBar), findsNothing);
+    // Exactly at the limit is not over it.
+    await add('10.00');
+    expect(find.byType(SnackBar), findsNothing);
+    await add('0.01');
+    expect(note, findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pumpAndSettle();
+  });
 }

@@ -818,6 +818,17 @@ class Categories extends Table with TableInfo<Categories, Category> {
         $customConstraints:
             'CHECK (default_budget_bucket IN (\'needs\', \'wants\'))',
       );
+  static const VerificationMeta _monthlyLimitMinorMeta = const VerificationMeta(
+    'monthlyLimitMinor',
+  );
+  late final GeneratedColumn<int> monthlyLimitMinor = GeneratedColumn<int>(
+    'monthly_limit_minor',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    $customConstraints: 'CHECK (monthly_limit_minor IS NULL OR (monthly_limit_minor > 0 AND type = \'expense\'))',
+  );
   static const VerificationMeta _createdAtMeta = const VerificationMeta(
     'createdAt',
   );
@@ -884,6 +895,7 @@ class Categories extends Table with TableInfo<Categories, Category> {
     iconKey,
     colorArgb,
     defaultBudgetBucket,
+    monthlyLimitMinor,
     createdAt,
     updatedAt,
     deletedAt,
@@ -952,6 +964,15 @@ class Categories extends Table with TableInfo<Categories, Category> {
         defaultBudgetBucket.isAcceptableOrUnknown(
           data['default_budget_bucket']!,
           _defaultBudgetBucketMeta,
+        ),
+      );
+    }
+    if (data.containsKey('monthly_limit_minor')) {
+      context.handle(
+        _monthlyLimitMinorMeta,
+        monthlyLimitMinor.isAcceptableOrUnknown(
+          data['monthly_limit_minor']!,
+          _monthlyLimitMinorMeta,
         ),
       );
     }
@@ -1033,6 +1054,10 @@ class Categories extends Table with TableInfo<Categories, Category> {
         DriftSqlType.string,
         data['${effectivePrefix}default_budget_bucket'],
       ),
+      monthlyLimitMinor: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}monthly_limit_minor'],
+      ),
       createdAt: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}created_at'],
@@ -1078,6 +1103,7 @@ class Category extends DataClass implements Insertable<Category> {
   final String iconKey;
   final int colorArgb;
   final String? defaultBudgetBucket;
+  final int? monthlyLimitMinor;
   final int createdAt;
   final int updatedAt;
   final int? deletedAt;
@@ -1091,6 +1117,7 @@ class Category extends DataClass implements Insertable<Category> {
     required this.iconKey,
     required this.colorArgb,
     this.defaultBudgetBucket,
+    this.monthlyLimitMinor,
     required this.createdAt,
     required this.updatedAt,
     this.deletedAt,
@@ -1108,6 +1135,9 @@ class Category extends DataClass implements Insertable<Category> {
     map['color_argb'] = Variable<int>(colorArgb);
     if (!nullToAbsent || defaultBudgetBucket != null) {
       map['default_budget_bucket'] = Variable<String>(defaultBudgetBucket);
+    }
+    if (!nullToAbsent || monthlyLimitMinor != null) {
+      map['monthly_limit_minor'] = Variable<int>(monthlyLimitMinor);
     }
     map['created_at'] = Variable<int>(createdAt);
     map['updated_at'] = Variable<int>(updatedAt);
@@ -1130,6 +1160,9 @@ class Category extends DataClass implements Insertable<Category> {
       defaultBudgetBucket: defaultBudgetBucket == null && nullToAbsent
           ? const Value.absent()
           : Value(defaultBudgetBucket),
+      monthlyLimitMinor: monthlyLimitMinor == null && nullToAbsent
+          ? const Value.absent()
+          : Value(monthlyLimitMinor),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
       deletedAt: deletedAt == null && nullToAbsent
@@ -1155,6 +1188,7 @@ class Category extends DataClass implements Insertable<Category> {
       defaultBudgetBucket: serializer.fromJson<String?>(
         json['default_budget_bucket'],
       ),
+      monthlyLimitMinor: serializer.fromJson<int?>(json['monthly_limit_minor']),
       createdAt: serializer.fromJson<int>(json['created_at']),
       updatedAt: serializer.fromJson<int>(json['updated_at']),
       deletedAt: serializer.fromJson<int?>(json['deleted_at']),
@@ -1173,6 +1207,7 @@ class Category extends DataClass implements Insertable<Category> {
       'icon_key': serializer.toJson<String>(iconKey),
       'color_argb': serializer.toJson<int>(colorArgb),
       'default_budget_bucket': serializer.toJson<String?>(defaultBudgetBucket),
+      'monthly_limit_minor': serializer.toJson<int?>(monthlyLimitMinor),
       'created_at': serializer.toJson<int>(createdAt),
       'updated_at': serializer.toJson<int>(updatedAt),
       'deleted_at': serializer.toJson<int?>(deletedAt),
@@ -1189,6 +1224,7 @@ class Category extends DataClass implements Insertable<Category> {
     String? iconKey,
     int? colorArgb,
     Value<String?> defaultBudgetBucket = const Value.absent(),
+    Value<int?> monthlyLimitMinor = const Value.absent(),
     int? createdAt,
     int? updatedAt,
     Value<int?> deletedAt = const Value.absent(),
@@ -1204,6 +1240,9 @@ class Category extends DataClass implements Insertable<Category> {
     defaultBudgetBucket: defaultBudgetBucket.present
         ? defaultBudgetBucket.value
         : this.defaultBudgetBucket,
+    monthlyLimitMinor: monthlyLimitMinor.present
+        ? monthlyLimitMinor.value
+        : this.monthlyLimitMinor,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
     deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
@@ -1223,6 +1262,9 @@ class Category extends DataClass implements Insertable<Category> {
       defaultBudgetBucket: data.defaultBudgetBucket.present
           ? data.defaultBudgetBucket.value
           : this.defaultBudgetBucket,
+      monthlyLimitMinor: data.monthlyLimitMinor.present
+          ? data.monthlyLimitMinor.value
+          : this.monthlyLimitMinor,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
       deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
@@ -1243,6 +1285,7 @@ class Category extends DataClass implements Insertable<Category> {
           ..write('iconKey: $iconKey, ')
           ..write('colorArgb: $colorArgb, ')
           ..write('defaultBudgetBucket: $defaultBudgetBucket, ')
+          ..write('monthlyLimitMinor: $monthlyLimitMinor, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('deletedAt: $deletedAt, ')
@@ -1261,6 +1304,7 @@ class Category extends DataClass implements Insertable<Category> {
     iconKey,
     colorArgb,
     defaultBudgetBucket,
+    monthlyLimitMinor,
     createdAt,
     updatedAt,
     deletedAt,
@@ -1278,6 +1322,7 @@ class Category extends DataClass implements Insertable<Category> {
           other.iconKey == this.iconKey &&
           other.colorArgb == this.colorArgb &&
           other.defaultBudgetBucket == this.defaultBudgetBucket &&
+          other.monthlyLimitMinor == this.monthlyLimitMinor &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt &&
           other.deletedAt == this.deletedAt &&
@@ -1293,6 +1338,7 @@ class CategoriesCompanion extends UpdateCompanion<Category> {
   final Value<String> iconKey;
   final Value<int> colorArgb;
   final Value<String?> defaultBudgetBucket;
+  final Value<int?> monthlyLimitMinor;
   final Value<int> createdAt;
   final Value<int> updatedAt;
   final Value<int?> deletedAt;
@@ -1307,6 +1353,7 @@ class CategoriesCompanion extends UpdateCompanion<Category> {
     this.iconKey = const Value.absent(),
     this.colorArgb = const Value.absent(),
     this.defaultBudgetBucket = const Value.absent(),
+    this.monthlyLimitMinor = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.deletedAt = const Value.absent(),
@@ -1322,6 +1369,7 @@ class CategoriesCompanion extends UpdateCompanion<Category> {
     this.iconKey = const Value.absent(),
     this.colorArgb = const Value.absent(),
     this.defaultBudgetBucket = const Value.absent(),
+    this.monthlyLimitMinor = const Value.absent(),
     required int createdAt,
     required int updatedAt,
     this.deletedAt = const Value.absent(),
@@ -1342,6 +1390,7 @@ class CategoriesCompanion extends UpdateCompanion<Category> {
     Expression<String>? iconKey,
     Expression<int>? colorArgb,
     Expression<String>? defaultBudgetBucket,
+    Expression<int>? monthlyLimitMinor,
     Expression<int>? createdAt,
     Expression<int>? updatedAt,
     Expression<int>? deletedAt,
@@ -1358,6 +1407,7 @@ class CategoriesCompanion extends UpdateCompanion<Category> {
       if (colorArgb != null) 'color_argb': colorArgb,
       if (defaultBudgetBucket != null)
         'default_budget_bucket': defaultBudgetBucket,
+      if (monthlyLimitMinor != null) 'monthly_limit_minor': monthlyLimitMinor,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
       if (deletedAt != null) 'deleted_at': deletedAt,
@@ -1375,6 +1425,7 @@ class CategoriesCompanion extends UpdateCompanion<Category> {
     Value<String>? iconKey,
     Value<int>? colorArgb,
     Value<String?>? defaultBudgetBucket,
+    Value<int?>? monthlyLimitMinor,
     Value<int>? createdAt,
     Value<int>? updatedAt,
     Value<int?>? deletedAt,
@@ -1390,6 +1441,7 @@ class CategoriesCompanion extends UpdateCompanion<Category> {
       iconKey: iconKey ?? this.iconKey,
       colorArgb: colorArgb ?? this.colorArgb,
       defaultBudgetBucket: defaultBudgetBucket ?? this.defaultBudgetBucket,
+      monthlyLimitMinor: monthlyLimitMinor ?? this.monthlyLimitMinor,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
       deletedAt: deletedAt ?? this.deletedAt,
@@ -1425,6 +1477,9 @@ class CategoriesCompanion extends UpdateCompanion<Category> {
         defaultBudgetBucket.value,
       );
     }
+    if (monthlyLimitMinor.present) {
+      map['monthly_limit_minor'] = Variable<int>(monthlyLimitMinor.value);
+    }
     if (createdAt.present) {
       map['created_at'] = Variable<int>(createdAt.value);
     }
@@ -1456,6 +1511,7 @@ class CategoriesCompanion extends UpdateCompanion<Category> {
           ..write('iconKey: $iconKey, ')
           ..write('colorArgb: $colorArgb, ')
           ..write('defaultBudgetBucket: $defaultBudgetBucket, ')
+          ..write('monthlyLimitMinor: $monthlyLimitMinor, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('deletedAt: $deletedAt, ')
@@ -6197,6 +6253,7 @@ typedef $CategoriesCreateCompanionBuilder = CategoriesCompanion Function({
   Value<String> iconKey,
   Value<int> colorArgb,
   Value<String?> defaultBudgetBucket,
+  Value<int?> monthlyLimitMinor,
   required int createdAt,
   required int updatedAt,
   Value<int?> deletedAt,
@@ -6212,6 +6269,7 @@ typedef $CategoriesUpdateCompanionBuilder = CategoriesCompanion Function({
   Value<String> iconKey,
   Value<int> colorArgb,
   Value<String?> defaultBudgetBucket,
+  Value<int?> monthlyLimitMinor,
   Value<int> createdAt,
   Value<int> updatedAt,
   Value<int?> deletedAt,
@@ -6277,6 +6335,11 @@ class $CategoriesFilterComposer extends Composer<_$AppDatabase, Categories> {
 
   ColumnFilters<String> get defaultBudgetBucket => $composableBuilder(
     column: $table.defaultBudgetBucket,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get monthlyLimitMinor => $composableBuilder(
+    column: $table.monthlyLimitMinor,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -6367,6 +6430,11 @@ class $CategoriesOrderingComposer extends Composer<_$AppDatabase, Categories> {
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get monthlyLimitMinor => $composableBuilder(
+    column: $table.monthlyLimitMinor,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
@@ -6447,6 +6515,11 @@ class $CategoriesAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<int> get monthlyLimitMinor => $composableBuilder(
+    column: $table.monthlyLimitMinor,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<int> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
 
@@ -6523,6 +6596,7 @@ class $CategoriesTableManager
                 Value<String> iconKey = const Value.absent(),
                 Value<int> colorArgb = const Value.absent(),
                 Value<String?> defaultBudgetBucket = const Value.absent(),
+                Value<int?> monthlyLimitMinor = const Value.absent(),
                 Value<int> createdAt = const Value.absent(),
                 Value<int> updatedAt = const Value.absent(),
                 Value<int?> deletedAt = const Value.absent(),
@@ -6537,6 +6611,7 @@ class $CategoriesTableManager
                 iconKey: iconKey,
                 colorArgb: colorArgb,
                 defaultBudgetBucket: defaultBudgetBucket,
+                monthlyLimitMinor: monthlyLimitMinor,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
                 deletedAt: deletedAt,
@@ -6553,6 +6628,7 @@ class $CategoriesTableManager
                 Value<String> iconKey = const Value.absent(),
                 Value<int> colorArgb = const Value.absent(),
                 Value<String?> defaultBudgetBucket = const Value.absent(),
+                Value<int?> monthlyLimitMinor = const Value.absent(),
                 required int createdAt,
                 required int updatedAt,
                 Value<int?> deletedAt = const Value.absent(),
@@ -6567,6 +6643,7 @@ class $CategoriesTableManager
                 iconKey: iconKey,
                 colorArgb: colorArgb,
                 defaultBudgetBucket: defaultBudgetBucket,
+                monthlyLimitMinor: monthlyLimitMinor,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
                 deletedAt: deletedAt,

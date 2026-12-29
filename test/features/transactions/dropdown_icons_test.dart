@@ -85,7 +85,7 @@ void main() {
   }
 
   testWidgets('Category editor shows the type icons', (tester) async {
-    await show(tester, const CategoryEditorDialog(profileId: 'a'));
+    await show(tester, const CategoryEditorDialog(profile: profile));
     await tester.ensureVisible(typeField);
     await tester.tap(typeField);
     await tester.pumpAndSettle();

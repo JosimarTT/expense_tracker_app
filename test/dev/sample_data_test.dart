@@ -205,4 +205,30 @@ void main() {
       hasLength(2),
     );
   });
+
+  test('has one category within its monthly limit and one over', () async {
+    final (container, database) = await open(DebugData.data);
+    final categories = (await database.select(database.categories).get())
+        .where((category) => category.monthlyLimitMinor != null)
+        .toList();
+    final spent = <String, int>{};
+    for (final entry in await entries(container, categories.first.profileId)) {
+      final date = entry.occurredAt.toLocal();
+      if (date.year == now.year && date.month == now.month) {
+        spent.update(
+          entry.categoryId,
+          (value) => value + entry.amountMinor,
+          ifAbsent: () => entry.amountMinor,
+        );
+      }
+    }
+    expect(
+      {
+        for (final category in categories)
+          category.name:
+              (spent[category.categoryId] ?? 0) > category.monthlyLimitMinor!,
+      },
+      {'Utilities': false, 'Pets': true},
+    );
+  });
 }

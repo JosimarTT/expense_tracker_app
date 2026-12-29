@@ -27,6 +27,7 @@ TransactionCategory category({
   String? bucket = 'wants',
   String icon = 'restaurant',
   int color = 0xFFF9BE85,
+  int? limit,
 }) => TransactionCategory(
   id: id,
   name: name,
@@ -34,6 +35,7 @@ TransactionCategory category({
   iconKey: icon,
   colorArgb: color,
   defaultBudgetBucket: type == TransactionType.expense ? bucket : null,
+  monthlyLimitMinor: limit,
 );
 
 void main() {
@@ -555,5 +557,25 @@ void main() {
     }
     final colors = CategoryOptions.colors;
     expect(colors.toSet(), hasLength(12));
+  });
+
+  test('saves and clears a monthly limit on expense categories only', () async {
+    Future<int?> stored() async => (await repository.watchCategories('a').first)
+        .singleWhere((row) => row.id == 'custom')
+        .monthlyLimitMinor;
+
+    await repository.save('a', category(limit: 300000));
+    expect(await stored(), 300000);
+    await repository.save('a', category());
+    expect(await stored(), isNull);
+
+    for (final invalid in [
+      category(limit: 0),
+      category(limit: -1),
+      category(type: TransactionType.income, limit: 100),
+    ]) {
+      await expectLater(repository.save('a', invalid), throwsArgumentError);
+    }
+    expect(await stored(), isNull);
   });
 }

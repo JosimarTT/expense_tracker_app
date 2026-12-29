@@ -4,22 +4,23 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../app/providers.dart';
 import '../../../app/theme/app_colors.dart';
 import '../../../core/errors/error_message.dart';
+import '../../../core/money/amount_input_formatter.dart';
+import '../../../core/money/decimal_input.dart';
+import '../../../core/money/money_format.dart';
 import '../../../core/widgets/adaptive_form.dart';
 import '../../../core/widgets/app_dropdown.dart';
+import '../../../core/widgets/device_locale.dart';
 import '../../transactions/domain/financial_transaction.dart';
 import '../../transactions/presentation/transaction_type_icon.dart';
 import '../domain/category_options.dart';
+import '../domain/profile.dart';
 import 'category_avatar.dart';
 import '../domain/category.dart';
 
 class CategoryEditorDialog extends ConsumerStatefulWidget {
-  const CategoryEditorDialog({
-    required this.profileId,
-    this.category,
-    super.key,
-  });
+  const CategoryEditorDialog({required this.profile, this.category, super.key});
 
-  final String profileId;
+  final LocalProfile profile;
   final TransactionCategory? category;
 
   @override
@@ -33,13 +34,36 @@ class _CategoryEditorDialogState extends ConsumerState<CategoryEditorDialog> {
   late String _budgetBucket = widget.category?.defaultBudgetBucket ?? 'needs';
   late String _icon = widget.category?.iconKey ?? 'category';
   late int _color = widget.category?.colorArgb ?? CategoryOptions.colors.first;
+  late final _decimalSeparator = inputDecimalSeparator(deviceLocale(context));
+  late final _limit = TextEditingController(
+    text: switch (widget.category?.monthlyLimitMinor) {
+      final limit? => formatScaledDecimal(
+        limit,
+        widget.profile.currencyScale,
+        decimalSeparator: _decimalSeparator,
+      ),
+      null => '',
+    },
+  );
+  final _limitKey = GlobalKey();
   bool _saving = false;
   String? _error;
+  String? _limitError;
 
   @override
   void dispose() {
     _name.dispose();
+    _limit.dispose();
     super.dispose();
+  }
+
+  Future<void> _showLimitError(String message) async {
+    setState(() => _limitError = message);
+    await WidgetsBinding.instance.endOfFrame;
+    final field = _limitKey.currentContext;
+    if (field != null && field.mounted) {
+      await Scrollable.ensureVisible(field);
+    }
   }
 
   Future<void> _save() async {
@@ -47,15 +71,27 @@ class _CategoryEditorDialogState extends ConsumerState<CategoryEditorDialog> {
       setState(() => _error = 'Enter a category name.');
       return;
     }
+    int? limit;
+    if (_type == TransactionType.expense && _limit.text.trim().isNotEmpty) {
+      try {
+        limit = parseScaledDecimal(_limit.text, widget.profile.currencyScale);
+      } on FormatException catch (error) {
+        return _showLimitError(error.message);
+      }
+      if (limit == 0) {
+        return _showLimitError('Enter an amount above zero, or leave empty.');
+      }
+    }
     setState(() {
       _saving = true;
       _error = null;
+      _limitError = null;
     });
     try {
       await ref
           .read(categoryRepositoryProvider)
           .save(
-            widget.profileId,
+            widget.profile.id,
             TransactionCategory(
               id:
                   widget.category?.id ??
@@ -67,6 +103,7 @@ class _CategoryEditorDialogState extends ConsumerState<CategoryEditorDialog> {
               defaultBudgetBucket: _type == TransactionType.expense
                   ? _budgetBucket
                   : null,
+              monthlyLimitMinor: limit,
             ),
           );
       if (mounted) Navigator.pop(context);
@@ -142,6 +179,26 @@ class _CategoryEditorDialogState extends ConsumerState<CategoryEditorDialog> {
             onChanged: _saving
                 ? null
                 : (value) => setState(() => _budgetBucket = value!),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            key: _limitKey,
+            controller: _limit,
+            enabled: !_saving,
+            inputFormatters: [
+              AmountInputFormatter(
+                widget.profile.currencyScale,
+                decimalSeparator: _decimalSeparator,
+              ),
+            ],
+            keyboardType: TextInputType.numberWithOptions(
+              decimal: widget.profile.currencyScale > 0,
+            ),
+            decoration: InputDecoration(
+              labelText: 'Monthly limit (${widget.profile.currencyCode})',
+              errorText: _limitError,
+              errorMaxLines: 3,
+            ),
           ),
         ],
         const SizedBox(height: 16),
