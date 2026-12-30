@@ -352,6 +352,7 @@ class _SchedulesPageState extends ConsumerState<SchedulesPage> {
     List<TransactionCategory>? categories,
   ) {
     final theme = Theme.of(context);
+    final semantic = theme.extension<AppSemanticColors>()!;
     final formattedAmount = formatProfileMoney(
       context,
       widget.profile,
@@ -360,6 +361,10 @@ class _SchedulesPageState extends ConsumerState<SchedulesPage> {
     final category = categories
         ?.where((category) => category.id == schedule.categoryId)
         .firstOrNull;
+    final colorArgb = category?.colorArgb ?? CategoryOptions.neutralColor;
+    final tinted = status == _Status.due || status == _Status.upcoming;
+    // Muted text and icons are too faint on the tint.
+    final onTint = tinted ? theme.textTheme.bodyLarge?.color : null;
     final nextDate = schedule.nextDate;
     final date = nextDate == null
         ? null
@@ -368,62 +373,66 @@ class _SchedulesPageState extends ConsumerState<SchedulesPage> {
           );
     return Card(
       margin: EdgeInsets.zero,
+      color: tinted
+          ? CategoryAvatar.rowTint(theme.colorScheme, colorArgb)
+          : null,
       child: Stack(
         children: [
           Padding(
             padding: const EdgeInsets.all(16),
             child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 CategoryAvatar(
-                  colorArgb:
-                      category?.colorArgb ?? CategoryOptions.neutralColor,
+                  colorArgb: colorArgb,
                   iconKey: category?.iconKey ?? 'category',
                 ),
                 const SizedBox(width: 12),
                 Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      // Keeps the name clear of the menu button.
-                      Padding(
-                        padding: const EdgeInsets.only(right: 36),
-                        child: Text(
-                          schedule.name,
-                          style: theme.textTheme.titleMedium,
-                        ),
-                      ),
-                      Text(
-                        '${schedule.type.amountSign}$formattedAmount',
-                        style: theme.textTheme.titleMedium?.copyWith(
-                          color: schedule.type.amountColor(
-                            theme.extension<AppSemanticColors>()!,
+                  child: DefaultTextStyle.merge(
+                    style: TextStyle(color: onTint),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        // Keeps the name clear of the menu button.
+                        Padding(
+                          padding: const EdgeInsets.only(right: 36),
+                          child: Text(
+                            schedule.name,
+                            style: theme.textTheme.titleMedium,
                           ),
                         ),
-                      ),
-                      Text(
-                        '${_recurrence(schedule)}${schedule.automatic ? ' · Automatic' : ''}',
-                      ),
-                      if (schedule.endDate != null)
                         Text(
-                          'Until ${DateFormat.yMMMd().format(schedule.endDate!)}',
+                          '${schedule.type.amountSign}$formattedAmount',
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            color: schedule.type.foregroundColor(semantic),
+                          ),
                         ),
-                      if (category?.isArchived ?? false)
                         Text(
-                          'Category archived. Restore it or edit this schedule before posting.',
-                          style: TextStyle(color: theme.colorScheme.error),
+                          '${_recurrence(schedule)}${schedule.automatic ? ' · Automatic' : ''}',
                         ),
-                      if (status == _Status.due && !schedule.automatic)
-                        // The button moves below the date when both do not fit.
-                        Wrap(
-                          alignment: WrapAlignment.spaceBetween,
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          spacing: 12,
-                          children: [date!, _confirmButton(schedule)],
-                        )
-                      else
-                        ?date,
-                    ],
+                        if (schedule.endDate != null)
+                          Text(
+                            'Until ${DateFormat.yMMMd().format(schedule.endDate!)}',
+                          ),
+                        if (category?.isArchived ?? false)
+                          Text(
+                            'Category archived. Restore it or edit this schedule before posting.',
+                            style: TextStyle(
+                              color: semantic.onExpenseContainer,
+                            ),
+                          ),
+                        if (status == _Status.due && !schedule.automatic)
+                          // The button moves below the date when both do not fit.
+                          Wrap(
+                            alignment: WrapAlignment.spaceBetween,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            spacing: 12,
+                            children: [date!, _confirmButton(schedule)],
+                          )
+                        else
+                          ?date,
+                      ],
+                    ),
                   ),
                 ),
               ],
@@ -438,6 +447,7 @@ class _SchedulesPageState extends ConsumerState<SchedulesPage> {
               categories,
               due: status == _Status.due,
               now: DateTime.now(),
+              iconColor: onTint,
             ),
           ),
         ],
@@ -445,7 +455,7 @@ class _SchedulesPageState extends ConsumerState<SchedulesPage> {
     );
   }
 
-  Widget _confirmButton(TransactionSchedule schedule) => OutlinedButton(
+  Widget _confirmButton(TransactionSchedule schedule) => FilledButton(
     onPressed: _busy
         ? null
         : () => showAdaptiveForm<void>(
@@ -461,11 +471,13 @@ class _SchedulesPageState extends ConsumerState<SchedulesPage> {
     List<TransactionCategory>? categories, {
     required bool due,
     required DateTime now,
+    required Color? iconColor,
   }) {
     final repository = ref.read(scheduleRepositoryProvider);
     return PopupMenuButton<VoidCallback>(
       tooltip: 'Actions for ${schedule.name}',
       enabled: !_busy,
+      iconColor: iconColor,
       onSelected: (action) => action(),
       itemBuilder: (context) => [
         if (due)

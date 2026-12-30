@@ -149,12 +149,13 @@ the default for new and unknown categories.
 
 These color the tiles, charts, filters and row tints. The drawings have their own, stronger colors (3.7).
 
-Row tint: transaction rows, Home's due-entry rows and the active categories in
-Manage categories are filled with the category color mixed into the card surface,
-30% in light and 16% in dark mode (`CategoryAvatar.rowTint`), without an outline.
-Weaker light tints vanish into `scaffoldBg`. On this fill use `onSurface` or the
-body text color, also for icon buttons, and the `on...Container` colors for
-amounts: muted text and the plain accents fall below 4.5:1. Disabled icons keep
+Row tint: transaction rows, Home's due-entry rows, the active categories in
+Manage categories and the Due and Upcoming cards of the Schedules page are filled
+with the category color mixed into the card surface, 30% in light and 16% in dark
+mode (`CategoryAvatar.rowTint`), without an outline. Weaker light tints vanish into
+`scaffoldBg`. On this fill use `onSurface` or the body text color, also for icon
+buttons, the `on...Container` colors for amounts, and `onExpenseContainer` for
+error text: muted text and the plain accents fall below 4.5:1. Disabled icons keep
 the Material disabled color. No other card or list is tinted by category.
 
 ### 3.7 Category artwork colors
@@ -596,13 +597,14 @@ user data.
   to all profiles.
 - Schedules page: Due, Upcoming, Paused and Completed sections with the category
   manager's headings; empty sections are hidden, and each is sorted by next date,
-  then name. One card per schedule, 8px apart: the category tile, then the name,
-  signed amount in its transaction color, recurrence ("Every week", with
-  "· Automatic" when it posts itself), "Due" or "Next" date and "Until" end date,
-  aligned in one column. The actions menu (Skip entry, Edit, Pause or Resume,
+  then name. One card per schedule, 8px apart: tinted under Due and Upcoming (3.6),
+  plain under Paused and Completed. It shows the category tile, centered vertically,
+  then the name, signed amount in its `on...Container` color, recurrence ("Every
+  week", with "· Automatic" when it posts itself), "Due" or "Next" date and "Until"
+  end date, aligned in one column. The actions menu (Skip entry, Edit, Pause or Resume,
   Cancel schedule in the error color) sits at the top right with 4px right
-  padding, level with the name. A due planned entry has an outlined "Confirm"
-  button, its only button, at the end of the date line; it moves below the date
+  padding, level with the name. A due planned entry has a filled primary
+  "Confirm" button, its only button, at the end of the date line; it moves below the date
   when both do not fit.
 - Stats budget: a "Monthly budget" section title above one standard card. A
   saved budget has edit and delete icon buttons beside the title, with tooltips, delete in

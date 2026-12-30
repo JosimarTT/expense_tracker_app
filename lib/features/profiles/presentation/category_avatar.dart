@@ -44,9 +44,9 @@ class CategoryAvatar extends StatelessWidget {
   static Color tint(int colorArgb) =>
       Color.lerp(Colors.white, Color(colorArgb), 0.7)!;
 
-  /// The fill of a transaction, due-entry or managed category row. Weaker light
-  /// tints vanish into the page. Muted text and the plain amount colors are too
-  /// faint on it.
+  /// The fill of a transaction, due-entry, managed category or active schedule
+  /// row. Weaker light tints vanish into the page. Muted text and the plain
+  /// amount colors are too faint on it.
   static Color rowTint(ColorScheme colors, int colorArgb) => Color.lerp(
     colors.surface,
     Color(colorArgb),

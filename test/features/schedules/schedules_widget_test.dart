@@ -622,9 +622,92 @@ void main() {
     ];
     expect(tops, [...tops]..sort());
     // Only the due planned entry can be confirmed.
-    expect(find.byType(OutlinedButton), findsOneWidget);
+    expect(find.widgetWithText(FilledButton, 'Confirm'), findsOneWidget);
     expect(find.text('Every week'), findsOneWidget);
     expect(find.text('Every month · Automatic'), findsOneWidget);
+    await close(tester);
+  });
+
+  testWidgets('Only due and upcoming cards are tinted, with readable text', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(411, 1600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await add(tester, 'Course', days: 1, automatic: true);
+    await tester.runAsync(
+      () => schedules.postDueAutomatic('a', DateTime.now()),
+    );
+    await add(tester, 'Rent', days: 1);
+    await add(tester, 'Trip', days: -3);
+    await add(tester, 'Gym', days: 1, paused: true);
+    await tester.runAsync(
+      () => LocalCategoryRepository(db)
+          .setArchived(profileId: 'a', categoryId: 'housing', archived: true),
+    );
+    await open(tester);
+
+    final theme = Theme.of(tester.element(find.text('Rent')));
+    final semantic = theme.extension<AppSemanticColors>()!;
+    // The color that text or an icon is painted in.
+    Color? color(Finder finder) => tester
+        .widget<RichText>(
+          find.descendant(of: finder, matching: find.byType(RichText)),
+        )
+        .text
+        .style
+        ?.color;
+    for (final (name, tinted) in [
+      ('Rent', true),
+      ('Trip', true),
+      ('Gym', false),
+      ('Course', false),
+    ]) {
+      final row = find.ancestor(
+        of: find.text(name),
+        matching: find.byType(Card),
+      );
+      Finder inRow(Finder finder) => find.descendant(of: row, matching: finder);
+      final avatar = inRow(find.byType(CategoryAvatar));
+      expect(
+        tester.widget<Card>(row).color,
+        tinted
+            ? CategoryAvatar.rowTint(
+                theme.colorScheme,
+                tester.widget<CategoryAvatar>(avatar).colorArgb,
+              )
+            : null,
+        reason: name,
+      );
+      final body = theme.textTheme.bodyLarge!.color;
+      expect(
+        color(inRow(find.textContaining('One-time'))),
+        tinted ? body : theme.colorScheme.onSurfaceVariant,
+        reason: name,
+      );
+      if (tinted) {
+        expect(color(inRow(find.byIcon(Icons.adaptive.more))), body);
+      }
+      expect(
+        color(inRow(find.text('-\$100.00'))),
+        semantic.onExpenseContainer,
+        reason: name,
+      );
+      expect(
+        color(inRow(find.textContaining('Category archived.'))),
+        semantic.onExpenseContainer,
+        reason: name,
+      );
+      expect(
+        tester.getCenter(avatar).dy,
+        moreOrLessEquals(tester.getCenter(row).dy, epsilon: 0.5),
+        reason: name,
+      );
+    }
+    expect(
+      color(find.textContaining('Due ')),
+      theme.textTheme.bodyLarge!.color,
+    );
     await close(tester);
   });
 
