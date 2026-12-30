@@ -139,8 +139,10 @@ void main() {
             await tester.tap(find.byKey(const Key('dashboard-tab-3')));
             await tester.pumpAndSettle();
             await tester.ensureVisible(find.text('Scheduled transactions'));
+            await tester.pumpAndSettle();
             await tester.tap(find.text('Scheduled transactions'));
             await settle(tester);
+            expect(find.text('Add schedule'), findsOneWidget);
           }
           expect(await posted(tester), 0);
           await passMidnight(tester);
@@ -308,6 +310,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Scheduled transactions'), findsOneWidget);
       await tester.ensureVisible(find.text('Scheduled transactions'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Scheduled transactions'));
       await settle(tester);
       expect(find.text('Add schedule'), findsOneWidget);

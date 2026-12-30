@@ -35,8 +35,8 @@ import 'dashboard_header.dart';
 import 'home_tab.dart';
 import 'category_limits_card.dart';
 import 'monthly_budget_card.dart';
-import 'profile_tab.dart';
 import 'savings_goals_card.dart';
+import 'settings_tab.dart';
 import 'stats_analytics_panel.dart';
 import 'transaction_filter_sheet.dart';
 import 'transactions_tab.dart';
@@ -420,7 +420,7 @@ class _ProfileDashboardState extends ConsumerState<_ProfileDashboard> {
       final date = newTransactionDate(switch (_tab) {
         DashboardTab.home => _homeMonth,
         DashboardTab.transactions || DashboardTab.stats => scope.dates.month,
-        DashboardTab.profile => null,
+        DashboardTab.settings => null,
       }, clock.now());
       showAdaptiveForm<void>(
         context: context,
@@ -565,8 +565,8 @@ class _ProfileDashboardState extends ConsumerState<_ProfileDashboard> {
         ],
         SavingsGoalsCard(profile: widget.profile),
       ],
-      DashboardTab.profile => [
-        ProfileTab(
+      DashboardTab.settings => [
+        SettingsTab(
           profile: widget.profile,
           onCreateProfile: widget.onCreateProfile,
           onRestoreBackup: widget.onRestoreBackup,

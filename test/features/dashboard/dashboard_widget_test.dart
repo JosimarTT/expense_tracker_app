@@ -521,7 +521,8 @@ void main() {
       expect(find.text('Manage categories'), findsNothing);
       await tester.tap(find.byKey(const Key('dashboard-tab-3')));
       await tester.pumpAndSettle();
-      expect(find.text('Profile & settings'), findsOneWidget);
+      // The page title and the bottom bar label.
+      expect(find.text('Settings'), findsNWidgets(2));
       await tester.tap(find.byKey(const Key('manage-categories')));
       await settle(tester);
       expect(find.byType(CategoryManagerPage), findsOneWidget);
@@ -2106,13 +2107,58 @@ void main() {
     },
   );
 
-  testWidgets('Profile tab has a profile selector but no month controls', (
+  testWidgets('Settings groups its rows under aligned section titles', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(400, 2000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await open(tester);
+    await tester.tap(find.byKey(const Key('dashboard-tab-3')));
+    await settle(tester);
+    final sections = {
+      'Profile': [
+        'Edit profile',
+        'Create profile',
+        'Automatically save unused money',
+      ],
+      'Manage': ['Manage categories', 'Scheduled transactions'],
+      'App': ['Due reminders', 'Dark mode', 'Color palette'],
+      'Backup': ['Back up data', 'Restore backup'],
+      'Spreadsheet': ['Export transactions', 'Import transactions'],
+    };
+    double? cardBottom;
+    for (final MapEntry(key: title, value: rows) in sections.entries) {
+      final card = find.ancestor(
+        of: find.text(rows.first),
+        matching: find.byType(Card),
+      );
+      final shown = [
+        for (final row in rows)
+          tester
+              .getTopLeft(find.descendant(of: card, matching: find.text(row)))
+              .dy,
+      ];
+      expect(shown, [...shown]..sort(), reason: title);
+      final titleRect = tester.getRect(find.text(title));
+      final cardRect = tester.getRect(card);
+      expect(titleRect.left, cardRect.left + 4, reason: title);
+      expect(cardRect.top - titleRect.bottom, 12, reason: title);
+      if (cardBottom != null) {
+        expect(titleRect.top - cardBottom, 24, reason: title);
+      }
+      cardBottom = cardRect.bottom;
+    }
+    await close(tester);
+  });
+
+  testWidgets('Settings tab has a profile selector but no month controls', (
     tester,
   ) async {
     await open(tester);
     await tester.tap(find.byKey(const Key('dashboard-tab-3')));
     await settle(tester);
-    expect(find.text('Profile & settings'), findsOneWidget);
+    expect(find.text('Settings'), findsNWidgets(2));
     expect(find.byType(ProfileSelector), findsOneWidget);
     expect(find.byTooltip('Previous month'), findsNothing);
     expect(find.byTooltip('Next month'), findsNothing);
@@ -2120,7 +2166,7 @@ void main() {
     await close(tester);
   });
 
-  Future<void> openProfileTab(WidgetTester tester) async {
+  Future<void> openSettingsTab(WidgetTester tester) async {
     await tester.tap(find.byKey(const Key('dashboard-tab-3')));
     await settle(tester);
   }
@@ -2141,16 +2187,16 @@ void main() {
     expect(find.text('Personal (USD)'), findsOneWidget);
     await tester.tap(find.text('Personal (USD)'));
     await tester.pumpAndSettle();
-    await openProfileTab(tester);
+    await openSettingsTab(tester);
     expect(selected('Personal (USD)'), findsOneWidget);
     await close(tester);
   });
 
-  testWidgets('Editing from the Profile tab updates the selector', (
+  testWidgets('Editing from the Settings tab updates the selector', (
     tester,
   ) async {
     await open(tester);
-    await openProfileTab(tester);
+    await openSettingsTab(tester);
     await tester.tap(find.byKey(const Key('edit-profile')));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextFormField), 'Household');
@@ -2176,7 +2222,7 @@ void main() {
 
     await open(tester);
     expect(selected('Other'), findsOneWidget);
-    await openProfileTab(tester);
+    await openSettingsTab(tester);
     await tester.scrollUntilVisible(
       find.byKey(const Key('delete-profile')),
       200,
@@ -2198,7 +2244,7 @@ void main() {
 
   testWidgets('A newly created profile opens again', (tester) async {
     await open(tester);
-    await openProfileTab(tester);
+    await openSettingsTab(tester);
     await tester.tap(find.byKey(const Key('create-profile')));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextFormField), 'Trip');

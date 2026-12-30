@@ -112,7 +112,7 @@ void main() {
   bool shownOn(WidgetTester tester) =>
       tester.widget<SwitchListTile>(toggle).value;
 
-  Future<void> openProfileTab(WidgetTester tester) async {
+  Future<void> openSettingsTab(WidgetTester tester) async {
     await tester.tap(find.byKey(const Key('dashboard-tab-3')));
     await settle(tester);
     await tester.scrollUntilVisible(
@@ -134,7 +134,7 @@ void main() {
     await tester.runAsync(() => schedules.save(rent('a')));
     phone.permitted = false;
     await open(tester);
-    await openProfileTab(tester);
+    await openSettingsTab(tester);
     expect(shownOn(tester), isFalse);
     expect(phone.replaced, isEmpty);
 
@@ -154,7 +154,7 @@ void main() {
       ..permitted = false
       ..grants = false;
     await open(tester);
-    await openProfileTab(tester);
+    await openSettingsTab(tester);
     await tapSwitch(tester);
     expect(shownOn(tester), isFalse);
     expect(
@@ -174,7 +174,7 @@ void main() {
   ) async {
     await tester.runAsync(() => settings.setDueReminders(true));
     await open(tester);
-    await openProfileTab(tester);
+    await openSettingsTab(tester);
     expect(shownOn(tester), isTrue);
     final before = phone.replaced.length;
 
@@ -234,7 +234,7 @@ void main() {
       await settings.setActiveProfileId('a');
     });
     await open(tester);
-    await openProfileTab(tester);
+    await openSettingsTab(tester);
 
     phone.controller.add('b');
     await settle(tester);
@@ -246,7 +246,7 @@ void main() {
     );
 
     // The same profile also returns to Home, and an unknown one is ignored.
-    await openProfileTab(tester);
+    await openSettingsTab(tester);
     phone.controller.add('gone');
     await settle(tester);
     expect(toggle, findsOneWidget);
@@ -280,7 +280,7 @@ void main() {
     addTearDown(tester.view.reset);
     addTearDown(tester.platformDispatcher.clearAllTestValues);
     await open(tester);
-    await tester.tap(findTooltip('Profile'));
+    await tester.tap(findTooltip('Settings'));
     await settle(tester);
     await tester.scrollUntilVisible(
       toggle,

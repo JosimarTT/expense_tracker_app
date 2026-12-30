@@ -62,7 +62,7 @@ void main() {
     final assets = [
       for (final key in CategoryOptions.iconKeys) categoryIconAsset(key),
       for (final avatar in ProfileAvatar.values) avatar.asset,
-      for (final tab in ['home', 'transactions', 'stats', 'profile']) ...[
+      for (final tab in ['home', 'transactions', 'stats', 'settings']) ...[
         'assets/images/nav/$tab.svg',
         'assets/images/nav/${tab}_selected.svg',
       ],

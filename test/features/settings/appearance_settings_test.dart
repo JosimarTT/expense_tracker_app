@@ -121,7 +121,7 @@ void main() {
         ),
       );
       await settle(tester);
-      await tester.tap(findTooltip('Profile'));
+      await tester.tap(findTooltip('Settings'));
       await settle(tester);
 
       final settings = find.byType(AppearanceSettings);

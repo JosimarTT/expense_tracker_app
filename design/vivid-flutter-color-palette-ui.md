@@ -415,7 +415,7 @@ instruction that all current buttons already implement one.
 - Choose between modes whose effects need explaining with radio rows: the circle
   leading, no side padding, and under each title what it would do. The first is
   preselected.
-- Management lists (categories, schedules) are pages opened from Profile, never
+- Management lists (categories, schedules) are pages opened from Settings, never
   dialogs: app bar, 16px gutter, 760px maximum width, content in cards, and the
   add button pinned at the bottom.
 - Confirm actions that remove data with `confirmDelete`: an error-colored filled
@@ -450,17 +450,17 @@ composition of these three views and the soft pastel mood. Its sample amounts,
 exact colors, and fonts do not replace this document's tokens or imply seeded
 user data.
 
-- Bottom navigation: Home, Transactions, central Add action, Stats, Profile,
-  with 28px bundled icons. The selected tab has a primary-filled icon and a bold
+- Bottom navigation: Home, Transactions, central Add action, Stats, Settings
+  (a gear), with 28px bundled icons. The selected tab has a primary-filled icon and a bold
   label; keep the selected semantics. There is no container highlight. When any
   label is wider than its slot, hide all four and show icons only, with a
   long-press tooltip and unchanged semantics. Never shrink, truncate or break a
   label mid-word.
 - Home: a single profile-selector/month-controls header without a separate
-  greeting/avatar row; settings remain accessible through the Profile tab.
+  greeting/avatar row; settings remain accessible through the Settings tab.
   Home's closed profile selector shows only the name; its menu and tooltip, and
-  the Profile tab's selector, show the name with the currency code.
-  Retain screen titles on Transactions, Stats, and Profile. Profile shows only its
+  the Settings tab's selector, show the name with the currency code.
+  Retain screen titles on Transactions, Stats, and Settings. Settings shows only its
   title and the profile selector, without month controls.
   Follow with the expense/income/savings summary cards (savings target and
   progress live in Stats), spending overview
@@ -509,18 +509,22 @@ user data.
   savings" line. Expense totals, category charts, trends and the comparison
   include this spending. The Stats summary adds a "Paid from savings" row under
   Expenses when above zero, and no savings-left line.
-- Profile settings: four standard cards of divided rows, 16px apart. The first has
-  Edit profile, Create profile, Manage categories and Scheduled transactions, each
-  with a leading icon and a chevron. The second has the automatic savings switch, the
-  "Due reminders" switch and the appearance rows, each with a leading icon. The due
-  reminders switch reads "At 9:00 on the day a planned transaction is due. Applies to
-  all profiles." and shows as off while the phone blocks notifications; refusing
-  permission leaves it off with a snackbar pointing to the phone's settings. The third and fourth each have a
-  `titleMedium` heading 8px above: "Backup" with Back up data and Restore backup,
-  and "Spreadsheet" with Export transactions and Import transactions. Their rows
-  have a leading icon and a short, plain explanation that says "Saving…",
-  "Restoring…", "Exporting…" or "Importing…" while it runs; all four rows are
-  disabled meanwhile. Export transactions saves every transaction of the selected
+- Settings: five sections, each a `SectionHeader` title above one standard card
+  of divided rows, spaced as in 6.1.1. Every row has a leading icon; rows that open
+  a page or form also have a chevron.
+  - "Profile": Edit profile, Create profile and the automatic savings switch.
+  - "Manage": Manage categories and Scheduled transactions.
+  - "App", for choices that apply to all profiles: the "Due reminders" switch and
+    the appearance rows. The switch reads "At 9:00 on the day a planned transaction
+    is due. Applies to all profiles." and shows as off while the phone blocks
+    notifications; refusing permission leaves it off with a snackbar pointing to
+    the phone's settings.
+  - "Backup": Back up data and Restore backup.
+  - "Spreadsheet": Export transactions and Import transactions.
+
+  Backup and Spreadsheet rows have no chevron but a short, plain explanation that
+  says "Saving…", "Restoring…", "Exporting…" or "Importing…" while it runs; all
+  four rows are disabled meanwhile. Export transactions saves every transaction of the selected
   profile as CSV, newest first, and shows "Exported N transactions.", or "No
   transactions to export." without opening a dialog. Delete profile follows as an
   error-colored outlined button.
@@ -533,7 +537,7 @@ user data.
   the chosen mode changes nothing. Replace needs a further `confirmDelete`
   confirmation with the counts and a "Replace" button. A file that cannot be read
   shows no form, only the reason.
-- Restoring from the Profile tab opens a "Restore backup" form with the backup's
+- Restoring from the Settings tab opens a "Restore backup" form with the backup's
   date and one checkbox row per profile in it, all ticked, the box leading. Each
   row says whether it replaces a profile on this device, with both transaction
   counts, or adds one, noting a shared name. "Restore" is disabled with nothing
@@ -542,7 +546,7 @@ user data.
   restores everything without asking. A damaged profile stays in the list with a
   disabled, unticked box and "Damaged, cannot be restored". The welcome screen
   restores the others and names the skipped ones in the confirmation message.
-- Profile appearance: a "Dark mode" switch and a "Color palette" row. The switch
+- Appearance rows in Settings: a "Dark mode" switch and a "Color palette" row. The switch
   always shows what is in use. The app follows the device until the switch is first
   changed, then keeps that choice; no row returns to following it. The palette row
   has the title and, at the right of the same line, one 36px circle per palette in
@@ -659,7 +663,7 @@ user data.
   case-insensitive "contains" over category, notes and amount (currency
   symbol and grouping separators ignored; comma or dot accepted as the decimal), run in SQL within the selected month. Below it sits
   only the full-width month picker (no profile selector; switch profiles from
-  Home or Profile), then All/Income/Expense/Savings stadium-shaped pills with
+  Home or Settings), then All/Income/Expense/Savings stadium-shaped pills with
   no checkmark that wrap rather than scroll when space is short.
   Transaction rows use 16px horizontal content padding with no additional
   vertical content padding: retain ListTile's intrinsic vertical spacing and

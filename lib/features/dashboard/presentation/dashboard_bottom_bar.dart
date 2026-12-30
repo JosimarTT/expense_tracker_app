@@ -9,7 +9,7 @@ enum DashboardTab {
   home('Home'),
   transactions('Transactions'),
   stats('Stats'),
-  profile('Profile');
+  settings('Settings');
 
   const DashboardTab(this.label);
 
@@ -63,7 +63,7 @@ class DashboardBottomBar extends StatelessWidget {
                   ),
                 ),
                 destination(DashboardTab.stats),
-                destination(DashboardTab.profile),
+                destination(DashboardTab.settings),
               ],
             );
           },

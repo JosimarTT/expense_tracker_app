@@ -9,6 +9,7 @@ import '../../../core/widgets/confirm_delete.dart';
 import '../../../core/widgets/device_locale.dart';
 import '../../../core/widgets/error_snack_bar.dart';
 import '../../profiles/domain/profile.dart';
+import '../../settings/presentation/settings_section.dart';
 import '../../transactions/domain/transaction_csv.dart';
 import '../../transactions/domain/transaction_filter.dart';
 import '../../transactions/domain/transaction_import.dart';
@@ -90,7 +91,7 @@ bool _writesDayFirst(BuildContext context) {
   return pattern.indexOf('d') < pattern.indexOf('M');
 }
 
-/// The Profile tab's file rows, under "Backup" and "Spreadsheet" headings.
+/// The Settings tab's file rows, under "Backup" and "Spreadsheet" headings.
 class BackupSettings extends ConsumerStatefulWidget {
   const BackupSettings({
     required this.profile,
@@ -273,84 +274,74 @@ class _BackupSettingsState extends ConsumerState<BackupSettings> {
   @override
   Widget build(BuildContext context) {
     final busy = _exporting || _restoring || _exportingCsv || _importingCsv;
-    final headingStyle = Theme.of(context).textTheme.titleMedium;
-    Widget section(String title, List<Widget> rows) => Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Padding(
-          padding: const EdgeInsets.only(bottom: 8),
-          child: Text(title, style: headingStyle),
-        ),
-        Card(
-          margin: EdgeInsets.zero,
-          child: Column(children: rows),
-        ),
-      ],
-    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        section('Backup', [
-          ListTile(
-            key: const Key('export-backup'),
-            contentPadding: const EdgeInsets.symmetric(horizontal: 16),
-            leading: const Icon(Icons.file_upload_outlined),
-            title: const Text('Back up data'),
-            subtitle: Text(
-              _exporting
-                  ? 'Saving…'
-                  : 'Save everything to a file. The file is not encrypted.',
+        SettingsSection(
+          title: 'Backup',
+          rows: [
+            ListTile(
+              key: const Key('export-backup'),
+              contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+              leading: const Icon(Icons.file_upload_outlined),
+              title: const Text('Back up data'),
+              subtitle: Text(
+                _exporting
+                    ? 'Saving…'
+                    : 'Save everything to a file. The file is not encrypted.',
+              ),
+              enabled: !busy,
+              onTap: _export,
             ),
-            enabled: !busy,
-            onTap: _export,
-          ),
-          const Divider(height: 1),
-          ListTile(
-            key: const Key('restore-backup'),
-            contentPadding: const EdgeInsets.symmetric(horizontal: 16),
-            leading: const Icon(Icons.restore),
-            title: const Text('Restore backup'),
-            subtitle: Text(
-              _restoring
-                  ? 'Restoring…'
-                  : 'Get your data back from a backup file.',
+            ListTile(
+              key: const Key('restore-backup'),
+              contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+              leading: const Icon(Icons.restore),
+              title: const Text('Restore backup'),
+              subtitle: Text(
+                _restoring
+                    ? 'Restoring…'
+                    : 'Get your data back from a backup file.',
+              ),
+              enabled: !busy && widget.onRestore != null,
+              onTap: _restore,
             ),
-            enabled: !busy && widget.onRestore != null,
-            onTap: _restore,
-          ),
-        ]),
-        const SizedBox(height: 16),
-        section('Spreadsheet', [
-          ListTile(
-            key: const Key('export-csv'),
-            contentPadding: const EdgeInsets.symmetric(horizontal: 16),
-            leading: const Icon(Icons.table_chart_outlined),
-            title: const Text('Export transactions'),
-            subtitle: Text(
-              _exportingCsv
-                  ? 'Exporting…'
-                  : 'Open "${widget.profile.name}" transactions in a '
-                        'spreadsheet.',
+          ],
+        ),
+        const SizedBox(height: 12),
+        SettingsSection(
+          title: 'Spreadsheet',
+          rows: [
+            ListTile(
+              key: const Key('export-csv'),
+              contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+              leading: const Icon(Icons.table_chart_outlined),
+              title: const Text('Export transactions'),
+              subtitle: Text(
+                _exportingCsv
+                    ? 'Exporting…'
+                    : 'Open "${widget.profile.name}" transactions in a '
+                          'spreadsheet.',
+              ),
+              enabled: !busy,
+              onTap: _exportCsv,
             ),
-            enabled: !busy,
-            onTap: _exportCsv,
-          ),
-          const Divider(height: 1),
-          ListTile(
-            key: const Key('import-csv'),
-            contentPadding: const EdgeInsets.symmetric(horizontal: 16),
-            leading: const Icon(Icons.post_add),
-            title: const Text('Import transactions'),
-            subtitle: Text(
-              _importingCsv
-                  ? 'Importing…'
-                  : 'Add or replace "${widget.profile.name}" transactions '
-                        'from a CSV file.',
+            ListTile(
+              key: const Key('import-csv'),
+              contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+              leading: const Icon(Icons.post_add),
+              title: const Text('Import transactions'),
+              subtitle: Text(
+                _importingCsv
+                    ? 'Importing…'
+                    : 'Add or replace "${widget.profile.name}" transactions '
+                          'from a CSV file.',
+              ),
+              enabled: !busy,
+              onTap: _importCsv,
             ),
-            enabled: !busy,
-            onTap: _importCsv,
-          ),
-        ]),
+          ],
+        ),
       ],
     );
   }

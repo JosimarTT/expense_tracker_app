@@ -37,7 +37,7 @@ void main() {
       expect(mapped(Colors.white), Colors.white);
     }
     // The mapping only works while the artwork uses this exact fill.
-    for (final tab in ['home', 'transactions', 'stats', 'profile']) {
+    for (final tab in ['home', 'transactions', 'stats', 'settings']) {
       expect(
         File('assets/images/nav/${tab}_selected.svg').readAsStringSync(),
         contains('fill="#FDC46A"'),
@@ -65,7 +65,7 @@ void main() {
       'assets/images/nav/home.svg',
       'assets/images/nav/transactions.svg',
       'assets/images/nav/stats_selected.svg',
-      'assets/images/nav/profile.svg',
+      'assets/images/nav/settings.svg',
     ]);
     expect(
       tester.getSemantics(find.byKey(const ValueKey('dashboard-tab-2'))),
@@ -102,7 +102,7 @@ void main() {
           ),
         ),
       );
-      for (final label in ['Home', 'Transactions', 'Stats', 'Profile']) {
+      for (final label in ['Home', 'Transactions', 'Stats', 'Settings']) {
         expect(find.text(label), labelled ? findsOneWidget : findsNothing);
         expect(findTooltip(label), labelled ? findsNothing : findsOneWidget);
         expect(find.bySemanticsLabel(RegExp(label)), findsOneWidget);

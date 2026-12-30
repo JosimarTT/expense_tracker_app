@@ -41,7 +41,7 @@ The phone's own backups (Google or iCloud) may include the database.
   the Schedules page, one by one with an adjustable amount or all at once. Due
   entries can be skipped. Schedules can be paused,
   and missed dates can be skipped or kept when resuming.
-- **Due reminders:** an optional switch in the Profile tab notifies at 9:00 on the
+- **Due reminders:** an optional switch in the Settings tab notifies at 9:00 on the
   day an entry you confirm yourself is due, for all profiles. Amounts are left out.
 - **Categories:** 12 starter categories per profile, plus custom ones with
   predefined icons and colors. Categories can be archived and restored; ones without
@@ -49,12 +49,12 @@ The phone's own backups (Google or iCloud) may include the database.
 
 Savings are records only: the app has no accounts or balances and moves no money.
 
-Spreadsheet: "Export transactions" in the Profile tab saves all transactions of
+Spreadsheet: "Export transactions" in the Settings tab saves all transactions of
 the selected profile to a CSV file. "Import transactions" reads such a file back,
 either adding its new rows or making the profile's transactions match it. A CSV
 file is not a backup.
 
-Backup: "Back up data" in the Profile tab saves all profiles and settings to one unencrypted JSON
+Backup: "Back up data" in the Settings tab saves all profiles and settings to one unencrypted JSON
 file. Restoring there lets you choose profiles: each one replaces its copy on the
 device or is added, and other profiles stay. The welcome screen restores the whole
 backup. A damaged profile is left out, and the others still restore. A backup
@@ -67,7 +67,7 @@ transfers, and currency conversion.
 ## Interface theme
 
 The app follows the device's light or dark setting until you change Dark mode in the
-Profile tab, which also offers Sky (the default), Honey and Sage colors. Both apply
+Settings tab, which also offers Sky (the default), Honey and Sage colors. Both apply
 to all profiles.
 Themes are in `lib/app/theme/app_theme.dart`, palettes in
 `lib/app/theme/app_palette.dart` and shared colors in

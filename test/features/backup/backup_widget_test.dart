@@ -135,7 +135,7 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  Future<void> tapProfileRow(WidgetTester tester, String key) async {
+  Future<void> tapSettingsRow(WidgetTester tester, String key) async {
     final row = find.byKey(Key(key));
     if (row.evaluate().isEmpty) {
       await tester.tap(find.byKey(const Key('dashboard-tab-3')));
@@ -160,7 +160,7 @@ void main() {
   ) async {
     await tester.runAsync(() => createProfile(db, 'Personal'));
     await open(tester);
-    await tester.tap(find.text('Profile'));
+    await tester.tap(find.text('Settings'));
     await settle(tester);
 
     double top(String text) => tester.getTopLeft(find.text(text)).dy;
@@ -181,11 +181,11 @@ void main() {
     await open(tester);
 
     files.saves = false;
-    await tapProfileRow(tester, 'export-backup');
+    await tapSettingsRow(tester, 'export-backup');
     expect(find.text('Backup saved.'), findsNothing);
 
     files.saves = true;
-    await tapProfileRow(tester, 'export-backup');
+    await tapSettingsRow(tester, 'export-backup');
     expect(find.text('Backup saved.'), findsOneWidget);
     expect(files.savedMimeType, 'application/json');
     expect(
@@ -219,10 +219,10 @@ void main() {
 
       // Canceling the picker, the choice or the confirmation keeps everything.
       final restore = find.widgetWithText(FilledButton, 'Restore');
-      await tapProfileRow(tester, 'restore-backup');
+      await tapSettingsRow(tester, 'restore-backup');
       expect(restore, findsNothing);
       files.picked = backup;
-      await tapProfileRow(tester, 'restore-backup');
+      await tapSettingsRow(tester, 'restore-backup');
       expect(find.textContaining('Backup of Dec 28, 2026'), findsOneWidget);
       expect(
         find.textContaining('Replaces "Personal" on this device'),
@@ -230,7 +230,7 @@ void main() {
       );
       await tester.tap(find.text('Cancel'));
       await settle(tester);
-      await tapProfileRow(tester, 'restore-backup');
+      await tapSettingsRow(tester, 'restore-backup');
       await tester.tap(restore);
       await tester.pumpAndSettle();
       expect(find.text('Replace on this device?'), findsOneWidget);
@@ -238,7 +238,7 @@ void main() {
       await settle(tester);
       expect(await names(tester), ['Personal']);
 
-      await tapProfileRow(tester, 'restore-backup');
+      await tapSettingsRow(tester, 'restore-backup');
       await tester.tap(restore);
       await tester.pumpAndSettle();
       await tester.tap(find.widgetWithText(FilledButton, 'Replace'));
@@ -247,7 +247,7 @@ void main() {
 
       expect(await names(tester), ['Travel']);
       expect(find.text('Backup restored.'), findsOneWidget);
-      expect(find.text('Profile & settings'), findsNothing);
+      expect(find.text('Edit profile'), findsNothing);
       expect(
         find.descendant(
           of: find.byType(ProfileSelector),
@@ -290,7 +290,7 @@ void main() {
     await settle(tester);
     expect(find.text('Undo'), findsOneWidget);
 
-    await tapProfileRow(tester, 'restore-backup');
+    await tapSettingsRow(tester, 'restore-backup');
     await tester.tap(find.widgetWithText(FilledButton, 'Restore'));
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(FilledButton, 'Replace'));
@@ -308,7 +308,7 @@ void main() {
     files.picked = await tester.runAsync(travelBackup);
     await tester.runAsync(() => createProfile(db, 'Mine', id: 'mine'));
     await open(tester);
-    await tapProfileRow(tester, 'restore-backup');
+    await tapSettingsRow(tester, 'restore-backup');
     expect(find.textContaining('Adds a new profile'), findsOneWidget);
 
     final restore = find.widgetWithText(FilledButton, 'Restore');
@@ -354,7 +354,7 @@ void main() {
     await open(tester);
 
     files.picked = '{}';
-    await tapProfileRow(tester, 'restore-backup');
+    await tapSettingsRow(tester, 'restore-backup');
     expect(
       find.text(
         'Could not restore the backup: '
@@ -371,7 +371,7 @@ void main() {
     await tester.runAsync(() => createProfile(db, 'Personal', id: 'p'));
     files.picked = await tester.runAsync(partlyDamagedBackup);
     await open(tester);
-    await tapProfileRow(tester, 'restore-backup');
+    await tapSettingsRow(tester, 'restore-backup');
 
     expect(find.text('Damaged, cannot be restored'), findsOneWidget);
     final damaged = tester.widget<CheckboxListTile>(
@@ -408,9 +408,9 @@ void main() {
     }
   }
 
-  Future<void> openOnProfileTab(WidgetTester tester) async {
+  Future<void> openOnSettingsTab(WidgetTester tester) async {
     await open(tester);
-    await tester.tap(find.text('Profile'));
+    await tester.tap(find.text('Settings'));
     await settle(tester);
   }
 
@@ -420,8 +420,8 @@ void main() {
     await LocalSettingsRepository(db).setActiveProfileId('a');
     await addTransactions(101);
     await addTransactions(1, profileId: 'b', prefix: 'other');
-    await openOnProfileTab(tester);
-    await tapProfileRow(tester, 'export-csv');
+    await openOnSettingsTab(tester);
+    await tapSettingsRow(tester, 'export-csv');
 
     expect(
       files.savedName,
@@ -443,8 +443,8 @@ void main() {
   ) async {
     await createProfile(db, '${'a' * 49}\u{1F9FE}${'b' * 200}');
     await addTransactions(1);
-    await openOnProfileTab(tester);
-    await tapProfileRow(tester, 'export-csv');
+    await openOnSettingsTab(tester);
+    await tapSettingsRow(tester, 'export-csv');
 
     expect(
       files.savedName,
@@ -459,14 +459,14 @@ void main() {
   ) async {
     await createProfile(db, 'Personal');
     await addTransactions(1);
-    await openOnProfileTab(tester);
+    await openOnSettingsTab(tester);
     files.saves = false;
-    await tapProfileRow(tester, 'export-csv');
+    await tapSettingsRow(tester, 'export-csv');
     expect(files.savedContents, isNotNull);
     expect(find.byType(SnackBar), findsNothing);
 
     files.saveError = StateError('No space left.');
-    await tapProfileRow(tester, 'export-csv');
+    await tapSettingsRow(tester, 'export-csv');
     expect(
       find.text('Could not export the transactions: No space left.'),
       findsOneWidget,
@@ -478,15 +478,15 @@ void main() {
     files
       ..saveError = null
       ..saves = true;
-    await tapProfileRow(tester, 'export-csv');
+    await tapSettingsRow(tester, 'export-csv');
     expect(find.text('Exported 1 transaction.'), findsOneWidget);
     await close(tester);
   });
 
   testWidgets('CSV export of an empty profile opens no dialog', (tester) async {
     await createProfile(db, 'Personal');
-    await openOnProfileTab(tester);
-    await tapProfileRow(tester, 'export-csv');
+    await openOnSettingsTab(tester);
+    await tapSettingsRow(tester, 'export-csv');
 
     expect(find.text('No transactions to export.'), findsOneWidget);
     expect(files.savedName, isNull);
@@ -538,7 +538,7 @@ void main() {
     // Narrow screens show no tab labels, so the row opens its tab by key.
     await open(tester);
     files.picked = csv(rows);
-    await tapProfileRow(tester, 'import-csv');
+    await tapSettingsRow(tester, 'import-csv');
   }
 
   Finder importButton() => find.widgetWithText(FilledButton, 'Import');
@@ -595,7 +595,7 @@ void main() {
     await settle(tester);
     expect(await active(tester), hasLength(2));
 
-    await tapProfileRow(tester, 'import-csv');
+    await tapSettingsRow(tester, 'import-csv');
     await tester.tap(find.byKey(const Key('import-replace')));
     await tester.pumpAndSettle();
     await tapImport(tester);
@@ -671,7 +671,7 @@ void main() {
     expect(find.text('Undo'), findsOneWidget);
 
     files.picked = csv([line('new')]);
-    await tapProfileRow(tester, 'import-csv');
+    await tapSettingsRow(tester, 'import-csv');
     expect(find.text('Undo'), findsNothing);
     await close(tester);
   });

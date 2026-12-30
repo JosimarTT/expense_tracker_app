@@ -290,7 +290,7 @@ Drift's generated JSON. Amounts stay integers.
   rolled-back trial write) or a broken budget, schedule or month rule is damaged.
   It is never restored, not even in part; the other profiles still are. The whole
   file is refused if every profile is damaged or the damage belongs to none.
-- From the Profile tab the user picks profiles. A picked profile whose ID is on
+- From the Settings tab the user picks profiles. A picked profile whose ID is on
   the device is replaced, others are added, and everything else, settings
   included, stays. Versions of a profile are never merged.
 - From the welcome screen the restore replaces all data and settings.
@@ -302,7 +302,7 @@ Drift's generated JSON. Amounts stay integers.
 
 ## CSV export
 
-The Profile tab exports every transaction of the selected profile, newest first,
+The Settings tab exports every transaction of the selected profile, newest first,
 as one CSV file
 (`lib/features/transactions/domain/transaction_csv.dart`). CSV is for
 spreadsheets and the import below; it is not a backup.
@@ -321,7 +321,7 @@ spreadsheets and the import below; it is not a backup.
 
 ## CSV import
 
-The Profile tab imports such a file into the selected profile, also after a
+The Settings tab imports such a file into the selected profile, also after a
 spreadsheet saved it again. The form shows the effect before anything is written.
 
 - **Add** writes the rows whose ID the profile does not have, a deleted

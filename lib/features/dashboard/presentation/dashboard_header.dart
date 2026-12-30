@@ -142,12 +142,7 @@ class DashboardHeader extends StatelessWidget {
       Expanded(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(switch (tab) {
-              DashboardTab.profile => 'Profile & settings',
-              _ => tab.label,
-            }, style: theme.textTheme.headlineMedium),
-          ],
+          children: [Text(tab.label, style: theme.textTheme.headlineMedium)],
         ),
       ),
       if (_detailed) ...[
@@ -199,7 +194,7 @@ class DashboardHeader extends StatelessWidget {
                 selected: profile,
                 onSelected: onProfileSelected,
               );
-              if (tab == DashboardTab.profile) return profilePicker;
+              if (tab == DashboardTab.settings) return profilePicker;
               if (constraints.maxWidth < 350 ||
                   MediaQuery.textScalerOf(context).scale(16) > 22) {
                 return Column(
