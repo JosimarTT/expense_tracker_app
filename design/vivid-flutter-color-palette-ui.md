@@ -679,11 +679,18 @@ user data.
   The category donut remains expense-only; Income/Savings filters show their
   filtered summary totals and a truthful empty donut.
   The trend card shows one of expenses, income or savings (the amount saved in
-  each period, not a balance), each scaled to its own highest period. Single-select
-  Expense, Income and Savings type pills sit at the top of its card, wrapping with
-  8px gaps; Expense is the start. The choice affects only this card, per profile,
-  until the app closes. A shared Type filter decides the card's type and hides the
-  pills.
+  each period, not a balance), each scaled to its own highest period, or all three.
+  Single-select All, Expense, Income and Savings type pills sit at the top of its
+  card, wrapping with 8px gaps; Expense is the start. The choice affects only this
+  card, per profile, until the app closes. A shared Type filter decides the card's
+  type and hides the pills.
+  All draws three 2px lines without fills on one scale, set by the highest amount
+  of any type: expenses solid, income dashed (8px, 4px gaps), savings dotted (2px,
+  4px gaps). "Highest <daily> amounts" heads a legend with one row per type, 4px
+  apart: a 24px line sample, 8px, the type and, at the right, its highest amount,
+  which moves below when it does not fit. The tooltip lists the date and all three
+  types in the legend's order, inside the chart beside the touched point, so it
+  does not cover the legend. Trend tooltips have an `outlineVariant` border.
   Show a previous-full-calendar-month comparison only in Month mode, using the
   same type/category/search restrictions. Custom range and All time replace the
   comparison with "Expenses in the selected period."

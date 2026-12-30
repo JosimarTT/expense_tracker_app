@@ -3,9 +3,9 @@ import 'package:material_ui/material_ui.dart';
 import '../../../app/theme/app_colors.dart';
 import '../../transactions/domain/financial_transaction.dart';
 
-/// Type pill shared by the Transactions header and the filter sheet. A
-/// selected type uses its semantic container and foreground colors; "All"
-/// (null) keeps the default selected style.
+/// Type pill shared by the Transactions header, the filter sheet and the Stats
+/// trend. A selected type uses its semantic container and foreground colors;
+/// "All" (null) keeps the default selected style.
 class TransactionTypePill extends StatelessWidget {
   const TransactionTypePill({
     super.key,

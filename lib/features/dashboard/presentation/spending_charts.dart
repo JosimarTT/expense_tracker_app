@@ -9,6 +9,7 @@ import '../../../core/widgets/text_width.dart';
 import '../../profiles/domain/category_options.dart';
 import '../../transactions/domain/financial_transaction.dart';
 import '../../transactions/domain/transaction_filter.dart';
+import '../../transactions/presentation/transaction_type_icon.dart';
 import '../domain/spending_analytics.dart';
 import '../../profiles/domain/category.dart';
 import 'type_filter_pills.dart';
@@ -392,10 +393,26 @@ class SpendingTrendChart extends StatelessWidget {
   });
   final SpendingAnalytics analytics;
   final String Function(BigInt) formatAmount;
-  final TransactionType type;
+
+  /// Null shows every type on one shared scale.
+  final TransactionType? type;
 
   /// Null hides the type pills.
-  final ValueChanged<TransactionType>? onTypeSelected;
+  final ValueChanged<TransactionType?>? onTypeSelected;
+
+  static const _types = [
+    TransactionType.expense,
+    TransactionType.income,
+    TransactionType.savings,
+  ];
+
+  /// Dash and gap lengths that tell the lines apart without color. Null is
+  /// solid.
+  static List<int>? _dashes(TransactionType type) => switch (type) {
+    TransactionType.expense => null,
+    TransactionType.income => const [8, 4],
+    TransactionType.savings => const [2, 4],
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -410,39 +427,57 @@ class SpendingTrendChart extends StatelessWidget {
     final periodFormat = analytics.granularity == PeriodGranularity.year
         ? DateFormat.y()
         : DateFormat.yMMMd();
-    final (noun, highest, record, line, fill) = switch (type) {
+    // Fills would hide the lines behind them, so All has none.
+    final (noun, highest, record, fill) = switch (type) {
       TransactionType.expense => (
         'expenses',
         'spending',
         'an expense',
-        semantic.expense,
         semantic.expenseContainer,
       ),
       TransactionType.income => (
         'income',
         'income',
         'income',
-        semantic.income,
         semantic.incomeContainer,
       ),
       TransactionType.savings => (
         'savings',
         'savings',
         'savings',
-        semantic.info,
         semantic.infoContainer,
       ),
+      null => (
+        'expenses, income and savings',
+        'amounts',
+        'a transaction',
+        null,
+      ),
     };
-    final amounts = analytics.periodAmounts(type);
-    final max = amounts.fold(BigInt.zero, (a, b) => a > b ? a : b);
+    final series = [
+      for (final option in type == null ? _types : [type!])
+        (type: option, amounts: analytics.periodAmounts(option)),
+    ];
+    BigInt highestOf(List<BigInt> amounts) =>
+        amounts.fold(BigInt.zero, (a, b) => a > b ? a : b);
+    final max = highestOf([for (final line in series) ...line.amounts]);
+    final count = series.first.amounts.length;
+    String describe(int index, {required String separator, bool zeros = true}) {
+      final amounts = [
+        for (final line in series)
+          if (zeros || line.amounts[index] > BigInt.zero)
+            '${type == null ? '${line.type.label} ' : ''}${formatAmount(line.amounts[index])}',
+      ];
+      return amounts.join(separator);
+    }
+
     final descriptions = [
-      for (var index = 0; index < amounts.length; index++)
-        if (amounts[index] > BigInt.zero)
-          '${periodFormat.format(analytics.periodStart(index))}: ${formatAmount(amounts[index])}',
+      for (var index = 0; index < count; index++)
+        if (series.any((line) => line.amounts[index] > BigInt.zero))
+          '${periodFormat.format(analytics.periodStart(index))}: ${describe(index, separator: ', ', zeros: false)}',
     ];
     // Label ticks count from the first period: weekly steps for daily trends
     // longer than a week, about four steps for the other granularities.
-    final count = amounts.length;
     final labelInterval = analytics.granularity == PeriodGranularity.day
         ? (count > 7 ? 7 : 1)
         : (count / 4).ceil().clamp(1, double.infinity).toInt();
@@ -458,11 +493,7 @@ class SpendingTrendChart extends StatelessWidget {
                 spacing: 8,
                 runSpacing: 8,
                 children: [
-                  for (final option in const [
-                    TransactionType.expense,
-                    TransactionType.income,
-                    TransactionType.savings,
-                  ])
+                  for (final option in const [null, ..._types])
                     TransactionTypePill(
                       type: option,
                       selected: option == type,
@@ -481,8 +512,19 @@ class SpendingTrendChart extends StatelessWidget {
               )
             else ...[
               Text(
-                'Highest ${frequency.toLowerCase()} $highest: ${formatAmount(max)}',
+                'Highest ${frequency.toLowerCase()} $highest'
+                '${type == null ? '' : ': ${formatAmount(max)}'}',
               ),
+              if (type == null)
+                for (final line in series) ...[
+                  const SizedBox(height: 4),
+                  _TrendLegendRow(
+                    label: line.type.label,
+                    amount: formatAmount(highestOf(line.amounts)),
+                    color: line.type.amountColor(semantic),
+                    dashes: _dashes(line.type),
+                  ),
+                ],
               const SizedBox(height: 12),
               Semantics(
                 container: true,
@@ -546,27 +588,52 @@ class SpendingTrendChart extends StatelessWidget {
                         lineTouchData: LineTouchData(
                           touchTooltipData: LineTouchTooltipData(
                             fitInsideHorizontally: true,
-                            getTooltipItems: (spots) => [
-                              for (final spot in spots)
+                            // The taller tooltip of All would cover the legend,
+                            // so it stays in the chart, beside the point.
+                            fitInsideVertically: type == null,
+                            tooltipHorizontalAlignment: type == null
+                                ? FLHorizontalAlignment.right
+                                : FLHorizontalAlignment.center,
+                            tooltipHorizontalOffset: type == null ? 12 : 0,
+                            tooltipBorder: BorderSide(
+                              color: theme.colorScheme.outlineVariant,
+                            ),
+                            // The chart sorts the spots by height, so the first
+                            // item lists every type in the legend's order.
+                            getTooltipItems: (spots) {
+                              final index = spots.first.x.toInt() - 1;
+                              return [
                                 LineTooltipItem(
-                                  '${periodFormat.format(analytics.periodStart(spot.x.toInt() - 1))}\n${formatAmount(amounts[spot.x.toInt() - 1])}',
+                                  '${periodFormat.format(analytics.periodStart(index))}\n${describe(index, separator: '\n')}',
                                   TextStyle(color: theme.colorScheme.onSurface),
                                 ),
-                            ],
+                                for (final _ in spots.skip(1)) null,
+                              ];
+                            },
                             getTooltipColor: (_) => theme.colorScheme.surface,
                           ),
                         ),
                         lineBarsData: [
-                          LineChartBarData(
-                            spots: [
-                              for (var index = 0; index < count; index++)
-                                FlSpot(index + 1.0, amounts[index] / max),
-                            ],
-                            color: line,
-                            barWidth: 2,
-                            dotData: const FlDotData(show: false),
-                            belowBarData: BarAreaData(show: true, color: fill),
-                          ),
+                          for (final line in series)
+                            LineChartBarData(
+                              spots: [
+                                for (var index = 0; index < count; index++)
+                                  FlSpot(
+                                    index + 1.0,
+                                    line.amounts[index] / max,
+                                  ),
+                              ],
+                              color: line.type.amountColor(semantic),
+                              barWidth: 2,
+                              dashArray: type == null
+                                  ? _dashes(line.type)
+                                  : null,
+                              dotData: const FlDotData(show: false),
+                              belowBarData: BarAreaData(
+                                show: fill != null,
+                                color: fill,
+                              ),
+                            ),
                         ],
                       ),
                     ),
@@ -585,6 +652,59 @@ class SpendingTrendChart extends StatelessWidget {
         SectionHeader(title: '$frequency trend'),
         content,
       ],
+    );
+  }
+}
+
+/// A sample of a trend line, its type, and its highest amount at the end.
+class _TrendLegendRow extends StatelessWidget {
+  const _TrendLegendRow({
+    required this.label,
+    required this.amount,
+    required this.color,
+    required this.dashes,
+  });
+
+  static const _sampleWidth = 24;
+
+  final String label;
+  final String amount;
+  final Color color;
+  final List<int>? dashes;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final style = theme.textTheme.bodyMedium?.copyWith(
+      color: theme.colorScheme.onSurface,
+    );
+    final [dash, gap] = dashes ?? const [_sampleWidth, 0];
+    return MergeSemantics(
+      child: SizedBox(
+        width: double.infinity,
+        child: Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 8,
+          children: [
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (var x = 0; x < _sampleWidth; x += dash + gap)
+                  Container(
+                    width: dash.toDouble(),
+                    height: 2,
+                    margin: EdgeInsets.only(right: gap.toDouble()),
+                    color: color,
+                  ),
+                const SizedBox(width: 8),
+                Flexible(child: Text(label, style: style)),
+              ],
+            ),
+            Text(amount, style: style),
+          ],
+        ),
+      ),
     );
   }
 }

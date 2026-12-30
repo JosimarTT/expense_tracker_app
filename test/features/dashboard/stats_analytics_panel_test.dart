@@ -166,6 +166,8 @@ void main() {
     );
     final income = find.widgetWithText(ChoiceChip, 'Income');
     await tester.scrollUntilVisible(income, 150);
+    // Expense is the start, not All.
+    expect(find.text(r'Highest daily spending: $100'), findsOneWidget);
     await tester.ensureVisible(income);
     await tester.pumpAndSettle();
     await tester.tap(income);
@@ -195,7 +197,26 @@ void main() {
     container.read(transactionScopeProvider('a').notifier).setType(null);
     await tester.pumpAndSettle();
     expect(find.text(r'Highest daily income: $200'), findsOneWidget);
-    expect(find.byType(ChoiceChip), findsNWidgets(3));
+    expect(find.byType(ChoiceChip), findsNWidgets(4));
+
+    final all = find.widgetWithText(ChoiceChip, 'All');
+    await tester.ensureVisible(all);
+    await tester.pumpAndSettle();
+    await tester.tap(all);
+    await tester.pumpAndSettle();
+    LineChartData chart() =>
+        tester.widget<LineChart>(find.byType(LineChart)).data;
+    expect(find.text('Highest daily amounts'), findsOneWidget);
+    expect(chart().lineBarsData, hasLength(3));
+
+    // A shared type filter still replaces All and hides the pills.
+    container
+        .read(transactionScopeProvider('a').notifier)
+        .setType(TransactionType.savings);
+    await tester.pumpAndSettle();
+    expect(find.text(r'Highest daily savings: $300'), findsOneWidget);
+    expect(chart().lineBarsData, hasLength(1));
+    expect(find.byType(ChoiceChip), findsNothing);
   });
 
   testWidgets('All time shows no error while the date range is unknown', (

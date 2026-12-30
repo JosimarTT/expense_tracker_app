@@ -483,9 +483,152 @@ void main() {
         find.text('Record $record to see your monthly trend.'),
         findsOneWidget,
       );
-      expect(find.byType(ChoiceChip), findsNWidgets(3));
+      expect(find.byType(ChoiceChip), findsNWidgets(4));
       semantics.dispose();
     });
+  }
+
+  for (final theme in [AppTheme.light, AppTheme.dark]) {
+    for (final (size, scale) in [
+      (const Size(320, 900), 2.0),
+      (const Size(390, 844), 1.0),
+    ]) {
+      testWidgets(
+        'The All trend shares one scale, ${theme.brightness} $size at $scale',
+        (tester) async {
+          tester.view.physicalSize = size;
+          tester.view.devicePixelRatio = 1;
+          addTearDown(tester.view.resetPhysicalSize);
+          addTearDown(tester.view.resetDevicePixelRatio);
+          final semantics = tester.ensureSemantics();
+          final semantic = theme.extension<AppSemanticColors>()!;
+          Future<void> pump(List<PeriodTotal> periods) => tester.pumpWidget(
+            MaterialApp(
+              theme: theme,
+              builder: (context, child) => MediaQuery(
+                data: MediaQuery.of(context)
+                    .copyWith(textScaler: TextScaler.linear(scale)),
+                child: child!,
+              ),
+              home: Scaffold(
+                body: SingleChildScrollView(
+                  padding: const EdgeInsets.all(16),
+                  child: SpendingTrendChart(
+                    type: null,
+                    onTypeSelected: (_) {},
+                    formatAmount: (amount) => '\$$amount',
+                    analytics: SpendingAnalytics.aggregated(
+                      month: DateTime(2026),
+                      totals: TransactionTotals(),
+                      categories: const {},
+                      periods: periods,
+                      granularity: PeriodGranularity.month,
+                      periodLabel: 'Range',
+                      comparePreviousMonth: false,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          );
+          await pump([
+            for (final (month, expense, income, savings) in [
+              (1, 200, 400, 0),
+              (2, 100, 0, 40),
+              (3, 0, 0, 0),
+            ])
+              PeriodTotal(
+                start: DateTime(2026, month),
+                end: DateTime(2026, month + 1),
+                totals: TransactionTotals(
+                  expense: BigInt.from(expense),
+                  income: BigInt.from(income),
+                  savings: BigInt.from(savings),
+                ),
+              ),
+          ]);
+
+          final data = tester.widget<LineChart>(find.byType(LineChart)).data;
+          final lines = data.lineBarsData;
+          expect(
+            [
+              for (final line in lines) [for (final spot in line.spots) spot.y],
+            ],
+            [
+              [0.5, 0.25, 0.0],
+              [1.0, 0.0, 0.0],
+              [0.0, 0.1, 0.0],
+            ],
+          );
+          expect(
+            [for (final line in lines) line.color],
+            [semantic.expense, semantic.income, semantic.info],
+          );
+          // Dashes tell the lines apart without color; a fill would hide them.
+          expect({for (final line in lines) '${line.dashArray}'}, hasLength(3));
+          expect(lines.any((line) => line.belowBarData.show), isFalse);
+
+          expect(find.text('Highest monthly amounts'), findsOneWidget);
+          for (final label in [
+            r'Expense\n\$200',
+            r'Income\n\$400',
+            r'Savings\n\$40',
+          ]) {
+            expect(find.bySemanticsLabel(RegExp('^$label\$')), findsOneWidget);
+          }
+          expect(
+            find.bySemanticsLabel(
+              RegExp(
+                r'^Monthly expenses, income and savings\. '
+                r'Jan 1, 2026: Expense \$200, Income \$400\. '
+                r'Feb 1, 2026: Expense \$100, Savings \$40$',
+              ),
+            ),
+            findsOneWidget,
+          );
+          expect(
+            tester
+                .widget<ChoiceChip>(find.widgetWithText(ChoiceChip, 'All'))
+                .selected,
+            isTrue,
+          );
+
+          // The chart passes the touched spots from the highest down.
+          final items = data.lineTouchData.touchTooltipData.getTooltipItems([
+            for (final index in [1, 0, 2])
+              LineBarSpot(lines[index], index, lines[index].spots.first),
+          ]);
+          expect(
+            [for (final item in items) item?.text],
+            [
+              'Jan 1, 2026\nExpense \$200\nIncome \$400\nSavings \$0',
+              null,
+              null,
+            ],
+          );
+          // Above the chart it would cover the legend.
+          expect(
+            data.lineTouchData.touchTooltipData.fitInsideVertically,
+            isTrue,
+          );
+          final touch = await tester.startGesture(
+            tester.getCenter(find.byType(LineChart)),
+          );
+          await tester.pump(const Duration(seconds: 1));
+          expect(tester.takeException(), isNull);
+          await touch.up();
+          await tester.pumpAndSettle();
+
+          await pump(const []);
+          expect(
+            find.text('Record a transaction to see your monthly trend.'),
+            findsOneWidget,
+          );
+          expect(find.byType(LineChart), findsNothing);
+          semantics.dispose();
+        },
+      );
+    }
   }
 
   for (final (previous, expense, text) in [

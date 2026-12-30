@@ -36,16 +36,16 @@ final statsPeriodsProvider = StreamProvider.autoDispose
           .watchPeriodTotals(key.profileId, key.filter, key.granularity),
     );
 
-/// The type a profile's Stats trend shows. Not autoDispose: it lasts until the
-/// app closes.
-class TrendTypeNotifier extends Notifier<TransactionType> {
+/// The type a profile's Stats trend shows; null shows all types. Not
+/// autoDispose: it lasts until the app closes.
+class TrendTypeNotifier extends Notifier<TransactionType?> {
   @override
-  TransactionType build() => TransactionType.expense;
+  TransactionType? build() => TransactionType.expense;
 
-  void select(TransactionType type) => state = type;
+  void select(TransactionType? type) => state = type;
 }
 
 final trendTypeProvider =
-    NotifierProvider.family<TrendTypeNotifier, TransactionType, String>(
+    NotifierProvider.family<TrendTypeNotifier, TransactionType?, String>(
       (_) => TrendTypeNotifier(),
     );
