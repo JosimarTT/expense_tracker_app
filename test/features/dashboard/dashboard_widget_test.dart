@@ -2288,7 +2288,7 @@ void main() {
     await close(tester);
   });
 
-  group('Resume in a new month', () {
+  group('A new month', () {
     DateTime monthFromNow(int delta) {
       final now = clock.now();
       return DateTime(now.year, now.month + delta);
@@ -2325,6 +2325,28 @@ void main() {
       await tester.pumpAndSettle();
       await showTab(tester, 1);
       expect(header(next), findsOneWidget);
+      await close(tester);
+    });
+
+    testWidgets('moves Home while the app stays open', (tester) async {
+      await open(tester);
+      final next = monthFromNow(1);
+      await tester.pump(next.difference(clock.now()));
+      await settle(tester);
+      expect(header(next), findsOneWidget);
+      await close(tester);
+    });
+
+    testWidgets('keeps a browsed month while the app stays open', (
+      tester,
+    ) async {
+      await open(tester);
+      final browsed = monthFromNow(-1);
+      await tester.tap(find.byTooltip('Previous month'));
+      await settle(tester);
+      await tester.pump(monthFromNow(1).difference(clock.now()));
+      await settle(tester);
+      expect(header(browsed), findsOneWidget);
       await close(tester);
     });
 

@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 
 import '../../../app/providers.dart';
+import '../../../app/today_provider.dart';
 import '../../../core/widgets/adaptive_form.dart';
 import '../../../core/widgets/confirm_delete.dart';
 import '../../../core/widgets/error_snack_bar.dart';
@@ -174,8 +175,7 @@ class _ProfileDashboard extends ConsumerStatefulWidget {
   ConsumerState<_ProfileDashboard> createState() => _ProfileDashboardState();
 }
 
-class _ProfileDashboardState extends ConsumerState<_ProfileDashboard>
-    with WidgetsBindingObserver {
+class _ProfileDashboardState extends ConsumerState<_ProfileDashboard> {
   /// Home's month, also used by Stats outside the month view.
   DateScope _home = DateScope.month(clock.now());
   DateTime get _homeMonth => _home.month!;
@@ -196,7 +196,6 @@ class _ProfileDashboardState extends ConsumerState<_ProfileDashboard>
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addObserver(this);
     final query = ref
         .read(transactionScopeProvider(widget.profile.id))
         .filter
@@ -210,15 +209,8 @@ class _ProfileDashboardState extends ConsumerState<_ProfileDashboard>
 
   @override
   void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
     _search.dispose();
     super.dispose();
-  }
-
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    // The month may have changed since the last build.
-    if (state == AppLifecycleState.resumed) setState(() {});
   }
 
   String _formatAmount(int minor) =>
@@ -288,6 +280,8 @@ class _ProfileDashboardState extends ConsumerState<_ProfileDashboard>
   @override
   Widget build(BuildContext context) {
     final id = widget.profile.id;
+    // Rebuilds on a new day, when the current month may have changed.
+    ref.watch(todayProvider);
     final scope = ref.watch(transactionScopeProvider(id));
     final budgetMonth =
         _tab == DashboardTab.stats && scope.dates.mode == DateRangeMode.month

@@ -201,8 +201,8 @@ A profile can also save unused money automatically:
   positive remaining amount becomes one savings transaction in the "Unused money"
   category, dated at the end of that month.
 - Processing recalculates entries for finished months and tombstones an entry
-  when nothing remains. It covers every month when the app opens or resumes and
-  when the setting changes. Saving or deleting a transaction covers only the
+  when nothing remains. It covers every month when the app opens or resumes, at
+  midnight while it is open, and when the setting changes. Saving or deleting a transaction covers only the
   months it touched and the previous month, which may have just ended.
 - Generated entries cannot be edited or deleted directly; edit the source
   transactions instead.
@@ -217,7 +217,8 @@ years, with an optional end date.
 - Occurrences are calculated from the first date and an index, not from the
   previous occurrence. Monthly and yearly dates past the end of a month use its
   last day, so a schedule on the 31st returns to the 31st when it can.
-- Automatic schedules post when the app opens or resumes, not in the background.
+- Automatic schedules post when the app opens or resumes, and at midnight while it
+  is open (`lib/app/today_provider.dart`), never in the background.
   Every missed date is posted. Each schedule catches up in its own database
   transaction, so one failure neither half-posts that schedule nor blocks others;
   the app shows a banner for failures.

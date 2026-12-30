@@ -1,7 +1,9 @@
+import 'package:clock/clock.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/providers.dart';
+import '../../../app/today_provider.dart';
 import '../../profiles/domain/profile.dart';
 import 'schedules_page.dart';
 
@@ -36,6 +38,8 @@ class _ScheduleProcessorState extends ConsumerState<ScheduleProcessor>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    // Not paused while another page covers the dashboard, unlike ref.listen.
+    ref.listenManual(todayProvider, (_, _) => _process());
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _process();
     });
@@ -80,14 +84,14 @@ class _ScheduleProcessorState extends ConsumerState<ScheduleProcessor>
       final repository = ref.read(scheduleRepositoryProvider);
       for (final profile in [...widget.profiles]) {
         try {
-          await repository.postDueAutomatic(profile.id, DateTime.now());
+          await repository.postDueAutomatic(profile.id, clock.now());
         } on Object {
           failures.add(profile);
         }
         try {
           await ref
               .read(savingsRepositoryProvider)
-              .recalculateUnusedMoney(profile.id, DateTime.now());
+              .recalculateUnusedMoney(profile.id, clock.now());
         } on Object {
           savingsFailures.add(profile);
         }

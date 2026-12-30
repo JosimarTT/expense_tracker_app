@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'package:expense_tracker_app/features/profiles/data/local_category_repository.dart';
 import 'package:drift/native.dart';
 import 'package:expense_tracker_app/app/expense_tracker_app.dart';
@@ -80,6 +81,83 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pumpAndSettle();
   }
+
+  group('Open past midnight', () {
+    DateTime tomorrow() {
+      final now = clock.now();
+      return DateTime(now.year, now.month, now.day + 1);
+    }
+
+    Future<void> saveDueTomorrow(
+      WidgetTester tester, {
+      required bool automatic,
+    }) => tester.runAsync(
+      () => schedules.save(
+        TransactionSchedule(
+          id: 'tomorrow',
+          profileId: 'a',
+          name: 'Rent',
+          amountMinor: 100,
+          type: TransactionType.expense,
+          categoryId: 'housing',
+          startDate: tomorrow(),
+          automatic: automatic,
+          repeatUnit: RepeatUnit.once,
+        ),
+      ),
+    );
+
+    /// Keeps the app open into tomorrow, with no lifecycle change.
+    Future<void> passMidnight(WidgetTester tester) async {
+      await tester.pump(tomorrow().difference(clock.now()));
+      await settle(tester);
+    }
+
+    Future<int> posted(WidgetTester tester) async =>
+        (await tester.runAsync(() => db.select(db.transactions).get()))!.length;
+
+    for (final covered in [false, true]) {
+      testWidgets(
+        'posts an automatic entry ${covered ? 'behind the Schedules page' : 'once'}',
+        (tester) async {
+          await saveDueTomorrow(tester, automatic: true);
+          await open(tester, dashboard: true);
+          if (covered) {
+            await tester.tap(find.byKey(const Key('dashboard-tab-3')));
+            await tester.pumpAndSettle();
+            await tester.ensureVisible(find.text('Scheduled transactions'));
+            await tester.tap(find.text('Scheduled transactions'));
+            await settle(tester);
+          }
+          expect(await posted(tester), 0);
+          await passMidnight(tester);
+          expect(await posted(tester), 1);
+          await close(tester);
+        },
+      );
+    }
+
+    testWidgets('shows a planned entry on Home', (tester) async {
+      await saveDueTomorrow(tester, automatic: false);
+      await open(tester, dashboard: true);
+      expect(find.byKey(const Key('due-entries')), findsNothing);
+      await passMidnight(tester);
+      expect(find.byKey(const Key('due-entries')), findsOneWidget);
+      await close(tester);
+    });
+
+    testWidgets('moves a planned entry to Due on the Schedules page', (
+      tester,
+    ) async {
+      await saveDueTomorrow(tester, automatic: false);
+      await open(tester);
+      expect(find.text('Upcoming'), findsOneWidget);
+      await passMidnight(tester);
+      expect(find.text('Upcoming'), findsNothing);
+      expect(find.text('Due'), findsOneWidget);
+      await close(tester);
+    });
+  });
 
   for (final automatic in [false, true]) {
     testWidgets(

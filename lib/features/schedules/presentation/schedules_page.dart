@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 
 import '../../profiles/presentation/profile_money.dart';
 import '../../../app/providers.dart';
+import '../../../app/today_provider.dart';
 import '../../../app/theme/app_colors.dart';
 import '../../../core/errors/error_message.dart';
 import '../../../core/widgets/adaptive_form.dart';
@@ -42,8 +43,7 @@ enum _Status {
   }
 }
 
-class _SchedulesPageState extends ConsumerState<SchedulesPage>
-    with WidgetsBindingObserver {
+class _SchedulesPageState extends ConsumerState<SchedulesPage> {
   bool _busy = false;
   String? _error;
 
@@ -51,23 +51,6 @@ class _SchedulesPageState extends ConsumerState<SchedulesPage>
     if (schedule.repeatUnit == RepeatUnit.once) return 'One-time';
     if (schedule.interval == 1) return 'Every ${schedule.repeatUnit.name}';
     return 'Every ${schedule.interval} ${schedule.repeatUnit.name}s';
-  }
-
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addObserver(this);
-  }
-
-  @override
-  void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
-    super.dispose();
-  }
-
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) setState(() {});
   }
 
   Future<void> _run(Future<void> Function() action) async {
@@ -179,6 +162,7 @@ class _SchedulesPageState extends ConsumerState<SchedulesPage>
   Widget build(BuildContext context) {
     final schedules = ref.watch(schedulesProvider(widget.profile.id));
     final categories = ref.watch(categoriesProvider(widget.profile.id));
+    final today = ref.watch(todayProvider);
     return Scaffold(
       appBar: AppBar(
         title: const Text('Scheduled transactions'),
@@ -236,7 +220,7 @@ class _SchedulesPageState extends ConsumerState<SchedulesPage>
                         ),
                       ),
                     ),
-                    data: (items) => _list(items, categories.value),
+                    data: (items) => _list(items, categories.value, today),
                   ),
                 ),
                 Padding(
@@ -267,8 +251,8 @@ class _SchedulesPageState extends ConsumerState<SchedulesPage>
   Widget _list(
     List<TransactionSchedule> items,
     List<TransactionCategory>? categories,
+    DateTime today,
   ) {
-    final now = DateTime.now();
     final sorted = [...items]
       ..sort((a, b) {
         final byDate = (a.nextDate ?? DateTime.utc(9999)).compareTo(
@@ -291,7 +275,7 @@ class _SchedulesPageState extends ConsumerState<SchedulesPage>
         for (final status in _Status.values)
           ..._group(status, [
             for (final schedule in sorted)
-              if (_Status.of(schedule, now) == status) schedule,
+              if (_Status.of(schedule, today) == status) schedule,
           ], categories),
       ],
     );

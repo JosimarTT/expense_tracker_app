@@ -34,8 +34,8 @@ The phone's own backups (Google or iCloud) may include the database.
   An expense can be paid from savings: it stays out of the budget, and Home
   shows it apart from income spending, with the savings left.
 - **Schedules:** one-time or repeating transactions, posted automatically when the
-  app opens or resumes, or confirmed one by one from Home or the Schedules page,
-  with an adjustable amount. Due entries can be skipped. Schedules can be paused,
+  app opens or resumes, and at midnight while it is open, or confirmed one by one
+  from Home or the Schedules page, with an adjustable amount. Due entries can be skipped. Schedules can be paused,
   and missed dates can be skipped or kept when resuming.
 - **Categories:** 12 starter categories per profile, plus custom ones with
   predefined icons and colors. Categories can be archived and restored; unused ones

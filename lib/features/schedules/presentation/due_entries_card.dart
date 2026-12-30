@@ -6,6 +6,7 @@ import '../../../core/widgets/amount_placement.dart';
 import '../../profiles/presentation/profile_money.dart';
 import '../../../core/widgets/card_header.dart';
 import '../../../app/providers.dart';
+import '../../../app/today_provider.dart';
 import '../../../app/theme/app_colors.dart';
 import '../../../core/widgets/adaptive_form.dart';
 import '../../profiles/domain/category_options.dart';
@@ -18,43 +19,23 @@ import 'schedules_page.dart';
 import '../../profiles/domain/category.dart';
 
 /// Entries waiting for confirmation on Home. Takes no space when none are due.
-class DueEntriesCard extends ConsumerStatefulWidget {
+class DueEntriesCard extends ConsumerWidget {
   const DueEntriesCard({required this.profile, super.key});
   final LocalProfile profile;
 
-  @override
-  ConsumerState<DueEntriesCard> createState() => _DueEntriesCardState();
-}
-
-class _DueEntriesCardState extends ConsumerState<DueEntriesCard>
-    with WidgetsBindingObserver {
   static const _maxShown = 3;
 
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addObserver(this);
-  }
-
-  @override
-  void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
-    super.dispose();
-  }
-
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    // The day may have changed since the last build.
-    if (state == AppLifecycleState.resumed) setState(() {});
-  }
-
-  Widget _entry(TransactionSchedule schedule, TransactionCategory? category) {
+  Widget _entry(
+    BuildContext context,
+    TransactionSchedule schedule,
+    TransactionCategory? category,
+  ) {
     final theme = Theme.of(context);
     final semantic = theme.extension<AppSemanticColors>()!;
     final color = schedule.type.amountColor(semantic);
     final formattedAmount = formatProfileMoney(
       context,
-      widget.profile,
+      profile,
       schedule.amountMinor,
     );
     final amountText = '${schedule.type.amountSign}$formattedAmount';
@@ -95,33 +76,33 @@ class _DueEntriesCardState extends ConsumerState<DueEntriesCard>
         onTap: () => showAdaptiveForm<void>(
           context: context,
           builder: (_) =>
-              ConfirmEntryDialog(profile: widget.profile, schedule: schedule),
+              ConfirmEntryDialog(profile: profile, schedule: schedule),
         ),
       ),
     );
   }
 
   @override
-  Widget build(BuildContext context) {
-    final schedules = ref.watch(schedulesProvider(widget.profile.id));
+  Widget build(BuildContext context, WidgetRef ref) {
+    final schedules = ref.watch(schedulesProvider(profile.id));
     if (schedules.hasError) {
       return Padding(
         padding: const EdgeInsets.only(bottom: 16),
         child: TextButton(
-          onPressed: () => ref.invalidate(schedulesProvider(widget.profile.id)),
+          onPressed: () => ref.invalidate(schedulesProvider(profile.id)),
           child: const Text('Could not load due entries. Retry'),
         ),
       );
     }
-    final now = DateTime.now();
+    final today = ref.watch(todayProvider);
     final due = [
       for (final schedule in schedules.value ?? const <TransactionSchedule>[])
-        if (!schedule.automatic && schedule.isDue(now)) schedule,
+        if (!schedule.automatic && schedule.isDue(today)) schedule,
     ]..sort((a, b) => a.nextDate!.compareTo(b.nextDate!));
     if (due.isEmpty) return const SizedBox.shrink();
     final categories = {
       for (final category
-          in ref.watch(categoriesProvider(widget.profile.id)).value ??
+          in ref.watch(categoriesProvider(profile.id)).value ??
               const <TransactionCategory>[])
         category.id: category,
     };
@@ -139,7 +120,7 @@ class _DueEntriesCardState extends ConsumerState<DueEntriesCard>
                 onPressed: () => Navigator.push<void>(
                   context,
                   MaterialPageRoute(
-                    builder: (_) => SchedulesPage(profile: widget.profile),
+                    builder: (_) => SchedulesPage(profile: profile),
                   ),
                 ),
                 child: const Text(
@@ -150,7 +131,7 @@ class _DueEntriesCardState extends ConsumerState<DueEntriesCard>
             ),
             for (final (index, schedule) in due.take(_maxShown).indexed) ...[
               SizedBox(height: index == 0 ? 4 : 8),
-              _entry(schedule, categories[schedule.categoryId]),
+              _entry(context, schedule, categories[schedule.categoryId]),
             ],
           ],
         ),
