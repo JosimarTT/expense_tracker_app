@@ -101,6 +101,44 @@ void main() {
     }
   });
 
+  test('Category artwork uses the artwork colors with a darker shade', () {
+    // Each fill and its shade, as listed in the design document.
+    const shades = {
+      '#F47C68': '#DB5F4C',
+      '#6FA3E0': '#4F86C9',
+      '#7CC686': '#5CAA69',
+      '#FACF57': '#E6B236',
+      '#FFB23E': '#E8952A',
+      '#F9A352': '#E38636',
+      '#C8996B': '#AC7D50',
+      '#BC90E3': '#A073CC',
+      '#EC85B0': '#D66897',
+      '#5FC2BC': '#42A59F',
+      '#B5DCF5': '#90C2E6',
+      '#FFF6EA': '#F0DEC6',
+    };
+    const plain = {'#4A3E36', '#FFFFFF'};
+    for (final key in CategoryOptions.iconKeys) {
+      final asset = categoryIconAsset(key);
+      final colors = RegExp('#[0-9A-F]{6}')
+          .allMatches(File(asset).readAsStringSync())
+          .map((match) => match[0]!)
+          .toSet();
+      expect(
+        colors.difference({...shades.keys, ...shades.values, ...plain}),
+        isEmpty,
+        reason: asset,
+      );
+      expect(
+        shades.entries.any(
+          (entry) => colors.contains(entry.key) && colors.contains(entry.value),
+        ),
+        isTrue,
+        reason: '$asset has no shade',
+      );
+    }
+  });
+
   testWidgets('A category tile is tinted with its color', (tester) async {
     for (final key in ['home', 'unknown']) {
       await tester.pumpWidget(

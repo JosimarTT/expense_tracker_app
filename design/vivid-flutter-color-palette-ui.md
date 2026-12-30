@@ -146,6 +146,24 @@ the default for new and unknown categories.
 | lavender | #CFB3E6 | butter | #F8DC8C |
 | apricot | #F9BE85 | sand | #CDAE92 |
 
+These color the tiles, charts and filters. The drawings have their own, stronger colors (3.7).
+
+### 3.7 Category artwork colors
+
+Only for the SVGs in `assets/images/categories`, never for widgets. They do not
+follow the category's color or the palette.
+
+| Fill | Hex | Shade | Fill | Hex | Shade |
+|---|---|---|---|---|---|
+| coral | #F47C68 | #DB5F4C | sand | #C8996B | #AC7D50 |
+| blue | #6FA3E0 | #4F86C9 | lavender | #BC90E3 | #A073CC |
+| green | #7CC686 | #5CAA69 | rose | #EC85B0 | #D66897 |
+| butter | #FACF57 | #E6B236 | teal | #5FC2BC | #42A59F |
+| honey | #FFB23E | #E8952A | sky | #B5DCF5 | #90C2E6 |
+| apricot | #F9A352 | #E38636 | cream | #FFF6EA | #F0DEC6 |
+
+White details stay #FFFFFF, with the cream shade where they need one.
+
 ## 4. Color usage and theme mapping
 
 | Semantic role | Light | Dark |
@@ -806,7 +824,9 @@ user data.
 - Use Material icons for actions and status. Categories, avatars, bottom-bar
   destinations, and mascots use the SVGs in `assets/images`.
 - Artwork has rounded outlines, flat pastel fills, and no gradients, CSS, or
-  filters. Icons use a textBody outline. Avatars and mascots use a thinner soft
+  filters. Icons use a textBody outline. Category icons use the stronger fills in
+  3.7, and their main shape has one flat shade, along the bottom or on the right,
+  with the outline drawn over it. Avatars and mascots use a thinner soft
   brown #8C6A58 outline, with eyes, mouths and nostrils in textBody, and may
   shade with flat shapes one tone darker than the fill. The bottom-bar outline uses `currentColor`, and the selected
   icons' #FDC46A fill is replaced with the palette's primary. Other artwork keeps its
