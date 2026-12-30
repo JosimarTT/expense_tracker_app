@@ -170,10 +170,7 @@ class _ScheduleEditorDialogState extends ConsumerState<ScheduleEditorDialog> {
         schedule.missedBefore(now) == 0) {
       return true;
     }
-    // Counting up to tomorrow includes an entry due today.
-    final count = schedule.missedBefore(
-      DateTime(now.year, now.month, now.day + 1),
-    );
+    final count = schedule.dueCount(now);
     final entries = count == 1 ? '1 entry' : '$count entries';
     final amount = formatProfileMoney(
       context,

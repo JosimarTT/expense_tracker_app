@@ -479,6 +479,20 @@ user data.
   entry actions. Use a standard 24px flat card with 16px padding and 8px gaps;
   names and amounts wrap and are never truncated. A loading
   failure shows a retry action. Automatic entries that fail keep their banner.
+- Confirm or skip all: offered when at least two planned entries are due,
+  counting every missed date. On Home it is a full-width outlined button 8px
+  below the due rows, covering every due schedule, listed or not. On the
+  Schedules page it is a text button at the end of the "Due" heading, below it
+  when both do not fit, with 4px above the pair. Both open a "Due entries" form:
+  a note that entries post with their scheduled amounts and dates and that
+  skips cannot be undone, then one checkbox row per schedule, oldest first, all
+  ticked, the box leading. A row shows the name, "Due <date>" or "N entries
+  since <date>", and the signed total in its transaction color, at the right
+  under the same conditions as in transaction rows. Actions are Cancel, "Skip N"
+  and "Post N", where N counts the entries in ticked rows; both are disabled at
+  zero. A row whose category is archived starts unticked, says "Category
+  archived. It can only be skipped." and disables Post while ticked. It is all
+  or nothing: a failure changes nothing and shows the reason in the form.
 - Home savings uses actual savings transactions, not income minus expenses,
   scoped to the selected profile and month. Show the saved amount in the
   summary row with the all-time savings left under it (omitted until loaded), and

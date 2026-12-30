@@ -111,6 +111,10 @@ class TransactionSchedule {
 
   bool isDue(DateTime now) =>
       !paused && nextDate != null && !nextDate!.isAfter(calendarDate(now));
+
+  /// Occurrences waiting to be posted, including one due today.
+  int dueCount(DateTime now) =>
+      isDue(now) ? missedBefore(DateTime(now.year, now.month, now.day + 1)) : 0;
 }
 
 abstract interface class ScheduleRepository {
@@ -127,6 +131,15 @@ abstract interface class ScheduleRepository {
     required DateTime now,
     required bool skip,
     int? amountMinor,
+  });
+
+  /// Posts or skips every due occurrence of the listed schedules, or none if
+  /// one fails. [expectedIndexes] holds each schedule's next index by its ID.
+  Future<void> postOrSkipAllDue({
+    required String profileId,
+    required Map<String, int> expectedIndexes,
+    required DateTime now,
+    required bool skip,
   });
 
   /// When resuming, [skipBefore] logs every occurrence before that calendar day

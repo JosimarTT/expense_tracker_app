@@ -14,6 +14,7 @@ import 'package:expense_tracker_app/features/profiles/domain/profile.dart';
 import 'package:expense_tracker_app/features/schedules/data/local_schedule_repository.dart';
 import 'package:expense_tracker_app/features/schedules/domain/transaction_schedule.dart';
 import 'package:expense_tracker_app/features/schedules/presentation/due_entries_card.dart';
+import 'package:expense_tracker_app/features/schedules/presentation/due_entries_dialog.dart';
 import 'package:expense_tracker_app/features/schedules/presentation/schedules_page.dart';
 import 'package:expense_tracker_app/features/transactions/domain/financial_transaction.dart';
 import 'package:material_ui/material_ui.dart';
@@ -898,5 +899,181 @@ void main() {
     );
     expect(saved!.single.repeatInterval, 2);
     await close(tester);
+  });
+
+  group('All due entries', () {
+    final all = find.text('Confirm or skip all');
+    final form = find.byType(DueEntriesDialog);
+    Finder inForm(String text) =>
+        find.descendant(of: form, matching: find.text(text));
+    CheckboxListTile row(WidgetTester tester, String id) =>
+        tester.widget<CheckboxListTile>(find.byKey(Key('due-$id')));
+    bool enabled(WidgetTester tester, Type type, String label) => tester
+        .widget<ButtonStyleButton>(find.widgetWithText(type, label))
+        .enabled;
+    Future<int> posted(WidgetTester tester) async =>
+        (await tester.runAsync(() => db.select(db.transactions).get()))!.length;
+    Future<void> openForm(WidgetTester tester) async {
+      await tester.ensureVisible(all);
+      await tester.pumpAndSettle();
+      await tester.tap(all);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('are offered from the second entry on', (tester) async {
+      await add(tester, 'Rent', days: 1);
+      await open(tester);
+      expect(all, findsNothing);
+      await close(tester);
+      await open(tester, dashboard: true);
+      expect(all, findsNothing);
+      await close(tester);
+    });
+
+    testWidgets('count every missed date of one schedule', (tester) async {
+      await add(tester, 'Gym', days: 7, unit: RepeatUnit.week);
+      await open(tester);
+      expect(all, findsOneWidget);
+      await openForm(tester);
+      expect(
+        inForm('2 entries since ${DateFormat.yMMMd().format(daysAgo(7))}'),
+        findsOneWidget,
+      );
+      expect(inForm('-\$200.00'), findsOneWidget);
+      expect(find.text('Post 2'), findsOneWidget);
+      await close(tester);
+    });
+
+    testWidgets('post the ticked rows from Home, beyond the three shown', (
+      tester,
+    ) async {
+      for (var i = 1; i <= 4; i++) {
+        await add(tester, 'Bill $i', days: i);
+      }
+      await open(tester, dashboard: true);
+      await openForm(tester);
+      expect(find.text('Post 4'), findsOneWidget);
+      await tester.ensureVisible(inForm('Bill 1'));
+      await tester.tap(inForm('Bill 1'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Post 3'));
+      await settle(tester);
+      expect(form, findsNothing);
+      expect(await posted(tester), 3);
+      expect(inCard('Due entries (1)'), findsOneWidget);
+      expect(inCard('Bill 1'), findsOneWidget);
+      await close(tester);
+    });
+
+    testWidgets('skip from the Schedules page', (tester) async {
+      await add(tester, 'Rent', days: 1);
+      await add(tester, 'Water', days: 2);
+      await open(tester);
+      await openForm(tester);
+      await tester.tap(find.text('Skip 2'));
+      await settle(tester);
+      expect(form, findsNothing);
+      expect(find.text('Due'), findsNothing);
+      expect(await posted(tester), 0);
+      expect(
+        await tester.runAsync(() => db.select(db.scheduleOccurrences).get()),
+        hasLength(2),
+      );
+      await close(tester);
+    });
+
+    testWidgets('leave an archived category unticked and only skippable', (
+      tester,
+    ) async {
+      await add(tester, 'Rent', days: 1);
+      await add(tester, 'Water', days: 2);
+      await tester.runAsync(
+        () => LocalCategoryRepository(db)
+            .setArchived(profileId: 'a', categoryId: 'housing', archived: true),
+      );
+      await open(tester);
+      await openForm(tester);
+      expect(row(tester, 'Rent').value, isFalse);
+      expect(row(tester, 'Water').value, isFalse);
+      expect(
+        inForm('Category archived. It can only be skipped.'),
+        findsNWidgets(2),
+      );
+      expect(enabled(tester, TextButton, 'Skip 0'), isFalse);
+      expect(enabled(tester, FilledButton, 'Post 0'), isFalse);
+      await tester.tap(inForm('Rent'));
+      await tester.pumpAndSettle();
+      expect(enabled(tester, TextButton, 'Skip 1'), isTrue);
+      expect(enabled(tester, FilledButton, 'Post 1'), isFalse);
+      await close(tester);
+    });
+
+    testWidgets('keep the form open with the reason when one fails', (
+      tester,
+    ) async {
+      await add(tester, 'Rent', days: 2);
+      await add(tester, 'Water', days: 1);
+      await open(tester);
+      await openForm(tester);
+      await tester.runAsync(
+        () => schedules.postOrSkip(
+          profileId: 'a',
+          scheduleId: 'Water',
+          expectedIndex: 0,
+          now: DateTime.now(),
+          skip: true,
+        ),
+      );
+      await tester.tap(find.text('Post 2'));
+      await settle(tester);
+      expect(
+        inForm(
+          'Could not post entries: Water: This occurrence was already '
+          'processed. Refresh and try again.',
+        ),
+        findsOneWidget,
+      );
+      expect(await posted(tester), 0);
+      await close(tester);
+    });
+
+    testWidgets('fit a 320px screen with 2x text', (tester) async {
+      tester.view.physicalSize = const Size(320, 900);
+      tester.view.devicePixelRatio = 1;
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.view.reset);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      const name = 'A very long schedule name for the apartment rent';
+      await add(tester, name, days: 7, unit: RepeatUnit.week);
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [databaseProvider.overrideWithValue(db)],
+          child: MaterialApp(
+            theme: AppTheme.light,
+            home: const Scaffold(
+              body: SingleChildScrollView(
+                child: DueEntriesCard(profile: personal),
+              ),
+            ),
+          ),
+        ),
+      );
+      await settle(tester);
+      await openForm(tester);
+      expect(inForm(name), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await close(tester);
+      await open(tester);
+      // The heading is built only once it is scrolled near.
+      await tester.scrollUntilVisible(
+        all,
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await openForm(tester);
+      expect(form, findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await close(tester);
+    });
   });
 }

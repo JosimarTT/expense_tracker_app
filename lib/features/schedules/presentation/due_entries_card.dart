@@ -15,6 +15,7 @@ import '../../profiles/presentation/category_avatar.dart';
 import '../../transactions/presentation/transaction_type_icon.dart';
 import '../domain/transaction_schedule.dart';
 import 'confirm_entry_dialog.dart';
+import 'due_entries_dialog.dart';
 import 'schedules_page.dart';
 import '../../profiles/domain/category.dart';
 
@@ -100,6 +101,10 @@ class DueEntriesCard extends ConsumerWidget {
         if (!schedule.automatic && schedule.isDue(today)) schedule,
     ]..sort((a, b) => a.nextDate!.compareTo(b.nextDate!));
     if (due.isEmpty) return const SizedBox.shrink();
+    final entries = due.fold(
+      0,
+      (sum, schedule) => sum + schedule.dueCount(today),
+    );
     final categories = {
       for (final category
           in ref.watch(categoriesProvider(profile.id)).value ??
@@ -132,6 +137,17 @@ class DueEntriesCard extends ConsumerWidget {
             for (final (index, schedule) in due.take(_maxShown).indexed) ...[
               SizedBox(height: index == 0 ? 4 : 8),
               _entry(context, schedule, categories[schedule.categoryId]),
+            ],
+            if (entries > 1) ...[
+              const SizedBox(height: 8),
+              OutlinedButton(
+                onPressed: () => showAdaptiveForm<void>(
+                  context: context,
+                  builder: (_) =>
+                      DueEntriesDialog(profile: profile, schedules: due),
+                ),
+                child: const Text('Confirm or skip all'),
+              ),
             ],
           ],
         ),

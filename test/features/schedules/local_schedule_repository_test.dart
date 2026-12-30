@@ -391,6 +391,94 @@ void main() {
     expect((await repo.watchSchedules('a').first).single.amountMinor, 10000);
   });
 
+  test('Due count covers missed entries and the one due today', () async {
+    final now = DateTime(2026, 3, 31, 15);
+    expect(entry().dueCount(now), 3);
+    expect(entry(start: now).dueCount(now), 1);
+    expect(entry(start: DateTime(2026, 4, 1)).dueCount(now), 0);
+    expect(entry(end: DateTime(2026, 2, 28)).dueCount(now), 2);
+    expect(entry(unit: RepeatUnit.once).dueCount(now), 1);
+    await repo.save(entry());
+    await repo.setPaused(profileId: 'a', scheduleId: 'schedule', paused: true);
+    expect((await repo.watchSchedules('a').first).single.dueCount(now), 0);
+  });
+
+  group('All due entries', () {
+    final now = DateTime(2026, 3, 31);
+    Future<void> all(Map<String, int> indexes, {bool skip = false}) =>
+        repo.postOrSkipAllDue(
+          profileId: 'a',
+          expectedIndexes: indexes,
+          now: now,
+          skip: skip,
+        );
+    Future<Map<String, int>> cursors(String profileId) async => {
+      for (final schedule in await repo.watchSchedules(profileId).first)
+        schedule.id: schedule.nextIndex,
+    };
+    setUp(() async {
+      await repo.save(entry(automatic: false));
+      await repo.save(
+        entry(id: 'food', automatic: false, category: 'groceries'),
+      );
+    });
+
+    test('post every missed date of the listed schedules only', () async {
+      await repo.save(entry(id: 'unlisted', automatic: false));
+      await repo.save(entry(profileId: 'b', automatic: false));
+      await all({'schedule': 0, 'food': 0});
+      final occurrences = await db.select(db.scheduleOccurrences).get();
+      expect(occurrences, hasLength(6));
+      expect(
+        occurrences
+            .where((row) => row.scheduleId == 'food')
+            .map((row) => row.dueDate),
+        ['2026-01-31', '2026-02-28', '2026-03-31'],
+      );
+      final posted = await db.select(db.transactions).get();
+      expect(posted, hasLength(6));
+      expect(posted.map((row) => row.profileId).toSet(), {'a'});
+      expect(await cursors('a'), {'schedule': 3, 'food': 3, 'unlisted': 0});
+      expect(await cursors('b'), {'schedule': 0});
+    });
+
+    test('skip without posting transactions', () async {
+      await all({'schedule': 0, 'food': 0}, skip: true);
+      expect(await db.select(db.transactions).get(), isEmpty);
+      expect(await db.select(db.scheduleOccurrences).get(), hasLength(6));
+      expect(await cursors('a'), {'schedule': 3, 'food': 3});
+    });
+
+    for (final stale in [false, true]) {
+      test(
+        '${stale ? 'a stale index' : 'an archived category'} changes nothing',
+        () async {
+          if (!stale) {
+            await LocalCategoryRepository(db).setArchived(
+              profileId: 'a',
+              categoryId: 'groceries',
+              archived: true,
+            );
+          }
+          // The failing schedule comes second, so the first one posted.
+          await expectLater(
+            all({'schedule': 0, 'food': stale ? 1 : 0}),
+            throwsA(
+              isA<StateError>().having(
+                (error) => error.message,
+                'message',
+                startsWith('Rent: '),
+              ),
+            ),
+          );
+          expect(await db.select(db.transactions).get(), isEmpty);
+          expect(await db.select(db.scheduleOccurrences).get(), isEmpty);
+          expect(await cursors('a'), {'schedule': 0, 'food': 0});
+        },
+      );
+    }
+  });
+
   test(
     'Resuming with skip logs past dates and keeps the entry due today',
     () async {

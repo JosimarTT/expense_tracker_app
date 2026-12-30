@@ -16,6 +16,7 @@ import '../../profiles/presentation/category_avatar.dart';
 import '../../transactions/presentation/transaction_type_icon.dart';
 import '../domain/transaction_schedule.dart';
 import 'confirm_entry_dialog.dart';
+import 'due_entries_dialog.dart';
 import 'schedule_editor_dialog.dart';
 import '../../profiles/domain/category.dart';
 
@@ -273,10 +274,15 @@ class _SchedulesPageState extends ConsumerState<SchedulesPage> {
           MessageCard('No schedules yet.', icon: Icons.event_repeat),
         ],
         for (final status in _Status.values)
-          ..._group(status, [
-            for (final schedule in sorted)
-              if (_Status.of(schedule, today) == status) schedule,
-          ], categories),
+          ..._group(
+            status,
+            [
+              for (final schedule in sorted)
+                if (_Status.of(schedule, today) == status) schedule,
+            ],
+            categories,
+            today,
+          ),
       ],
     );
   }
@@ -285,22 +291,60 @@ class _SchedulesPageState extends ConsumerState<SchedulesPage> {
     _Status status,
     List<TransactionSchedule> schedules,
     List<TransactionCategory>? categories,
-  ) => [
-    if (schedules.isNotEmpty) ...[
-      Padding(
-        padding: const EdgeInsets.only(top: 16, bottom: 8),
-        child: Text(
-          status.label,
-          key: ValueKey('schedule-group-${status.name}'),
-          style: Theme.of(context).textTheme.labelLarge,
+    DateTime today,
+  ) {
+    if (schedules.isEmpty) return const [];
+    final heading = Text(
+      status.label,
+      key: ValueKey('schedule-group-${status.name}'),
+      style: Theme.of(context).textTheme.labelLarge,
+    );
+    final planned = [
+      if (status == _Status.due)
+        for (final schedule in schedules)
+          if (!schedule.automatic) schedule,
+    ];
+    final entries = planned.fold(
+      0,
+      (sum, schedule) => sum + schedule.dueCount(today),
+    );
+    return [
+      if (entries > 1)
+        // The button's touch target supplies most of the heading's spacing.
+        Padding(
+          padding: const EdgeInsets.only(top: 4),
+          child: Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 12,
+            children: [
+              heading,
+              TextButton(
+                onPressed: _busy
+                    ? null
+                    : () => showAdaptiveForm<void>(
+                        context: context,
+                        builder: (_) => DueEntriesDialog(
+                          profile: widget.profile,
+                          schedules: planned,
+                        ),
+                      ),
+                child: const Text('Confirm or skip all'),
+              ),
+            ],
+          ),
+        )
+      else
+        Padding(
+          padding: const EdgeInsets.only(top: 16, bottom: 8),
+          child: heading,
         ),
-      ),
       for (final (index, schedule) in schedules.indexed) ...[
         if (index > 0) const SizedBox(height: 8),
         _card(schedule, status, categories),
       ],
-    ],
-  ];
+    ];
+  }
 
   Widget _card(
     TransactionSchedule schedule,

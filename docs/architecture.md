@@ -229,6 +229,9 @@ years, with an optional end date.
   the Schedules page. Confirming can change the amount of that entry only. The call
   carries the expected occurrence index, so a stale confirmation cannot post the
   next occurrence.
+- "Confirm or skip all" posts or skips every due date of the ticked planned
+  schedules, each on its own date, in one database transaction with the same
+  index check: any failure changes nothing.
 - Posting creates a normal transaction, logs the occurrence, and advances the
   index atomically.
 - Paused schedules post nothing. When dates before today were missed, resuming asks

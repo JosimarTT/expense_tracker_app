@@ -190,6 +190,21 @@ class LocalScheduleRepository implements ScheduleRepository {
         );
   }
 
+  Future<rows.TransactionSchedule> _findExpected(
+    String profileId,
+    String scheduleId,
+    int expectedIndex,
+  ) async {
+    final row = await _find(profileId, scheduleId);
+    // A stale confirmation must never post the following occurrence.
+    if (row.nextIndex != expectedIndex) {
+      throw StateError(
+        'This occurrence was already processed. Refresh and try again.',
+      );
+    }
+    return row;
+  }
+
   @override
   Future<void> postOrSkip({
     required String profileId,
@@ -199,14 +214,29 @@ class LocalScheduleRepository implements ScheduleRepository {
     required bool skip,
     int? amountMinor,
   }) => _database.transaction(() async {
-    final row = await _find(profileId, scheduleId);
-    // A stale confirmation must never post the following occurrence.
-    if (row.nextIndex != expectedIndex) {
-      throw StateError(
-        'This occurrence was already processed. Refresh and try again.',
-      );
-    }
+    final row = await _findExpected(profileId, scheduleId, expectedIndex);
     await _postOrSkip(row, now, skip: skip, amountMinor: amountMinor);
+  });
+
+  @override
+  Future<void> postOrSkipAllDue({
+    required String profileId,
+    required Map<String, int> expectedIndexes,
+    required DateTime now,
+    required bool skip,
+  }) => _database.transaction(() async {
+    for (final MapEntry(key: id, value: index) in expectedIndexes.entries) {
+      final name = (await _find(profileId, id)).name;
+      try {
+        var row = await _findExpected(profileId, id, index);
+        do {
+          await _postOrSkip(row, now, skip: skip);
+          row = await _find(profileId, id);
+        } while (scheduleFromRow(row).isDue(now));
+      } on Object catch (error) {
+        throw StateError('$name: ${errorMessage(error)}');
+      }
+    }
   });
 
   @override
