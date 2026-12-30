@@ -9,6 +9,7 @@ import '../../../core/errors/error_message.dart';
 import '../../../core/money/currency.dart';
 import '../../../core/money/money_format.dart';
 import '../../../core/widgets/adaptive_form.dart';
+import '../../../core/widgets/selection_badge.dart';
 import '../domain/profile.dart';
 import 'currency_picker_dialog.dart';
 import 'currency_widgets.dart';
@@ -255,10 +256,13 @@ class _ProfileDialogState extends ConsumerState<ProfileDialog> {
                   hintText: 'e.g. Personal',
                   prefixIcon: const Icon(Icons.person_outline),
                   suffixIcon: nameIsValid
-                      ? Icon(
-                          Icons.check_circle,
-                          color: theme.extension<AppSemanticColors>()!.income,
-                          semanticLabel: 'Profile name is available',
+                      // Keeps the badge at 20px in the 48px icon slot.
+                      ? const Center(
+                          widthFactor: 1,
+                          heightFactor: 1,
+                          child: SelectionBadge(
+                            semanticLabel: 'Profile name is available',
+                          ),
                         )
                       : null,
                 ),
@@ -448,15 +452,10 @@ class _ProfileDialogState extends ConsumerState<ProfileDialog> {
             ),
           ),
           if (isSelected)
-            Positioned(
+            const Positioned(
               top: -5,
               right: -5,
-              child: CircleAvatar(
-                key: const ValueKey('avatar-selected-badge'),
-                radius: 10,
-                backgroundColor: colors.primary,
-                child: Icon(Icons.check, size: 12, color: colors.onPrimary),
-              ),
+              child: SelectionBadge(key: ValueKey('avatar-selected-badge')),
             ),
         ],
       ),

@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/widgets/selected_row_fill.dart';
+import '../../../core/widgets/selection_badge.dart';
 import '../../../core/widgets/text_width.dart';
 import '../../profiles/domain/category.dart';
 import '../../profiles/presentation/category_avatar.dart';
@@ -165,19 +166,7 @@ class _CategoryTileState extends State<_CategoryTile> {
                   ),
                 ),
                 if (widget.selected)
-                  Positioned(
-                    top: 4,
-                    right: 4,
-                    child: CircleAvatar(
-                      radius: 10,
-                      backgroundColor: colors.primary,
-                      child: Icon(
-                        Icons.check,
-                        size: 12,
-                        color: colors.onPrimary,
-                      ),
-                    ),
-                  ),
+                  const Positioned(top: 4, right: 4, child: SelectionBadge()),
               ],
             ),
           ),

@@ -335,7 +335,7 @@ implicitly restyled by this convention.
 | Currency badge | 16 | 48 x 48; padding 6; border 1 |
 | Quick-currency chip | 12 | Padding horizontal 8 / vertical 4; border 1 or selected 1.5 |
 | Security notice | 18 | Padding 14; border 1 |
-| Avatar selection badge | Circle | Diameter 20; textHeadline check icon 12 |
+| Selection badge (`SelectionBadge`) | Circle | Diameter 20; primary fill, textHeadline check icon 12 |
 | Category tile | 30% of its width | 40 x 40 by default; artwork 75% of the tile |
 
 Flat surfaces are the default: zero card, app-bar, and chip elevation and no
@@ -359,8 +359,8 @@ instruction that all current buttons already implement one.
 - Scroll content; preserve horizontal padding and keyboard access to actions.
 - Four equally sized avatar cards span the row, with 12px gaps.
 - All unselected cards share surfaceWarm in light mode / darkSurface in dark.
-- Selected cards use primarySubtle / darkSurfaceWarm, primary border, and a
-  primary circle with a textHeadline check anchored to the full card's top-right corner.
+- Selected cards use primarySubtle / darkSurfaceWarm, primary border, and the
+  selection badge (6.2) anchored to the full card's top-right corner.
 - The 20px badge overlaps the corner by 5px, so its center sits 5px inside the
   card's top and right edges. Reserve enough gutter space; the badge must not
   collide with its neighbor or clip.
@@ -368,7 +368,8 @@ instruction that all current buttons already implement one.
   in light mode and darkTextPrimary in dark mode.
 - Name label is external; the input contains a person icon and example hint,
   with no duplicate floating label.
-- Show a success check only for a nonblank name available among loaded profiles.
+- Show the selection badge (6.2) at the end of the name input, with a semantic label,
+  only for a nonblank name available among loaded profiles.
   Duplicate checks trim names and compare case-insensitively in this form.
   This is UI validation, not a database-wide uniqueness guarantee.
 - Do not include the removed live profile-preview card.
@@ -441,7 +442,7 @@ instruction that all current buttons already implement one.
   no card or border: 8px vertical and 4px side padding, the 40px artwork tile, 4px and
   the centered name in `bodyMedium`, in the body text color. The selected tile has the
   picker's selected fill, 16px corners and, 4px inside its top-right corner, the 20px
-  avatar selection badge (6.2). Tiles are equally wide, at least 80px, with 4px gaps.
+  selection badge (6.2). Tiles are equally wide, at least 80px, with 4px gaps.
   A name with a longer word lowers the number of columns, never below two, so that no
   word breaks. Names wrap to two lines, then end in an ellipsis; a word that still
   does not fit stays on one line with an ellipsis. A long press shows the full name.

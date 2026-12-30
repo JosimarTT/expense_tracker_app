@@ -4,6 +4,7 @@ import 'package:expense_tracker_app/app/providers.dart';
 import 'package:expense_tracker_app/app/theme/app_colors.dart';
 import 'package:expense_tracker_app/app/theme/app_palette.dart';
 import 'package:expense_tracker_app/app/theme/app_theme.dart';
+import 'package:expense_tracker_app/core/widgets/selection_badge.dart';
 import 'package:expense_tracker_app/features/profiles/domain/profile.dart';
 import 'package:expense_tracker_app/features/profiles/presentation/currency_widgets.dart';
 import 'package:expense_tracker_app/features/profiles/presentation/profile_dialog.dart';
@@ -96,6 +97,12 @@ Future<void> tapVisible(WidgetTester tester, Finder finder) async {
   await tester.tap(finder);
   await tester.pump();
 }
+
+/// The check in the name field, not the one on the selected avatar.
+final _nameCheck = find.descendant(
+  of: find.byType(TextFormField),
+  matching: find.byType(SelectionBadge),
+);
 
 void main() {
   testWidgets('the notice only says that the currency is final', (
@@ -240,7 +247,24 @@ void main() {
         await tester.ensureVisible(find.byType(TextFormField));
         await tester.enterText(find.byType(TextFormField), 'Travel');
         await tester.pumpAndSettle();
-        expect(find.byIcon(Icons.check_circle), findsOneWidget);
+        expect(_nameCheck, findsOneWidget);
+        expect(tester.getSize(_nameCheck), const Size.square(20));
+        expect(
+          tester
+              .widget<CircleAvatar>(
+                find.descendant(
+                  of: _nameCheck,
+                  matching: find.byType(CircleAvatar),
+                ),
+              )
+              .backgroundColor,
+          palette.primary,
+        );
+        final nameCheckIcon = tester.widget<Icon>(
+          find.descendant(of: _nameCheck, matching: find.byIcon(Icons.check)),
+        );
+        expect(nameCheckIcon.color, AppColors.textHeadline);
+        expect(nameCheckIcon.semanticLabel, 'Profile name is available');
         await tapVisible(
           tester,
           find.byKey(const ValueKey('quick-currency-JPY')),
@@ -436,7 +460,7 @@ void main() {
       find.text('A profile with this name already exists.'),
       findsOneWidget,
     );
-    expect(find.byIcon(Icons.check_circle), findsNothing);
+    expect(_nameCheck, findsNothing);
     await tapVisible(tester, find.text('Create'));
     await tester.pumpAndSettle();
     expect(repository.created, isEmpty);
@@ -477,7 +501,7 @@ void main() {
       expect(find.byKey(const Key('profile-currency')), findsNothing);
       expect(find.byKey(const Key('currency-notice')), findsNothing);
       expect(find.widgetWithText(TextFormField, 'Personal'), findsOneWidget);
-      expect(find.byIcon(Icons.check_circle), findsOneWidget);
+      expect(_nameCheck, findsOneWidget);
 
       await tester.enterText(find.byType(TextFormField), ' work ');
       await tapVisible(tester, find.text('Save'));
