@@ -363,6 +363,7 @@ void main() {
           theme: AppTheme.light,
           home: Scaffold(
             body: SpendingTrendChart(
+              today: DateTime(2027),
               analytics: SpendingAnalytics.aggregated(
                 month: DateTime(2026),
                 totals: TransactionTotals(expense: BigInt.from(count)),
@@ -401,10 +402,10 @@ void main() {
     });
   }
 
-  for (final (type, noun, highest, record) in [
-    (TransactionType.expense, 'expenses', 'spending', 'an expense'),
-    (TransactionType.income, 'income', 'income', 'income'),
-    (TransactionType.savings, 'savings', 'savings', 'savings'),
+  for (final (type, noun, record) in [
+    (TransactionType.expense, 'expenses', 'an expense'),
+    (TransactionType.income, 'income', 'income'),
+    (TransactionType.savings, 'savings', 'savings'),
   ]) {
     testWidgets('The ${type.name} trend shows its own amounts and colors', (
       tester,
@@ -432,6 +433,7 @@ void main() {
           home: Scaffold(
             body: SpendingTrendChart(
               type: type,
+              today: DateTime(2027),
               onTypeSelected: (value) => tapped = value,
               formatAmount: (amount) => '\$$amount',
               analytics: SpendingAnalytics.aggregated(
@@ -461,16 +463,20 @@ void main() {
           .lineBarsData
           .single;
       expect(bar.spots.map((spot) => spot.y), switch (type) {
-        TransactionType.expense => [1.0, 0.25, 0.0],
-        TransactionType.income => [0.25, 1.0, 0.0],
-        TransactionType.savings => [0.0, 0.25, 1.0],
+        TransactionType.expense => [0.8, 1.0, 1.0],
+        TransactionType.income => [0.2, 1.0, 1.0],
+        TransactionType.savings => [0.0, 0.2, 1.0],
       });
       expect(bar.color, line);
       expect(bar.belowBarData.color, fill);
       expect(find.text('Monthly trend'), findsOneWidget);
       // The header and the first card already give the period.
       expect(find.textContaining('Range'), findsNothing);
-      expect(find.text('Highest monthly $highest: \$400'), findsOneWidget);
+      expect(find.text('Running total'), findsOneWidget);
+      expect(
+        find.bySemanticsLabel(RegExp('^${type.label}\n\\\$500\$')),
+        findsOneWidget,
+      );
       expect(
         find.bySemanticsLabel(RegExp('Monthly $noun\\. .*\\\$400')),
         findsOneWidget,
@@ -515,6 +521,7 @@ void main() {
                   padding: const EdgeInsets.all(16),
                   child: SpendingTrendChart(
                     type: null,
+                    today: DateTime(2027),
                     onTypeSelected: (_) {},
                     formatAmount: (amount) => '\$$amount',
                     analytics: SpendingAnalytics.aggregated(
@@ -555,9 +562,9 @@ void main() {
               for (final line in lines) [for (final spot in line.spots) spot.y],
             ],
             [
-              [0.5, 0.25, 0.0],
-              [1.0, 0.0, 0.0],
-              [0.0, 0.1, 0.0],
+              [0.5, 0.75, 0.75],
+              [1.0, 1.0, 1.0],
+              [0.0, 0.1, 0.1],
             ],
           );
           expect(
@@ -568,9 +575,10 @@ void main() {
           expect({for (final line in lines) '${line.dashArray}'}, hasLength(3));
           expect(lines.any((line) => line.belowBarData.show), isFalse);
 
-          expect(find.text('Highest monthly amounts'), findsOneWidget);
+          expect(find.text('Running total'), findsOneWidget);
+          expect(data.extraLinesData.horizontalLines, hasLength(3));
           for (final label in [
-            r'Expense\n\$200',
+            r'Expense\n\$300',
             r'Income\n\$400',
             r'Savings\n\$40',
           ]) {
@@ -596,12 +604,15 @@ void main() {
           // The chart passes the touched spots from the highest down.
           final items = data.lineTouchData.touchTooltipData.getTooltipItems([
             for (final index in [1, 0, 2])
-              LineBarSpot(lines[index], index, lines[index].spots.first),
+              LineBarSpot(lines[index], index, lines[index].spots[1]),
           ]);
           expect(
             [for (final item in items) item?.text],
             [
-              'Jan 1, 2026\nExpense \$200\nIncome \$400\nSavings \$0',
+              'Feb 1, 2026\n'
+                  'Expense \$300 (+\$100)\n'
+                  'Income \$400 (+\$0)\n'
+                  'Savings \$40 (+\$40)',
               null,
               null,
             ],
@@ -629,6 +640,51 @@ void main() {
         },
       );
     }
+  }
+
+  for (final (name, today, amounts, points) in [
+    ('stops today', DateTime(2026, 10, 3), [100, 0, 0, 0, 0], 3),
+    ('reaches a future entry', DateTime(2026, 10, 2), [100, 0, 0, 50, 0], 4),
+    ('ends with the period', DateTime(2026, 11), [100, 0, 0, 0, 0], 5),
+    ('is a dot on the first day', DateTime(2026, 10), [100, 0, 0, 0, 0], 1),
+  ]) {
+    testWidgets('The trend line $name', (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light,
+          home: Scaffold(
+            body: SpendingTrendChart(
+              today: today,
+              formatAmount: (amount) => '\$$amount',
+              analytics: SpendingAnalytics.aggregated(
+                month: DateTime(2026, 10),
+                totals: TransactionTotals(),
+                categories: const {},
+                periods: [
+                  for (var index = 0; index < amounts.length; index++)
+                    PeriodTotal(
+                      start: DateTime(2026, 10, index + 1),
+                      end: DateTime(2026, 10, index + 2),
+                      totals: TransactionTotals(
+                        expense: BigInt.from(amounts[index]),
+                      ),
+                    ),
+                ],
+                granularity: PeriodGranularity.day,
+                periodLabel: null,
+                comparePreviousMonth: false,
+              ),
+            ),
+          ),
+        ),
+      );
+      final data = tester.widget<LineChart>(find.byType(LineChart)).data;
+      final line = data.lineBarsData.single;
+      expect(line.spots, hasLength(points));
+      expect(line.dotData.show, points == 1);
+      // The axis still covers the whole period.
+      expect(data.maxX, 5);
+    });
   }
 
   for (final (previous, expense, text) in [

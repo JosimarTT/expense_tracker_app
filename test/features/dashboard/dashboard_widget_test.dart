@@ -1830,12 +1830,14 @@ void main() {
       expect(overview.analytics.categoryMinor, {'groceries': BigInt.from(400)});
       await tester.scrollUntilVisible(find.byType(LineChart), 200);
       final chart = tester.widget<LineChart>(find.byType(LineChart));
-      expect(
-        chart.data.lineBarsData.single.spots[0].y,
-        closeTo(1 / 3, 0.00001),
-      );
+      expect(chart.data.lineBarsData.single.spots[0].y, closeTo(0.25, 0.00001));
       expect(chart.data.lineBarsData.single.spots[1].y, 1);
-      expect(chart.data.lineBarsData.single.spots[2].y, 0);
+      // The running total stays level after the last entry, up to today.
+      expect(chart.data.lineBarsData.single.spots.last.y, 1);
+      expect(
+        chart.data.lineBarsData.single.spots,
+        hasLength(today.day < 2 ? 2 : today.day),
+      );
       await tester.drag(find.byType(ListView).first, const Offset(0, 2000));
       await tester.pumpAndSettle();
       await tester.ensureVisible(find.byTooltip('Previous month'));

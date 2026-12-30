@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../app/today_provider.dart';
 import '../../../core/money/minor_units.dart';
 import '../../../app/theme/app_colors.dart';
 import '../../../core/widgets/message_card.dart';
@@ -155,6 +156,7 @@ class _StatsAnalyticsPanelState extends ConsumerState<StatsAnalyticsPanel> {
         SpendingTrendChart(
           analytics: analytics,
           formatAmount: formatAmount,
+          today: ref.watch(todayProvider),
           type: filterType ?? ref.watch(trendTypeProvider(profile.id)),
           onTypeSelected: filterType != null
               ? null

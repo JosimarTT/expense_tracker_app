@@ -387,12 +387,16 @@ class SpendingTrendChart extends StatelessWidget {
   const SpendingTrendChart({
     required this.analytics,
     required this.formatAmount,
+    required this.today,
     this.type = TransactionType.expense,
     this.onTypeSelected,
     super.key,
   });
   final SpendingAnalytics analytics;
   final String Function(BigInt) formatAmount;
+
+  /// The lines stop here, so a running period does not look flat.
+  final DateTime today;
 
   /// Null shows every type on one shared scale.
   final TransactionType? type;
@@ -428,53 +432,51 @@ class SpendingTrendChart extends StatelessWidget {
         ? DateFormat.y()
         : DateFormat.yMMMd();
     // Fills would hide the lines behind them, so All has none.
-    final (noun, highest, record, fill) = switch (type) {
+    final (noun, record, fill) = switch (type) {
       TransactionType.expense => (
         'expenses',
-        'spending',
         'an expense',
         semantic.expenseContainer,
       ),
-      TransactionType.income => (
-        'income',
-        'income',
-        'income',
-        semantic.incomeContainer,
-      ),
-      TransactionType.savings => (
-        'savings',
-        'savings',
-        'savings',
-        semantic.infoContainer,
-      ),
-      null => (
-        'expenses, income and savings',
-        'amounts',
-        'a transaction',
-        null,
-      ),
+      TransactionType.income => ('income', 'income', semantic.incomeContainer),
+      TransactionType.savings => ('savings', 'savings', semantic.infoContainer),
+      null => ('expenses, income and savings', 'a transaction', null),
     };
     final series = [
       for (final option in type == null ? _types : [type!])
-        (type: option, amounts: analytics.periodAmounts(option)),
+        () {
+          final amounts = analytics.periodAmounts(option);
+          var sum = BigInt.zero;
+          return (
+            type: option,
+            amounts: amounts,
+            totals: [for (final amount in amounts) sum += amount],
+          );
+        }(),
     ];
-    BigInt highestOf(List<BigInt> amounts) =>
-        amounts.fold(BigInt.zero, (a, b) => a > b ? a : b);
-    final max = highestOf([for (final line in series) ...line.amounts]);
     final count = series.first.amounts.length;
-    String describe(int index, {required String separator, bool zeros = true}) {
-      final amounts = [
-        for (final line in series)
-          if (zeros || line.amounts[index] > BigInt.zero)
-            '${type == null ? '${line.type.label} ' : ''}${formatAmount(line.amounts[index])}',
-      ];
-      return amounts.join(separator);
+    BigInt totalOf(List<BigInt> totals) =>
+        totals.isEmpty ? BigInt.zero : totals.last;
+    // Totals only grow, so the largest last one sets the scale.
+    final max = series.fold(BigInt.zero, (highest, line) {
+      final total = totalOf(line.totals);
+      return total > highest ? total : highest;
+    });
+    // Points run through today, or through a later period that has an entry.
+    var shown = 0;
+    for (var index = 0; index < count; index++) {
+      if (!analytics.periodStart(index).isAfter(today) ||
+          series.any((line) => line.amounts[index] > BigInt.zero)) {
+        shown = index + 1;
+      }
     }
-
+    String label(TransactionType option) =>
+        type == null ? '${option.label} ' : '';
     final descriptions = [
       for (var index = 0; index < count; index++)
         if (series.any((line) => line.amounts[index] > BigInt.zero))
-          '${periodFormat.format(analytics.periodStart(index))}: ${describe(index, separator: ', ', zeros: false)}',
+          '${periodFormat.format(analytics.periodStart(index))}: ${[for (final line in series)
+            if (line.amounts[index] > BigInt.zero) '${label(line.type)}${formatAmount(line.amounts[index])}'].join(', ')}',
     ];
     // Label ticks count from the first period: weekly steps for daily trends
     // longer than a week, about four steps for the other granularities.
@@ -511,20 +513,16 @@ class SpendingTrendChart extends StatelessWidget {
                 ),
               )
             else ...[
-              Text(
-                'Highest ${frequency.toLowerCase()} $highest'
-                '${type == null ? '' : ': ${formatAmount(max)}'}',
-              ),
-              if (type == null)
-                for (final line in series) ...[
-                  const SizedBox(height: 4),
-                  _TrendLegendRow(
-                    label: line.type.label,
-                    amount: formatAmount(highestOf(line.amounts)),
-                    color: line.type.amountColor(semantic),
-                    dashes: _dashes(line.type),
-                  ),
-                ],
+              const Text('Running total'),
+              for (final line in series) ...[
+                const SizedBox(height: 4),
+                _TrendLegendRow(
+                  label: line.type.label,
+                  amount: formatAmount(totalOf(line.totals)),
+                  color: line.type.amountColor(semantic),
+                  dashes: type == null ? _dashes(line.type) : null,
+                ),
+              ],
               const SizedBox(height: 12),
               Semantics(
                 container: true,
@@ -542,6 +540,18 @@ class SpendingTrendChart extends StatelessWidget {
                         baselineX: 1,
                         borderData: FlBorderData(show: false),
                         gridData: const FlGridData(show: false),
+                        // The built-in grid skips the line at the top.
+                        extraLinesData: ExtraLinesData(
+                          extraLinesOnTop: false,
+                          horizontalLines: [
+                            for (var step = 1; step <= 3; step++)
+                              HorizontalLine(
+                                y: step / 3,
+                                color: theme.colorScheme.outlineVariant,
+                                strokeWidth: 1,
+                              ),
+                          ],
+                        ),
                         titlesData: FlTitlesData(
                           leftTitles: const AxisTitles(
                             sideTitles: SideTitles(showTitles: false),
@@ -588,13 +598,13 @@ class SpendingTrendChart extends StatelessWidget {
                         lineTouchData: LineTouchData(
                           touchTooltipData: LineTouchTooltipData(
                             fitInsideHorizontally: true,
-                            // The taller tooltip of All would cover the legend,
-                            // so it stays in the chart, beside the point.
-                            fitInsideVertically: type == null,
-                            tooltipHorizontalAlignment: type == null
-                                ? FLHorizontalAlignment.right
-                                : FLHorizontalAlignment.center,
-                            tooltipHorizontalOffset: type == null ? 12 : 0,
+                            // Above the chart it would cover the legend, so it
+                            // stays inside, beside the point.
+                            fitInsideVertically: true,
+                            tooltipHorizontalAlignment:
+                                FLHorizontalAlignment.right,
+                            tooltipHorizontalOffset: 12,
+                            maxContentWidth: 200,
                             tooltipBorder: BorderSide(
                               color: theme.colorScheme.outlineVariant,
                             ),
@@ -604,7 +614,15 @@ class SpendingTrendChart extends StatelessWidget {
                               final index = spots.first.x.toInt() - 1;
                               return [
                                 LineTooltipItem(
-                                  '${periodFormat.format(analytics.periodStart(index))}\n${describe(index, separator: '\n')}',
+                                  [
+                                    periodFormat.format(
+                                      analytics.periodStart(index),
+                                    ),
+                                    for (final line in series)
+                                      '${label(line.type)}'
+                                          '${formatAmount(line.totals[index])} '
+                                          '(+${formatAmount(line.amounts[index])})',
+                                  ].join('\n'),
                                   TextStyle(color: theme.colorScheme.onSurface),
                                 ),
                                 for (final _ in spots.skip(1)) null,
@@ -617,18 +635,16 @@ class SpendingTrendChart extends StatelessWidget {
                           for (final line in series)
                             LineChartBarData(
                               spots: [
-                                for (var index = 0; index < count; index++)
-                                  FlSpot(
-                                    index + 1.0,
-                                    line.amounts[index] / max,
-                                  ),
+                                for (var index = 0; index < shown; index++)
+                                  FlSpot(index + 1.0, line.totals[index] / max),
                               ],
                               color: line.type.amountColor(semantic),
                               barWidth: 2,
                               dashArray: type == null
                                   ? _dashes(line.type)
                                   : null,
-                              dotData: const FlDotData(show: false),
+                              // A line of one point would be invisible.
+                              dotData: FlDotData(show: shown == 1),
                               belowBarData: BarAreaData(
                                 show: fill != null,
                                 color: fill,
@@ -656,7 +672,7 @@ class SpendingTrendChart extends StatelessWidget {
   }
 }
 
-/// A sample of a trend line, its type, and its highest amount at the end.
+/// A sample of a trend line, its type, and its total at the end.
 class _TrendLegendRow extends StatelessWidget {
   const _TrendLegendRow({
     required this.label,

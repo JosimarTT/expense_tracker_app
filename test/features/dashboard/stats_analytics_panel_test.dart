@@ -99,7 +99,7 @@ void main() {
         expect(find.text('Monthly trend'), findsOneWidget);
         final chart = tester.widget<LineChart>(find.byType(LineChart));
         expect(chart.data.lineBarsData.single.spots.map((spot) => spot.y), [
-          0.5,
+          1 / 3,
           1.0,
         ]);
         await tester.scrollUntilVisible(
@@ -164,15 +164,20 @@ void main() {
     final container = ProviderScope.containerOf(
       tester.element(find.byType(StatsAnalyticsPanel)),
     );
+    // The trend legend, not the cards around it.
+    Finder total(String amount) => find.descendant(
+      of: find.byType(SpendingTrendChart),
+      matching: find.text(amount),
+    );
     final income = find.widgetWithText(ChoiceChip, 'Income');
     await tester.scrollUntilVisible(income, 150);
     // Expense is the start, not All.
-    expect(find.text(r'Highest daily spending: $100'), findsOneWidget);
+    expect(total(r'$100'), findsOneWidget);
     await tester.ensureVisible(income);
     await tester.pumpAndSettle();
     await tester.tap(income);
     await tester.pumpAndSettle();
-    expect(find.text(r'Highest daily income: $200'), findsOneWidget);
+    expect(total(r'$200'), findsOneWidget);
     expect(container.read(transactionScopeProvider('a')).filter.type, isNull);
 
     // The list drops the panel once it is far out of view.
@@ -185,18 +190,18 @@ void main() {
     position.jumpTo(0);
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(find.byType(SpendingTrendChart), 150);
-    expect(find.text(r'Highest daily income: $200'), findsOneWidget);
+    expect(total(r'$200'), findsOneWidget);
 
     container
         .read(transactionScopeProvider('a').notifier)
         .setType(TransactionType.savings);
     await tester.pumpAndSettle();
-    expect(find.text(r'Highest daily savings: $300'), findsOneWidget);
+    expect(total(r'$300'), findsOneWidget);
     expect(find.byType(ChoiceChip), findsNothing);
 
     container.read(transactionScopeProvider('a').notifier).setType(null);
     await tester.pumpAndSettle();
-    expect(find.text(r'Highest daily income: $200'), findsOneWidget);
+    expect(total(r'$200'), findsOneWidget);
     expect(find.byType(ChoiceChip), findsNWidgets(4));
 
     final all = find.widgetWithText(ChoiceChip, 'All');
@@ -206,7 +211,7 @@ void main() {
     await tester.pumpAndSettle();
     LineChartData chart() =>
         tester.widget<LineChart>(find.byType(LineChart)).data;
-    expect(find.text('Highest daily amounts'), findsOneWidget);
+    expect(find.text('Running total'), findsOneWidget);
     expect(chart().lineBarsData, hasLength(3));
 
     // A shared type filter still replaces All and hides the pills.
@@ -214,7 +219,7 @@ void main() {
         .read(transactionScopeProvider('a').notifier)
         .setType(TransactionType.savings);
     await tester.pumpAndSettle();
-    expect(find.text(r'Highest daily savings: $300'), findsOneWidget);
+    expect(total(r'$300'), findsOneWidget);
     expect(chart().lineBarsData, hasLength(1));
     expect(find.byType(ChoiceChip), findsNothing);
   });
@@ -418,6 +423,7 @@ void main() {
         theme: AppTheme.light,
         home: Scaffold(
           body: SpendingTrendChart(
+            today: DateTime(2027),
             formatAmount: (amount) => '\$$amount',
             analytics: SpendingAnalytics.aggregated(
               month: DateTime(2026),

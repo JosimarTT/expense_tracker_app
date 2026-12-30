@@ -25,8 +25,8 @@ The phone's own backups (Google or iCloud) may include the database.
   as a removable chip.
 - **Home:** monthly totals, a category chart, and recent transactions.
 - **Stats:** spending compared with the previous month, a category pie chart, a
-  trend of spending, income, savings or all three, and a summary of the selected
-  period.
+  running-total trend of spending, income, savings or all three, and a summary of
+  the selected period.
 - **Budgets:** a monthly Needs/Wants/Savings split, 50/30/20 by default, with
   progress and overspending in the Month view of Stats. Each expense category
   counts as a need or a want; a new month starts from your latest percentages.

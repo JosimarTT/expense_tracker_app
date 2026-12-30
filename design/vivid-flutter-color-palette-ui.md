@@ -733,19 +733,26 @@ user data.
   aggregates, not the paginated transaction list or an all-history row stream.
   The category donut remains expense-only; Income/Savings filters show their
   filtered summary totals and a truthful empty donut.
-  The trend card shows one of expenses, income or savings (the amount saved in
-  each period, not a balance), each scaled to its own highest period, or all three.
+  The trend card shows one of expenses, income or savings, or all three, as
+  running totals: each point is the sum from the start of the range (the amount
+  saved in it, not a balance). The lines end at today's period, or at a later one
+  that has an entry; the date axis keeps the whole range. A line of one point
+  shows a dot.
   Single-select All, Expense, Income and Savings type pills sit at the top of its
   card, wrapping with 8px gaps; Expense is the start. The choice affects only this
   card, per profile, until the app closes. A shared Type filter decides the card's
   type and hides the pills.
-  All draws three 2px lines without fills on one scale, set by the highest amount
+  All draws three 2px lines without fills on one scale, set by the largest total
   of any type: expenses solid, income dashed (8px, 4px gaps), savings dotted (2px,
-  4px gaps). "Highest <daily> amounts" heads a legend with one row per type, 4px
-  apart: a 24px line sample, 8px, the type and, at the right, its highest amount,
-  which moves below when it does not fit. The tooltip lists the date and all three
-  types in the legend's order, inside the chart beside the touched point, so it
-  does not cover the legend. Trend tooltips have an `outlineVariant` border.
+  4px gaps). One type has a solid line, scaled to its own total. "Running total"
+  heads a legend with one row per shown type, 4px apart: a 24px line sample, 8px,
+  the type and, at the right, its total, which moves below when it does not fit.
+  Three 1px `outlineVariant` gridlines, without labels, mark one third, two thirds
+  and the top of the scale. The tooltip lists the date, then each shown type in
+  the legend's order as its total so far and, in parentheses, that period's own
+  amount ("$700 (+$200)"), with the type name only in All. It stays inside the
+  chart beside the touched point, so it does not cover the legend. Trend tooltips
+  have an `outlineVariant` border.
   Show a previous-full-calendar-month comparison only in Month mode, using the
   same type/category/search restrictions. Year and Custom range replace the
   comparison with "Expenses in the selected period."
