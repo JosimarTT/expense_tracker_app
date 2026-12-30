@@ -75,7 +75,7 @@ Future<bool> restoreBackup(
   }
 }
 
-/// The Profile tab's file rows: backup, restore and CSV export.
+/// The Profile tab's file rows, under "Backup" and "Spreadsheet" headings.
 class BackupSettings extends ConsumerStatefulWidget {
   const BackupSettings({
     required this.profile,
@@ -115,7 +115,7 @@ class _BackupSettingsState extends ConsumerState<BackupSettings> {
         messenger.showSnackBar(const SnackBar(content: Text('Backup saved.')));
       }
     } on Object catch (error) {
-      showErrorSnackBar(messenger, 'export the backup', error);
+      showErrorSnackBar(messenger, 'back up your data', error);
     } finally {
       if (mounted) setState(() => _exporting = false);
     }
@@ -171,7 +171,7 @@ class _BackupSettingsState extends ConsumerState<BackupSettings> {
         );
       }
     } on Object catch (error) {
-      showErrorSnackBar(messenger, 'export the CSV', error);
+      showErrorSnackBar(messenger, 'export the transactions', error);
     } finally {
       if (mounted) setState(() => _exportingCsv = false);
     }
@@ -189,19 +189,33 @@ class _BackupSettingsState extends ConsumerState<BackupSettings> {
   @override
   Widget build(BuildContext context) {
     final busy = _exporting || _restoring || _exportingCsv;
-    return Card(
-      margin: EdgeInsets.zero,
-      child: Column(
-        children: [
+    final headingStyle = Theme.of(context).textTheme.titleMedium;
+    Widget section(String title, List<Widget> rows) => Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: Text(title, style: headingStyle),
+        ),
+        Card(
+          margin: EdgeInsets.zero,
+          child: Column(children: rows),
+        ),
+      ],
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        section('Backup', [
           ListTile(
             key: const Key('export-backup'),
             contentPadding: const EdgeInsets.symmetric(horizontal: 16),
             leading: const Icon(Icons.file_upload_outlined),
-            title: const Text('Export backup'),
+            title: const Text('Back up data'),
             subtitle: Text(
               _exporting
-                  ? 'Exporting…'
-                  : 'Includes all profiles. The file is not encrypted.',
+                  ? 'Saving…'
+                  : 'Save everything to a file. The file is not encrypted.',
             ),
             enabled: !busy,
             onTap: _export,
@@ -215,28 +229,30 @@ class _BackupSettingsState extends ConsumerState<BackupSettings> {
             subtitle: Text(
               _restoring
                   ? 'Restoring…'
-                  : 'Choose which profiles to bring back.',
+                  : 'Get your data back from a backup file.',
             ),
             enabled: !busy && widget.onRestore != null,
             onTap: _restore,
           ),
-          const Divider(height: 1),
+        ]),
+        const SizedBox(height: 16),
+        section('Spreadsheet', [
           ListTile(
             key: const Key('export-csv'),
             contentPadding: const EdgeInsets.symmetric(horizontal: 16),
             leading: const Icon(Icons.table_chart_outlined),
-            title: const Text('Export CSV'),
+            title: const Text('Export transactions'),
             subtitle: Text(
               _exportingCsv
                   ? 'Exporting…'
-                  : 'Every transaction of "${widget.profile.name}", '
-                        'for a spreadsheet.',
+                  : 'Open "${widget.profile.name}" transactions in a '
+                        'spreadsheet.',
             ),
             enabled: !busy,
             onTap: _exportCsv,
           ),
-        ],
-      ),
+        ]),
+      ],
     );
   }
 }

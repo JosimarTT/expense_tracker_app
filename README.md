@@ -44,11 +44,11 @@ The phone's own backups (Google or iCloud) may include the database.
 
 Savings are records only: the app has no accounts or balances and moves no money.
 
-CSV export: "Export CSV" in the Profile tab saves all transactions of the selected
-profile to a file for a spreadsheet. It is not a backup and cannot be imported
+Spreadsheet: "Export transactions" in the Profile tab saves all transactions of
+the selected profile to a CSV file. It is not a backup and cannot be imported
 yet.
 
-Backup: the Profile tab exports all profiles and settings to one unencrypted JSON
+Backup: "Back up data" in the Profile tab saves all profiles and settings to one unencrypted JSON
 file. Restoring there lets you choose profiles: each one replaces its copy on the
 device or is added, and other profiles stay. The welcome screen restores the whole
 backup. A damaged profile is left out, and the others still restore. A backup

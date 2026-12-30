@@ -154,6 +154,26 @@ void main() {
       row.name,
   ];
 
+  testWidgets('file rows are grouped under Backup and Spreadsheet', (
+    tester,
+  ) async {
+    await tester.runAsync(() => createProfile(db, 'Personal'));
+    await open(tester);
+    await tester.tap(find.text('Profile'));
+    await settle(tester);
+
+    double top(String text) => tester.getTopLeft(find.text(text)).dy;
+    final order = [
+      top('Backup'),
+      top('Back up data'),
+      top('Restore backup'),
+      top('Spreadsheet'),
+      top('Export transactions'),
+    ];
+    expect(order, [...order]..sort());
+    await close(tester);
+  });
+
   testWidgets('export saves a dated backup unless canceled', (tester) async {
     await tester.runAsync(() => createProfile(db, 'Personal'));
     await open(tester);
@@ -446,7 +466,7 @@ void main() {
     files.saveError = StateError('No space left.');
     await tapProfileRow(tester, 'export-csv');
     expect(
-      find.text('Could not export the CSV: No space left.'),
+      find.text('Could not export the transactions: No space left.'),
       findsOneWidget,
     );
     ScaffoldMessenger.of(tester.element(find.byType(SnackBar)))
