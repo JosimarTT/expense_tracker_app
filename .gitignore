@@ -49,3 +49,4 @@ app.*.map.json
 
 # Agent workflow
 /.claude/CURRENT_TASK.md
+/review/
