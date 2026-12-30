@@ -180,6 +180,9 @@ class TransactionScopeNotifier extends Notifier<TransactionScope> {
   void setQuery(String query) =>
       state = state.copyWith(filter: state.filter.withQuery(query));
 
+  /// Clears type, categories and search, keeping dates and sort.
+  void clearFilters() => state = state.copyWith(filter: TransactionFilter());
+
   void setSort(TransactionSort sort) => state = state.copyWith(sort: sort);
 
   /// Clears type, categories, sort and dates (back to the current month),

@@ -6,6 +6,7 @@ import '../../../app/providers.dart';
 import '../../../app/theme/app_colors.dart';
 import '../../../app/today_provider.dart';
 import '../../../core/widgets/section_header.dart';
+import '../../profiles/domain/category.dart';
 import '../../profiles/domain/profile.dart';
 import '../../profiles/presentation/category_manager_page.dart';
 import '../../profiles/presentation/profile_money.dart';
@@ -16,14 +17,25 @@ import 'monthly_budget_card.dart';
 /// The Stats progress towards the savings goals, over all dates whatever scope
 /// is viewed. Takes no space without goals.
 class SavingsGoalsCard extends ConsumerWidget {
-  const SavingsGoalsCard({required this.profile, super.key});
+  const SavingsGoalsCard({
+    required this.profile,
+    required this.topGap,
+    super.key,
+  });
 
   final LocalProfile profile;
+
+  /// Space above the section, taken only when there are goals.
+  final double topGap;
+
+  /// Whether [categories] have a goal to show.
+  static bool hasGoals(Iterable<TransactionCategory> categories) =>
+      categories.any((c) => c.goalMinor != null && !c.isArchived);
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final categories = ref.watch(categoriesProvider(profile.id)).value ?? [];
-    if (!categories.any((c) => c.goalMinor != null && !c.isArchived)) {
+    if (!hasGoals(categories)) {
       return const SizedBox.shrink();
     }
     final today = ref.watch(todayProvider);
@@ -54,7 +66,7 @@ class SavingsGoalsCard extends ConsumerWidget {
     );
     // The top padding belongs here, so that no goals take no space.
     return Padding(
-      padding: const EdgeInsets.only(top: 12),
+      padding: EdgeInsets.only(top: topGap),
       child: Column(
         key: const Key('savings-goals'),
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -84,7 +96,7 @@ class SavingsGoalsCard extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const Text('All time, filters not applied.'),
+                  const Text('All time.'),
                   for (final goal in goals) ...[
                     const SizedBox(height: 16),
                     _row(context, goal),

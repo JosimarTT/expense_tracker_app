@@ -1,0 +1,84 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../app/providers.dart';
+import '../../profiles/presentation/category_avatar.dart';
+import '../../transactions/presentation/transaction_scope_provider.dart';
+import '../../transactions/presentation/transaction_type_icon.dart';
+
+/// One removable chip per active type, category and search, then "Clear".
+/// Takes no space without any of them.
+class ActiveFilterChips extends ConsumerWidget {
+  const ActiveFilterChips({
+    required this.profileId,
+    required this.onSearchRemoved,
+    super.key,
+  });
+
+  final String profileId;
+
+  /// Closes the search field, which also clears the search text.
+  final VoidCallback onSearchRemoved;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final filter = ref.watch(
+      transactionScopeProvider(profileId).select((scope) => scope.filter),
+    );
+    if (filter.matchesAllEntries) return const SizedBox.shrink();
+    final notifier = ref.read(transactionScopeProvider(profileId).notifier);
+    final categories = [
+      ...?ref
+          .watch(categoriesProvider(profileId))
+          .value
+          ?.where((category) => filter.categoryIds.contains(category.id)),
+    ]..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+
+    Widget chip(String label, Widget avatar, VoidCallback onRemoved) =>
+        InputChip(
+          shape: const StadiumBorder(),
+          avatar: avatar,
+          label: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
+          deleteIcon: const Icon(Icons.close, size: 18),
+          deleteButtonTooltipMessage: 'Remove $label filter',
+          onDeleted: onRemoved,
+        );
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: Wrap(
+        spacing: 8,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          if (filter.type case final type?)
+            chip(
+              type.label,
+              TransactionTypeIcon(type: type),
+              () => notifier.setType(null),
+            ),
+          for (final category in categories)
+            chip(
+              category.name,
+              CategoryIcon(iconKey: category.iconKey, size: 20),
+              () => notifier.setCategories(
+                filter.categoryIds.difference({category.id}),
+              ),
+            ),
+          if (filter.query.isNotEmpty)
+            chip(
+              '“${filter.query}”',
+              const Icon(Icons.search),
+              onSearchRemoved,
+            ),
+          TextButton(
+            onPressed: () {
+              notifier.clearFilters();
+              onSearchRemoved();
+            },
+            child: const Text('Clear', semanticsLabel: 'Clear filters'),
+          ),
+        ],
+      ),
+    );
+  }
+}

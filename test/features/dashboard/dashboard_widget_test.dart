@@ -25,6 +25,7 @@ import 'package:expense_tracker_app/features/profiles/presentation/profile_selec
 import 'package:expense_tracker_app/features/transactions/data/local_transaction_repository.dart';
 import 'package:expense_tracker_app/features/transactions/domain/financial_transaction.dart';
 import 'package:expense_tracker_app/features/transactions/domain/new_transaction_date.dart';
+import 'package:expense_tracker_app/features/transactions/domain/transaction_filter.dart';
 import 'package:expense_tracker_app/features/transactions/presentation/transaction_dialog.dart';
 import 'package:expense_tracker_app/features/transactions/presentation/transaction_scope_provider.dart';
 import 'package:material_ui/material_ui.dart';
@@ -2055,6 +2056,82 @@ void main() {
     );
     expect(findSummaryRow('Savings', r'$7.00'), findsOneWidget);
     expect(findSummaryRow('Expenses', r'$0.00'), findsOneWidget);
+    await close(tester);
+  });
+
+  testWidgets('Stats shows each active filter as a removable chip', (
+    tester,
+  ) async {
+    await tester.runAsync(() => save('Coffee', TransactionType.expense, 100));
+    await open(tester);
+    await tester.tap(find.byKey(const Key('dashboard-tab-2')));
+    await settle(tester);
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(DashboardPage)),
+    );
+    TransactionScope scope() => container.read(transactionScopeProvider('a'));
+    final notifier = container.read(transactionScopeProvider('a').notifier);
+    final notice = find.text('Not affected by filters');
+    expect(find.byType(InputChip), findsNothing);
+    expect(notice, findsNothing);
+
+    notifier.setSort(TransactionSort.oldestFirst);
+    notifier.setType(TransactionType.expense);
+    notifier.setCategories(['dining', 'groceries']);
+    await tester.tap(find.byTooltip('Search statistics'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'Coffee');
+    await settle(tester);
+    expect(find.byType(InputChip), findsNWidgets(4));
+    final page = find.byType(Scrollable).first;
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('monthly-budget')),
+      200,
+      scrollable: page,
+    );
+    expect(
+      tester.getTopLeft(notice).dy,
+      lessThan(tester.getTopLeft(find.byKey(const Key('monthly-budget'))).dy),
+    );
+    await tester.drag(find.byType(ListView).first, const Offset(0, 3000));
+    await settle(tester);
+
+    await tester.tap(find.byTooltip('Remove Expense filter'));
+    await settle(tester);
+    expect(scope().filter.type, isNull);
+    expect(scope().filter.categoryIds, {'dining', 'groceries'});
+
+    await tester.tap(find.byTooltip('Remove Groceries filter'));
+    await settle(tester);
+    expect(scope().filter.categoryIds, {'dining'});
+
+    await tester.tap(find.byTooltip('Remove “Coffee” filter'));
+    await settle(tester);
+    expect(scope().filter.query, isEmpty);
+    expect(find.byType(TextField), findsNothing);
+
+    notifier.setType(TransactionType.expense);
+    await tester.tap(find.byTooltip('Search statistics'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'Coffee');
+    await settle(tester);
+    await tester.tap(find.text('Clear'));
+    await settle(tester);
+    expect(scope().filter.matchesAllEntries, isTrue);
+    expect(scope().sort, TransactionSort.oldestFirst);
+    expect(find.byType(TextField), findsNothing);
+    expect(find.byType(InputChip), findsNothing);
+    expect(notice, findsNothing);
+
+    // A year hides the budget, so without goals nothing needs the notice.
+    notifier.setType(TransactionType.expense);
+    notifier.setDates(DateScope.year(clock.now().year));
+    await settle(tester);
+    await tester.scrollUntilVisible(
+      find.text('Budget targets are available in Month view only.'),
+      200,
+    );
+    expect(notice, findsNothing);
     await close(tester);
   });
 

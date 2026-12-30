@@ -73,15 +73,10 @@ class MonthlyBudgetCard extends StatelessWidget {
                     child: const Text('Set monthly budget'),
                   ),
                 ] else ...[
-                  const Text(
-                    'Budget progress — full month, filters not applied.',
-                  ),
-                  if (onEdit == null) ...[
-                    const SizedBox(height: 8),
+                  if (onEdit == null)
                     const Text(
                       'This rule has custom buckets. The current editor supports Needs/Wants/Savings only and will not overwrite it.',
                     ),
-                  ],
                   if (summary != null) ...[
                     if (summary.incomeMinor == 0) ...[
                       const SizedBox(height: 8),

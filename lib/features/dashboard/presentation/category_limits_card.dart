@@ -30,9 +30,8 @@ class CategoryLimitsCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const Text('Full month, filters not applied.'),
-                for (final limit in limits) ...[
-                  const SizedBox(height: 16),
+                for (final (index, limit) in limits.indexed) ...[
+                  if (index > 0) const SizedBox(height: 16),
                   BudgetBucketRow(
                     title: limit.category.name,
                     status: limit.isOverLimit

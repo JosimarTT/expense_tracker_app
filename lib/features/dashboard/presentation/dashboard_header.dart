@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import '../../profiles/domain/profile.dart';
 import '../../profiles/presentation/profile_selector.dart';
 import '../../transactions/presentation/transaction_scope_provider.dart';
+import 'active_filter_chips.dart';
 import 'dashboard_bottom_bar.dart';
 import 'transaction_filter_sheet.dart';
 
@@ -220,6 +221,11 @@ class DashboardHeader extends StatelessWidget {
               );
             },
           ),
+          if (tab == DashboardTab.stats)
+            ActiveFilterChips(
+              profileId: profile.id,
+              onSearchRemoved: onSearchClosed,
+            ),
         ],
       ),
     );

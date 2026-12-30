@@ -113,7 +113,7 @@ void main() {
     expect(inCard(r'$0.00 of $1,300.00'), findsOneWidget);
     final monthly = 'Save \$100.00 a month to reach it by $by.';
     expect(inCard(monthly), findsOneWidget);
-    expect(inCard('All time, filters not applied.'), findsOneWidget);
+    expect(inCard('All time.'), findsOneWidget);
 
     await tester.runAsync(() => deposit('one', 5000));
     await settle(tester);

@@ -517,6 +517,11 @@ class _ProfileDashboardState extends ConsumerState<_ProfileDashboard> {
       );
     }
 
+    // Budget, limits and goals ignore the type, category and search filters.
+    final noteUnfiltered =
+        !scope.filter.matchesAllEntries &&
+        (isMonthScope || SavingsGoalsCard.hasGoals(categories.requireValue));
+
     final content = switch (_tab) {
       DashboardTab.home => [
         if (summary == null) totalsExceeded,
@@ -546,8 +551,17 @@ class _ProfileDashboardState extends ConsumerState<_ProfileDashboard> {
           categories: categories.requireValue,
           formatAmount: _formatTotal,
         ),
+        if (noteUnfiltered)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(4, 24, 4, 0),
+            child: Text(
+              'Not affected by filters',
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          ),
         if (isMonthScope) ...[
-          const SizedBox(height: 12),
+          // The first section's header brings the gap under the note.
+          if (!noteUnfiltered) const SizedBox(height: 12),
           MonthlyBudgetCard(
             rule: rule,
             summary: summary,
@@ -563,7 +577,10 @@ class _ProfileDashboardState extends ConsumerState<_ProfileDashboard> {
             formatAmount: _formatTotal,
           ),
         ],
-        SavingsGoalsCard(profile: widget.profile),
+        SavingsGoalsCard(
+          profile: widget.profile,
+          topGap: noteUnfiltered && !isMonthScope ? 0 : 12,
+        ),
       ],
       DashboardTab.settings => [
         SettingsTab(

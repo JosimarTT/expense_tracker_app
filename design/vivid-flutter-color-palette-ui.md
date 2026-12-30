@@ -720,6 +720,13 @@ user data.
   search (including the inline search field and filter sheet). Its header has
   search and filter actions, the active-filter badge, and the same date/range
   control, without a profile selector. Sort remains a list-only preference.
+  Under the date control, each active type, category and search has a removable
+  stadium chip (default chip surface; the type icon in its color, the category
+  icon or a search icon; a close button), then a "Clear" text button that removes
+  them all and keeps the dates and sort. They wrap with 8px gaps. Removing the
+  search chip also closes the search field. While a chip shows, "Not affected by
+  filters" (bodySmall) heads Monthly budget, Category limits and Savings goals,
+  which stay last.
   Home's month is independent; Home's overview/Other shortcut explicitly carries
   its month into Stats.
   Totals, category breakdowns and trend points come from profile-scoped SQL
@@ -771,20 +778,19 @@ user data.
   Preserve negative remainders and zero-income values; do not substitute an
   ambiguous "used" percentage or progress bar. Budget editing, percentages,
   and bucket progress follow the summary only in Month mode, using the existing
-  full-month business rules and the explicit label
-  "Budget progress — full month, filters not applied." while a budget exists. Year/custom scopes
+  full-month business rules. Year/custom scopes
   hide targets/editing and show "Budget targets are available in Month view only."
   The budget editor sets whole percentages only; Needs/Wants classification belongs to
   the category and is edited in the category form. When a new budget is prefilled from an earlier one, show "Copied from <month>. Review and
   save." above the percentages. "Delete budget" shows only when a budget exists and asks to confirm.
   Budget filtering remains deferred. Hide the summary and show the
   existing explicit error when totals exceed the supported range.
-- Stats category limits: a "Category limits" section below Monthly budget, in Month mode only and hidden when no category qualifies. It
-  says "Full month, filters not applied." Rows are sorted by name and use the
+- Stats category limits: a "Category limits" section below Monthly budget, in Month mode only and hidden when no category qualifies.
+  Rows are sorted by name and use the
   budget row recipe: category name, bold "left" or "over", primary bar (error
   when over), "X of Y".
 - Stats savings goals: a "Savings goals" section, last on Stats, shown in every date view and hidden when no
-  active savings category has a goal. It says "All time, filters not applied."
+  active savings category has a goal. It says "All time."
   The title has a "Manage" text button that opens Manage categories at the
   Savings group. Rows are sorted by name, 16px apart, and use the budget row
   recipe: category name, bold "to go", "Reached" or "extra", an onInfoContainer
