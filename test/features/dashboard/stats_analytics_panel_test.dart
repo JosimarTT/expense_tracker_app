@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:expense_tracker_app/app/theme/app_colors.dart';
 import 'package:expense_tracker_app/app/theme/app_theme.dart';
 import 'package:expense_tracker_app/features/dashboard/domain/spending_analytics.dart';
 import 'package:expense_tracker_app/features/dashboard/presentation/spending_charts.dart';
@@ -7,6 +10,7 @@ import 'package:expense_tracker_app/features/profiles/domain/profile.dart';
 import 'package:expense_tracker_app/features/transactions/domain/financial_transaction.dart';
 import 'package:expense_tracker_app/features/transactions/domain/transaction_filter.dart';
 import 'package:expense_tracker_app/features/transactions/presentation/transaction_scope_provider.dart';
+import 'package:expense_tracker_app/features/transactions/presentation/transaction_type_icon.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -38,7 +42,11 @@ void main() {
             overrides: [
               statsTotalsProvider.overrideWith(
                 (ref, key) => Stream.value(
-                  TransactionTotals(expense: BigInt.from(300), expenseCount: 2),
+                  TransactionTotals(
+                    expense: BigInt.from(300),
+                    expenseCount: 2,
+                    expenseFromSavings: BigInt.from(100),
+                  ),
                 ),
               ),
               statsCategoriesProvider.overrideWith(
@@ -98,7 +106,7 @@ void main() {
           find.byKey(const Key('monthly-summary')),
           150,
         );
-        expect(find.text('Period summary (USD)'), findsOneWidget);
+        expect(find.text('Period summary'), findsOneWidget);
         expect(tester.takeException(), isNull);
         await tester.pumpWidget(const SizedBox.shrink());
         await tester.pumpAndSettle();
@@ -333,6 +341,85 @@ void main() {
     expect(amount, findsNothing);
     expect(note, findsOneWidget);
   });
+
+  for (final theme in [AppTheme.light, AppTheme.dark]) {
+    testWidgets('The remainder is tinted by its sign, ${theme.brightness}', (
+      tester,
+    ) async {
+      final totals = StreamController<TransactionTotals>.broadcast();
+      addTearDown(totals.close);
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            statsTotalsProvider.overrideWith((ref, key) => totals.stream),
+            statsCategoriesProvider.overrideWith(
+              (ref, key) => Stream.value({}),
+            ),
+            statsPeriodsProvider.overrideWith((ref, key) => Stream.value([])),
+          ],
+          child: MaterialApp(
+            theme: theme,
+            home: Scaffold(
+              body: SingleChildScrollView(
+                child: StatsAnalyticsPanel(
+                  profile: profile,
+                  categories: const [],
+                  formatAmount: (amount) => '\$$amount',
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      ProviderScope.containerOf(
+            tester.element(find.byType(StatsAnalyticsPanel)),
+          )
+          .read(transactionScopeProvider('a').notifier)
+          .setDates(const DateScope.allTime());
+      await tester.pump();
+      final semantic = theme.extension<AppSemanticColors>()!;
+      final amount = find.byKey(const Key('remaining-amount'));
+
+      for (final (income, fromSavings, container, foreground) in [
+        (150, 0, semantic.incomeContainer, semantic.onIncomeContainer),
+        (100, 0, semantic.incomeContainer, semantic.onIncomeContainer),
+        (50, 20, semantic.expenseContainer, semantic.onExpenseContainer),
+      ]) {
+        totals.add(
+          TransactionTotals(
+            income: BigInt.from(income),
+            expense: BigInt.from(100 + fromSavings),
+            expenseFromSavings: BigInt.from(fromSavings),
+          ),
+        );
+        await tester.pumpAndSettle();
+        final card = find.ancestor(of: amount, matching: find.byType(Card));
+        expect(tester.widget<Card>(card).color, container);
+        expect(tester.widget<Text>(amount).style!.color, foreground);
+        expect(
+          find.text('Paid from savings'),
+          fromSavings > 0 ? findsOneWidget : findsNothing,
+        );
+      }
+
+      final expenses = find.descendant(
+        of: find.byKey(const Key('monthly-summary')),
+        matching: find.text('Expenses'),
+      );
+      final icon = find.descendant(
+        of: find.ancestor(of: expenses, matching: find.byType(Wrap)),
+        matching: find.byType(TransactionTypeIcon),
+      );
+      expect(
+        tester.getRect(find.text('Paid from savings')).left,
+        greaterThan(tester.getRect(icon).right),
+      );
+      expect(
+        tester.getRect(find.text('Paid from savings')).left,
+        tester.getRect(expenses).left,
+      );
+    });
+  }
 
   testWidgets('A yearly trend labels its points with years', (tester) async {
     await tester.pumpWidget(

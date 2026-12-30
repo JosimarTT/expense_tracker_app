@@ -11,6 +11,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../support/finders.dart';
+
 Future<void> settle(WidgetTester tester) async {
   await tester.runAsync(
     () => Future<void>.delayed(const Duration(milliseconds: 100)),
@@ -128,8 +130,8 @@ void main() {
       find.byKey(const Key('monthly-summary')),
       200,
     );
-    expect(find.text(r'Expenses: $4,000.00'), findsOneWidget);
-    expect(find.text(r'Paid from savings: $2,000.00'), findsOneWidget);
+    expect(findSummaryRow('Expenses', r'$4,000.00'), findsOneWidget);
+    expect(findSummaryRow('Paid from savings', r'$2,000.00'), findsOneWidget);
     // Income 5,000 - expenses from income 2,000 - savings 3,000.
     expect(
       tester.widget<Text>(find.byKey(const Key('remaining-amount'))).data,

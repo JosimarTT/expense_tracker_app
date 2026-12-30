@@ -32,6 +32,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/intl.dart';
 
+import '../../support/finders.dart';
 import '../../support/transactions.dart';
 
 Future<void> settle(WidgetTester tester) async {
@@ -417,16 +418,16 @@ void main() {
       });
       await open(tester);
       expect(find.text(r'$750.00'), findsNothing);
-      expect(find.text(r'Savings: $200.00'), findsNothing);
+      expect(find.byKey(const Key('monthly-summary')), findsNothing);
       await tester.tap(find.byKey(const Key('dashboard-tab-2')));
       await tester.pumpAndSettle();
       await tester.scrollUntilVisible(
         find.byKey(const Key('monthly-summary')),
         200,
       );
-      expect(find.text(r'Income: $1,000.00'), findsOneWidget);
-      expect(find.text(r'Expenses: $50.00'), findsOneWidget);
-      expect(find.text(r'Savings: $200.00'), findsOneWidget);
+      expect(findSummaryRow('Income', r'$1,000.00'), findsOneWidget);
+      expect(findSummaryRow('Expenses', r'$50.00'), findsOneWidget);
+      expect(findSummaryRow('Savings', r'$200.00'), findsOneWidget);
       expect(
         tester.widget<Text>(find.byKey(const Key('remaining-amount'))).data,
         r'$750.00',
@@ -503,7 +504,7 @@ void main() {
         find.byKey(const Key('monthly-summary')),
         200,
       );
-      expect(find.text(r'Income: $0.00'), findsOneWidget);
+      expect(findSummaryRow('Income', r'$0.00'), findsOneWidget);
       expect(
         tester.widget<Text>(find.byKey(const Key('remaining-amount'))).data,
         r'-$25.00',
@@ -1843,8 +1844,8 @@ void main() {
       find.byKey(const Key('monthly-summary')),
       200,
     );
-    expect(find.text(r'Income: $0.00'), findsOneWidget);
-    expect(find.text(r'Expenses: $6.00'), findsOneWidget);
+    expect(findSummaryRow('Income', r'$0.00'), findsOneWidget);
+    expect(findSummaryRow('Expenses', r'$6.00'), findsOneWidget);
     expect(find.text('Monthly budget'), findsNothing);
     await tester.scrollUntilVisible(
       find.text('Budget targets are available in Month view only.'),
@@ -1867,8 +1868,8 @@ void main() {
       find.byKey(const Key('monthly-summary')),
       200,
     );
-    expect(find.text(r'Income: $20.00'), findsOneWidget);
-    expect(find.text(r'Expenses: $0.00'), findsOneWidget);
+    expect(findSummaryRow('Income', r'$20.00'), findsOneWidget);
+    expect(findSummaryRow('Expenses', r'$0.00'), findsOneWidget);
     await tester.scrollUntilVisible(find.text('Set monthly budget'), 200);
     await tester.tap(find.byKey(const Key('dashboard-tab-0')));
     await settle(tester);
@@ -1984,8 +1985,8 @@ void main() {
       find.byKey(const Key('monthly-summary')),
       200,
     );
-    expect(find.text(r'Savings: $7.00'), findsOneWidget);
-    expect(find.text(r'Expenses: $0.00'), findsOneWidget);
+    expect(findSummaryRow('Savings', r'$7.00'), findsOneWidget);
+    expect(findSummaryRow('Expenses', r'$0.00'), findsOneWidget);
     await close(tester);
   });
 
@@ -2010,9 +2011,9 @@ void main() {
         find.byKey(const Key('monthly-summary')),
         200,
       );
-      expect(find.text(r'Income: $0.00'), findsOneWidget);
-      expect(find.text(r'Expenses: $0.00'), findsOneWidget);
-      expect(find.text(r'Savings: $0.00'), findsOneWidget);
+      expect(findSummaryRow('Income', r'$0.00'), findsOneWidget);
+      expect(findSummaryRow('Expenses', r'$0.00'), findsOneWidget);
+      expect(findSummaryRow('Savings', r'$0.00'), findsOneWidget);
       expect(
         tester.widget<Text>(find.byKey(const Key('remaining-amount'))).data,
         r'$0.00',

@@ -8,7 +8,9 @@ import '../../../core/widgets/message_card.dart';
 import '../../../core/widgets/section_header.dart';
 import '../../profiles/domain/profile.dart';
 import '../../transactions/domain/transaction_filter.dart';
+import '../../transactions/domain/financial_transaction.dart';
 import '../../transactions/presentation/transaction_scope_provider.dart';
+import '../../transactions/presentation/transaction_type_icon.dart';
 import '../domain/spending_analytics.dart';
 import 'spending_charts.dart';
 import 'stats_providers.dart';
@@ -197,34 +199,37 @@ class _StatsAnalyticsPanelState extends ConsumerState<StatsAnalyticsPanel> {
             key: const Key('monthly-summary'),
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              SectionHeader(
-                title:
-                    '${isMonth ? 'Monthly' : 'Period'} summary (${profile.currencyCode})',
-              ),
+              SectionHeader(title: '${isMonth ? 'Monthly' : 'Period'} summary'),
               Card(
                 margin: EdgeInsets.zero,
                 child: Padding(
                   padding: const EdgeInsets.all(16),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
+                    spacing: 8,
                     children: [
-                      Text('Income: ${formatAmount(rangeTotals.income)}'),
-                      Text('Expenses: ${formatAmount(rangeTotals.expense)}'),
+                      _SummaryRow(
+                        type: TransactionType.income,
+                        label: 'Income',
+                        amount: formatAmount(rangeTotals.income),
+                      ),
+                      _SummaryRow(
+                        type: TransactionType.expense,
+                        label: 'Expenses',
+                        amount: formatAmount(rangeTotals.expense),
+                      ),
                       if (rangeTotals.expenseFromSavings > BigInt.zero)
-                        Text(
-                          'Paid from savings: ${formatAmount(rangeTotals.expenseFromSavings)}',
+                        _SummaryRow(
+                          label: 'Paid from savings',
+                          amount: formatAmount(rangeTotals.expenseFromSavings),
                         ),
-                      Text('Savings: ${formatAmount(rangeTotals.savings)}'),
-                      const SizedBox(height: 8),
+                      _SummaryRow(
+                        type: TransactionType.savings,
+                        label: 'Savings',
+                        amount: formatAmount(rangeTotals.savings),
+                      ),
                       // Filtered totals would give a wrong remainder.
-                      if (filter.matchesAllEntries) ...[
-                        const Text('Remaining to allocate'),
-                        Text(
-                          formatAmount(rangeTotals.remaining),
-                          key: const Key('remaining-amount'),
-                          style: Theme.of(context).textTheme.titleLarge,
-                        ),
-                      ] else
+                      if (!filter.matchesAllEntries)
                         Text(
                           'Clear type, category and search filters to see what remains to allocate.',
                           style: Theme.of(context).textTheme.bodySmall,
@@ -233,6 +238,13 @@ class _StatsAnalyticsPanelState extends ConsumerState<StatsAnalyticsPanel> {
                   ),
                 ),
               ),
+              if (filter.matchesAllEntries) ...[
+                const SizedBox(height: 12),
+                _RemainingCard(
+                  negative: rangeTotals.remaining.isNegative,
+                  amount: formatAmount(rangeTotals.remaining),
+                ),
+              ],
             ],
           ),
         ] else if (!isMonth) ...[
@@ -246,6 +258,92 @@ class _StatsAnalyticsPanelState extends ConsumerState<StatsAnalyticsPanel> {
           const MessageCard('Budget targets are available in Month view only.'),
         ],
       ],
+    );
+  }
+}
+
+/// A total with its label at the start and the amount at the end.
+class _SummaryRow extends StatelessWidget {
+  const _SummaryRow({required this.label, required this.amount, this.type});
+
+  final String label;
+  final String amount;
+
+  /// Null marks a part of the row above, indented past its icon.
+  final TransactionType? type;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final semantic = theme.extension<AppSemanticColors>()!;
+    final style = theme.textTheme.bodyLarge;
+    final type = this.type;
+    return MergeSemantics(
+      child: Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: 8,
+        children: [
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            spacing: 8,
+            children: [
+              if (type != null)
+                TransactionTypeIcon(type: type)
+              else
+                const SizedBox(width: 24),
+              Flexible(child: Text(label, style: style)),
+            ],
+          ),
+          Text(
+            amount,
+            style: type == null
+                ? style
+                : style?.copyWith(
+                    color: type.foregroundColor(semantic),
+                    fontWeight: FontWeight.w700,
+                  ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// What remains to allocate, tinted by its sign.
+class _RemainingCard extends StatelessWidget {
+  const _RemainingCard({required this.negative, required this.amount});
+
+  final bool negative;
+  final String amount;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final semantic = theme.extension<AppSemanticColors>()!;
+    final foreground = negative
+        ? semantic.onExpenseContainer
+        : semantic.onIncomeContainer;
+    return Card(
+      color: negative ? semantic.expenseContainer : semantic.incomeContainer,
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              'Remaining to allocate',
+              style: theme.textTheme.titleMedium?.copyWith(color: foreground),
+            ),
+            Text(
+              amount,
+              key: const Key('remaining-amount'),
+              style: theme.textTheme.titleLarge?.copyWith(color: foreground),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

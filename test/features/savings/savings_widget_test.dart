@@ -13,6 +13,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:expense_tracker_app/features/profiles/domain/category.dart';
 
+import '../../support/finders.dart';
+
 Future<void> settle(WidgetTester tester) async {
   await tester.runAsync(
     () => Future<void>.delayed(const Duration(milliseconds: 100)),
@@ -89,7 +91,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.drag(find.byType(ListView).first, const Offset(0, 1500));
       await tester.pumpAndSettle();
-      expect(find.text(r'Savings: $50.00'), findsNothing);
+      expect(find.byKey(const Key('monthly-summary')), findsNothing);
       expect(find.text(r'-$0.00'), findsOneWidget);
       await tester.tap(find.byKey(const Key('dashboard-tab-2')));
       await tester.pumpAndSettle();
@@ -97,7 +99,7 @@ void main() {
         find.byKey(const Key('monthly-summary')),
         200,
       );
-      expect(find.text(r'Savings: $50.00'), findsOneWidget);
+      expect(findSummaryRow('Savings', r'$50.00'), findsOneWidget);
       expect(find.text(r'-$50.00'), findsOneWidget);
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pumpAndSettle();

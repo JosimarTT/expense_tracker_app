@@ -22,6 +22,13 @@ extension TransactionTypePresentation on TransactionType {
     TransactionType.expense => semantic.expense,
     TransactionType.savings => semantic.info,
   };
+
+  /// The type's color for text and icons on cards and its own container.
+  Color foregroundColor(AppSemanticColors semantic) => switch (this) {
+    TransactionType.income => semantic.onIncomeContainer,
+    TransactionType.expense => semantic.onExpenseContainer,
+    TransactionType.savings => semantic.onInfoContainer,
+  };
 }
 
 /// The type's icon in its semantic color.
@@ -33,14 +40,6 @@ class TransactionTypeIcon extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final semantic = Theme.of(context).extension<AppSemanticColors>()!;
-    return Icon(
-      type.icon,
-      size: 24,
-      color: switch (type) {
-        TransactionType.income => semantic.onIncomeContainer,
-        TransactionType.expense => semantic.onExpenseContainer,
-        TransactionType.savings => semantic.onInfoContainer,
-      },
-    );
+    return Icon(type.icon, size: 24, color: type.foregroundColor(semantic));
   }
 }

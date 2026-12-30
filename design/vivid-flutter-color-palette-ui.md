@@ -507,7 +507,7 @@ user data.
   under Category, for expenses only, with "Savings left: X" as its subtitle once
   loaded. Changing the type drops the choice. Marked rows add a "Paid from
   savings" line. Expense totals, category charts, trends and the comparison
-  include this spending. The Stats summary adds "Paid from savings: X" under
+  include this spending. The Stats summary adds a "Paid from savings" row under
   Expenses when above zero, and no savings-left line.
 - Profile settings: four standard cards of divided rows, 16px apart. The first has
   Edit profile, Create profile, Manage categories and Scheduled transactions, each
@@ -692,10 +692,18 @@ user data.
   A compact "Monthly summary" or "Period summary" section below the analytics
   shows income, expenses,
   savings, and remaining to allocate (income minus expenses not paid from
-  savings, minus savings). With a type, category or search filter, replace the
-  remaining amount and its label with the bodySmall note "Clear type, category
-  and search filters to see what remains to allocate."; a date range alone keeps
-  the amount.
+  savings, minus savings); the heading has no currency code. One standard card
+  holds Income, Expenses and Savings rows, 8px apart: the type icon, 8px, the
+  label, and the unsigned amount at the right, bold `bodyLarge` in the icon's
+  color (`onIncomeContainer`, `onExpenseContainer`, `onInfoContainer`). "Paid
+  from savings" has no icon, is indented 32px under Expenses and stays in the
+  normal text style. An amount that does not fit beside its label moves below
+  it. 12px below, "Remaining to allocate" (`titleMedium`) and its amount
+  (`titleLarge`) have their own card: `incomeContainer`/`onIncomeContainer`
+  from zero up, `expenseContainer`/`onExpenseContainer` below zero, keeping the
+  minus sign. With a type, category or search filter, omit that card and end the
+  rows card with the bodySmall note "Clear type, category and search filters to
+  see what remains to allocate."; a date range alone keeps the amount.
   Preserve negative remainders and zero-income values; do not substitute an
   ambiguous "used" percentage or progress bar. Budget editing, percentages,
   and bucket progress follow the summary only in Month mode, using the existing
