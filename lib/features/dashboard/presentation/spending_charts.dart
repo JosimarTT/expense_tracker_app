@@ -83,7 +83,13 @@ class SpendingOverview extends StatelessWidget {
     });
     bool amountsFitColumn(double legendWidth) =>
         amountWidth + 8 <= (legendWidth - percentageWidth) * 0.65;
-    Widget nameCell(int index) => Row(
+    // A word wider than the column would break in the middle, so such a name
+    // keeps one line and its ellipsis.
+    bool wordsFit(String label, double width) => label
+        .split(' ')
+        .every((word) => textWidth(context, word, legendStyle) <= width);
+    // The column width includes the dot and its gap.
+    Widget nameCell(int index, double columnWidth) => Row(
       children: [
         Container(
           width: 8,
@@ -111,7 +117,9 @@ class SpendingOverview extends StatelessWidget {
                     ? '$otherDescription. Open Stats for the full breakdown.'
                     : null,
                 key: ValueKey('legend-category-${entries[index].key}'),
-                maxLines: 1,
+                maxLines: wordsFit(name(entries[index]), columnWidth - 12)
+                    ? 2
+                    : 1,
                 overflow: TextOverflow.ellipsis,
                 textAlign: TextAlign.left,
                 style: legendStyle,
@@ -127,12 +135,17 @@ class SpendingOverview extends StatelessWidget {
       textAlign: align,
       style: legendStyle,
     );
-    Widget percentageCell(int index) => Text(
-      '${(entries[index].value / analytics.expenseMinor * 100).round()}%',
-      key: ValueKey('legend-percentage-${entries[index].key}'),
-      textAlign: TextAlign.right,
-      style: legendStyle,
-    );
+    Widget percentageCell(int index) {
+      final percent = (entries[index].value / analytics.expenseMinor * 100)
+          .round();
+      return Text(
+        percent == 0 ? '<1%' : '$percent%',
+        key: ValueKey('legend-percentage-${entries[index].key}'),
+        textAlign: TextAlign.right,
+        style: legendStyle,
+      );
+    }
+
     final legend = LayoutBuilder(
       builder: (context, constraints) {
         if (!amountsFitColumn(constraints.maxWidth)) {
@@ -147,7 +160,12 @@ class SpendingOverview extends StatelessWidget {
                     children: [
                       Row(
                         children: [
-                          Expanded(child: nameCell(index)),
+                          Expanded(
+                            child: nameCell(
+                              index,
+                              constraints.maxWidth - percentageWidth - 8,
+                            ),
+                          ),
                           const SizedBox(width: 8),
                           percentageCell(index),
                         ],
@@ -172,7 +190,10 @@ class SpendingOverview extends StatelessWidget {
                 children: [
                   Padding(
                     padding: const EdgeInsets.symmetric(vertical: 6),
-                    child: nameCell(index),
+                    child: nameCell(
+                      index,
+                      constraints.maxWidth - amountWidth - 8 - percentageWidth,
+                    ),
                   ),
                   Padding(
                     padding: const EdgeInsets.symmetric(
@@ -193,12 +214,7 @@ class SpendingOverview extends StatelessWidget {
     );
     final chartSize = compact ? 112.0 : 140.0;
     final centerRadius = compact ? 34.0 : 44.0;
-    final centerWidth = compact ? 60.0 : 80.0;
-    final totalStyle = theme.textTheme.labelLarge;
-    final totalFits =
-        textWidth(context, formatAmount(analytics.expenseMinor), totalStyle) <=
-            centerWidth &&
-        MediaQuery.textScalerOf(context).scale(16) <= 20;
+    // The center stays empty: the cards above give the total.
     final chart = SizedBox(
       height: chartSize,
       width: chartSize,
@@ -207,50 +223,26 @@ class SpendingOverview extends StatelessWidget {
         label:
             'Total expenses: ${formatAmount(analytics.expenseMinor)}. Category breakdown follows.',
         child: ExcludeSemantics(
-          child: Stack(
-            alignment: Alignment.center,
-            children: [
-              PieChart(
-                duration: Duration.zero,
-                PieChartData(
-                  centerSpaceRadius: centerRadius,
-                  sectionsSpace: 2,
-                  pieTouchData: PieTouchData(enabled: false),
-                  sections: [
-                    for (var index = 0; index < entries.length; index++)
-                      PieChartSectionData(
-                        value:
-                            entries[index].value / analytics.expenseMinor * 100,
-                        color: color(index),
-                        radius: compact ? 20 : 24,
-                        showTitle: false,
-                      ),
-                  ],
-                ),
-              ),
-              SizedBox(
-                width: centerWidth,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (totalFits) ...[
-                      Text(
-                        formatAmount(analytics.expenseMinor),
-                        textAlign: TextAlign.center,
-                        style: totalStyle,
-                      ),
-                      const Text('Total', textAlign: TextAlign.center),
-                    ],
-                  ],
-                ),
-              ),
-            ],
+          child: PieChart(
+            duration: Duration.zero,
+            PieChartData(
+              centerSpaceRadius: centerRadius,
+              sectionsSpace: 2,
+              pieTouchData: PieTouchData(enabled: false),
+              sections: [
+                for (var index = 0; index < entries.length; index++)
+                  PieChartSectionData(
+                    value: entries[index].value / analytics.expenseMinor * 100,
+                    color: color(index),
+                    radius: compact ? 20 : 24,
+                    showTitle: false,
+                  ),
+              ],
+            ),
           ),
         ),
       ),
     );
-    // Stats states the total in its own card above.
-    final showTotal = compact && (!totalFits || entries.isEmpty);
     final content = Card(
       margin: EdgeInsets.zero,
       child: Padding(
@@ -258,10 +250,6 @@ class SpendingOverview extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            if (showTotal) ...[
-              Text('Total expenses: ${formatAmount(analytics.expenseMinor)}'),
-              const SizedBox(height: 16),
-            ],
             if (entries.isEmpty)
               Padding(
                 padding: EdgeInsets.symmetric(vertical: 24),

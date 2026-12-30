@@ -6,6 +6,7 @@ import 'package:expense_tracker_app/features/transactions/domain/financial_trans
 import 'package:expense_tracker_app/features/transactions/domain/transaction_filter.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:expense_tracker_app/features/profiles/domain/category.dart';
@@ -93,16 +94,15 @@ void main() {
             const ValueKey('legend-percentage-long'),
           );
           final categoryText = tester.widget<Text>(category);
-          expect(categoryText.maxLines, 1);
+          // At 2x text a word of the long name is wider than a 320px column.
+          expect(categoryText.maxLines, scale == 2 ? 1 : 2);
           expect(categoryText.overflow, TextOverflow.ellipsis);
           expect(categoryText.textAlign, TextAlign.left);
           expect(find.text('67%'), findsOneWidget);
           expect(find.text('33%'), findsOneWidget);
-          // The donut's caption and amount appear or hide together.
-          expect(
-            find.text('Total'),
-            scale == 1 ? findsOneWidget : findsNothing,
-          );
+          // The donut's center stays empty.
+          expect(find.text('Total'), findsNothing);
+          expect(find.textContaining('Total expenses'), findsNothing);
           if (stacked) {
             expect(find.byType(Table), findsNothing);
             expect(
@@ -203,7 +203,8 @@ void main() {
         await tester.pumpAndSettle();
         if (count == 0) {
           expect(find.byType(PieChart), findsNothing);
-          expect(find.text('Total expenses: \$0'), findsOneWidget);
+          expect(find.textContaining('Total expenses'), findsNothing);
+          expect(find.textContaining('No expenses this month'), findsOneWidget);
           return;
         }
         final pie = tester.widget<PieChart>(find.byType(PieChart));
@@ -222,9 +223,10 @@ void main() {
         );
         expect(find.text('October 2026'), findsNothing);
         expect(find.textContaining('Total expenses:'), findsNothing);
+        // With one category its legend row is the only place with the total.
         expect(
           find.text('\$${analytics.expenseMinor}'),
-          findsNWidgets(count == 1 ? 2 : 1),
+          count == 1 ? findsOneWidget : findsNothing,
         );
         if (count > 5) {
           final other = analytics.categoryMinor.entries
@@ -263,6 +265,84 @@ void main() {
       },
     );
   }
+
+  testWidgets('Legend wraps names between words and never shows 0%', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    const names = {
+      'home': 'Housing',
+      'other': 'Other expense',
+      'word': 'Telecommunications',
+    };
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        home: Scaffold(
+          body: Padding(
+            padding: const EdgeInsets.all(16),
+            child: SpendingOverview(
+              compact: true,
+              analytics: SpendingAnalytics(
+                profileId: 'a',
+                month: DateTime(2026, 10),
+                transactions: [
+                  for (final (id, amount) in [
+                    ('home', 10150000),
+                    ('other', 30000),
+                    ('word', 20000),
+                  ])
+                    FinancialTransaction(
+                      id: id,
+                      profileId: 'a',
+                      categoryId: id,
+                      amountMinor: amount,
+                      type: TransactionType.expense,
+                      occurredAt: DateTime(2026, 10, 1),
+                    ),
+                ],
+              ),
+              categories: [
+                for (final MapEntry(:key, :value) in names.entries)
+                  TransactionCategory(
+                    id: key,
+                    name: value,
+                    type: TransactionType.expense,
+                    iconKey: 'category',
+                    colorArgb: 0xFF000000,
+                    defaultBudgetBucket: null,
+                  ),
+              ],
+              formatAmount: (amount) =>
+                  '\$${(amount.toInt() / 100).toStringAsFixed(2)}',
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    RenderParagraph paragraph(String text) => tester.renderObject(
+      find.descendant(of: find.text(text), matching: find.byType(RichText)),
+    );
+    expect(find.text('<1%'), findsNWidgets(2));
+    expect(find.text('0%'), findsNothing);
+    final oneLine = tester.getSize(find.text('Housing')).height;
+    expect(
+      tester.getSize(find.text('Other expense')).height,
+      greaterThan(oneLine),
+    );
+    expect(paragraph('Other expense').didExceedMaxLines, isFalse);
+    expect(tester.getSize(find.text('Telecommunications')).height, oneLine);
+    expect(paragraph('Telecommunications').didExceedMaxLines, isTrue);
+    expect(
+      tester.getRect(find.text('Other expense')).left,
+      greaterThan(tester.getRect(find.byType(PieChart)).right),
+    );
+    expect(tester.takeException(), isNull);
+  });
 
   for (final (granularity, count, labels) in [
     (PeriodGranularity.day, 31, ['1', '8', '15', '22', '29']),

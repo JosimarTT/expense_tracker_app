@@ -734,8 +734,10 @@ user data.
   The trend uses the accent and container of its type: expense, income, or info
   for savings.
   Category legends use three aligned columns: category left, amount centered,
-  whole-number percentage right. Long category names use one-line ellipsis;
-  tapping the name reveals a tooltip and semantics retain the full name.
+  whole-number percentage right, or "<1%" for an amount that rounds to zero.
+  Long category names wrap to two lines, then end in an ellipsis; a name with a
+  word wider than its column stays on one line with an ellipsis, so no word
+  breaks. Tapping the name reveals a tooltip and semantics retain the full name.
   Place the legend below the donut when measured amounts, available width,
   or text scaling make a side-by-side layout too cramped. Never truncate money.
   Independently rounded percentages can sum to 99% or 101%.
@@ -748,12 +750,12 @@ user data.
   grouped categories, and tapping opens Stats, which retains the full breakdown.
   Stats repeats neither the period nor the total under "Expenses by category" or
   the trend title: the header and the Total expenses card give them.
-  Show Home's total only once: inside the donut if
-  it fits, otherwise above it. Large text or long amounts can still stack the
-  legend below the chart. Never shrink text or clip money to force two columns.
-  The donut's "Total" caption shows only with the amount inside it. When the
-  widest amount does not fit its column even below the chart, stack each legend
-  entry: category and percentage on one line, amount on the line below.
+  The donut's center is empty, and neither the donut nor its card repeats the
+  total: the summary cards give it. Large text or long amounts can still stack
+  the legend below the chart. Never shrink text or clip money to force two
+  columns. When the widest amount does not fit its column even below the chart,
+  stack each legend entry: category and percentage on one line, amount on the
+  line below.
   Use exact formatted amounts and named categories in legends; colors alone
   must not carry meaning. Daily-chart semantics list dates and amounts.
 - Never invent percentage changes, savings achievements, or chart segments.
