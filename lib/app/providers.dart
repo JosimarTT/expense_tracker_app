@@ -20,8 +20,10 @@ import '../features/schedules/data/local_schedule_repository.dart';
 import '../features/schedules/domain/transaction_schedule.dart';
 import '../features/settings/data/local_settings_repository.dart';
 import '../features/settings/domain/settings_repository.dart';
+import '../features/transactions/data/local_transaction_import_repository.dart';
 import '../features/transactions/data/local_transaction_repository.dart';
 import '../features/transactions/domain/transaction_filter.dart';
+import '../features/transactions/domain/transaction_import.dart';
 import '../features/transactions/domain/transaction_repository.dart';
 
 final databaseProvider = Provider<AppDatabase>((ref) {
@@ -55,6 +57,14 @@ final schedulesProvider = StreamProvider.autoDispose
 final transactionRepositoryProvider = Provider<TransactionRepository>(
   (ref) => LocalTransactionRepository(ref.watch(databaseProvider)),
 );
+
+final transactionImportRepositoryProvider =
+    Provider<TransactionImportRepository>(
+      (ref) => LocalTransactionImportRepository(
+        ref.watch(databaseProvider),
+        ref.watch(idGeneratorProvider),
+      ),
+    );
 
 /// All savings not yet spent, over every date.
 final savingsLeftProvider = StreamProvider.autoDispose.family<BigInt, String>(

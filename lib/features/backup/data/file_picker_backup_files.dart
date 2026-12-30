@@ -4,7 +4,7 @@ import 'package:file_picker/file_picker.dart';
 
 import '../domain/backup_repository.dart';
 
-/// Far above any real backup: 10,000 entries take a few megabytes.
+/// Far above any real backup or export: 10,000 entries take a few megabytes.
 const _maxBytes = 50 * 1024 * 1024;
 
 class FilePickerBackupFiles implements BackupFiles {
@@ -22,21 +22,19 @@ class FilePickerBackupFiles implements BackupFiles {
       null;
 
   @override
-  Future<String?> pick() async {
+  Future<String?> pick({required String unreadable}) async {
     // Any type: Android does not reliably filter for .json files.
     final file = await FilePicker.pickFile();
     if (file == null) return null;
     try {
       if ((await file.length() ?? 0) > _maxBytes) {
-        throw const FormatException('This file is too large to be a backup.');
+        throw const FormatException('This file is too large.');
       }
       final bytes = await file.readAsBytes();
       try {
         return utf8.decode(bytes);
       } on FormatException {
-        throw const FormatException(
-          'This file is not an Expense Tracker backup.',
-        );
+        throw FormatException(unreadable);
       }
     } finally {
       // The picker leaves a readable copy of the data in the app's cache.

@@ -11,6 +11,8 @@ import '../../../core/widgets/error_snack_bar.dart';
 import '../../profiles/domain/profile.dart';
 import '../../transactions/domain/transaction_csv.dart';
 import '../../transactions/domain/transaction_filter.dart';
+import '../../transactions/domain/transaction_import.dart';
+import '../../transactions/presentation/import_dialog.dart';
 import 'restore_dialog.dart';
 
 /// Picks a backup file and restores it. With [everything] it replaces all data;
@@ -24,7 +26,9 @@ Future<bool> restoreBackup(
 }) async {
   final messenger = ScaffoldMessenger.of(context);
   try {
-    final contents = await ref.read(backupFilesProvider).pick();
+    final contents = await ref
+        .read(backupFilesProvider)
+        .pick(unreadable: 'This file is not an Expense Tracker backup.');
     if (contents == null || !context.mounted) return false;
     final repository = ref.read(backupRepositoryProvider);
     final info = await repository.inspect(contents);
@@ -75,6 +79,17 @@ Future<bool> restoreBackup(
   }
 }
 
+/// Whether the device's region writes the day before the month.
+bool _writesDayFirst(BuildContext context) {
+  final locale = Intl.verifiedLocale(
+    deviceLocale(context),
+    DateFormat.localeExists,
+    onFailure: (_) => 'en_US',
+  );
+  final pattern = DateFormat.yMd(locale).pattern!;
+  return pattern.indexOf('d') < pattern.indexOf('M');
+}
+
 /// The Profile tab's file rows, under "Backup" and "Spreadsheet" headings.
 class BackupSettings extends ConsumerStatefulWidget {
   const BackupSettings({
@@ -83,7 +98,7 @@ class BackupSettings extends ConsumerStatefulWidget {
     super.key,
   });
 
-  /// The profile whose transactions the CSV export saves.
+  /// The profile whose transactions the CSV export saves and import changes.
   final LocalProfile profile;
 
   /// Null while a restore cannot start. Completes when the restore ends.
@@ -97,6 +112,7 @@ class _BackupSettingsState extends ConsumerState<BackupSettings> {
   bool _exporting = false;
   bool _restoring = false;
   bool _exportingCsv = false;
+  bool _importingCsv = false;
 
   Future<void> _export() async {
     setState(() => _exporting = true);
@@ -177,6 +193,74 @@ class _BackupSettingsState extends ConsumerState<BackupSettings> {
     }
   }
 
+  Future<void> _importCsv() async {
+    setState(() => _importingCsv = true);
+    // Read everything first: the tab may close while the import runs.
+    final profile = widget.profile;
+    final repository = ref.read(transactionImportRepositoryProvider);
+    final files = ref.read(backupFilesProvider);
+    var dayFirst = _writesDayFirst(context);
+    final messenger = ScaffoldMessenger.of(context);
+    // A leftover Undo must not add an old entry to the imported data.
+    messenger.clearSnackBars();
+    try {
+      final contents = await files.pick(
+        unreadable:
+            'This file is not UTF-8 text. Save it as "CSV UTF-8" and try '
+            'again.',
+      );
+      if (contents == null) return;
+      Future<ImportPreview> preview(bool dayFirst) =>
+          repository.preview(profile.id, contents, dayFirst: dayFirst);
+      final first = await preview(dayFirst);
+      if (!mounted) return;
+      final choice = await showAdaptiveForm<ImportChoice>(
+        context: context,
+        builder: (_) => ImportDialog(
+          profileName: profile.name,
+          preview: first,
+          dayFirst: dayFirst,
+          reload: preview,
+        ),
+      );
+      if (choice == null) return;
+      if (choice.mode == ImportMode.replace) {
+        if (!mounted) return;
+        final changes = choice.preview.replace;
+        final confirmed = await confirmDelete(
+          context,
+          title: 'Replace transactions?',
+          message:
+              'To match the file, "${profile.name}" gets ${changes.added} '
+              'added, ${changes.changed} changed and ${changes.deleted} '
+              'deleted. This cannot be undone.',
+          confirmLabel: 'Replace',
+        );
+        if (!confirmed) return;
+      }
+      final written = await repository.import(
+        profile.id,
+        contents,
+        mode: choice.mode,
+        dayFirst: choice.dayFirst,
+      );
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            choice.mode == ImportMode.add
+                ? 'Imported: ${written.added} added.'
+                : 'Imported: ${written.added} added, ${written.changed} '
+                      'changed, ${written.deleted} deleted.',
+          ),
+        ),
+      );
+    } on Object catch (error) {
+      showErrorSnackBar(messenger, 'import the transactions', error);
+    } finally {
+      if (mounted) setState(() => _importingCsv = false);
+    }
+  }
+
   Future<void> _restore() async {
     setState(() => _restoring = true);
     try {
@@ -188,7 +272,7 @@ class _BackupSettingsState extends ConsumerState<BackupSettings> {
 
   @override
   Widget build(BuildContext context) {
-    final busy = _exporting || _restoring || _exportingCsv;
+    final busy = _exporting || _restoring || _exportingCsv || _importingCsv;
     final headingStyle = Theme.of(context).textTheme.titleMedium;
     Widget section(String title, List<Widget> rows) => Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -250,6 +334,21 @@ class _BackupSettingsState extends ConsumerState<BackupSettings> {
             ),
             enabled: !busy,
             onTap: _exportCsv,
+          ),
+          const Divider(height: 1),
+          ListTile(
+            key: const Key('import-csv'),
+            contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+            leading: const Icon(Icons.post_add),
+            title: const Text('Import transactions'),
+            subtitle: Text(
+              _importingCsv
+                  ? 'Importing…'
+                  : 'Add or replace "${widget.profile.name}" transactions '
+                        'from a CSV file.',
+            ),
+            enabled: !busy,
+            onTap: _importCsv,
           ),
         ]),
       ],

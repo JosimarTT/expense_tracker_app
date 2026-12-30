@@ -403,6 +403,9 @@ instruction that all current buttons already implement one.
 - Pick dates with `DateField`: an input with a label, the date and a calendar
   icon, tappable as a whole. An optional date has a clear button. Do not use a
   text button for a date.
+- Choose between modes whose effects need explaining with radio rows: the circle
+  leading, no side padding, and under each title what it would do. The first is
+  preselected.
 - Management lists (categories, schedules) are pages opened from Profile, never
   dialogs: app bar, 16px gutter, 760px maximum width, content in cards, and the
   add button pinned at the bottom.
@@ -492,12 +495,22 @@ user data.
   with a leading icon and a chevron. The second has the automatic savings switch and the
   appearance rows, each with a leading icon. The third and fourth each have a
   `titleMedium` heading 8px above: "Backup" with Back up data and Restore backup,
-  and "Spreadsheet" with Export transactions. Their rows have a leading icon and a
-  short, plain explanation that says "Saving…", "Restoring…" or "Exporting…" while
-  it runs; all three rows are disabled meanwhile. Export transactions saves every
-  transaction of the selected profile as CSV, newest first, and shows "Exported N
-  transactions.", or "No transactions to export." without opening a dialog. Delete
-  profile follows as an error-colored outlined button.
+  and "Spreadsheet" with Export transactions and Import transactions. Their rows
+  have a leading icon and a short, plain explanation that says "Saving…",
+  "Restoring…", "Exporting…" or "Importing…" while it runs; all four rows are
+  disabled meanwhile. Export transactions saves every transaction of the selected
+  profile as CSV, newest first, and shows "Exported N transactions.", or "No
+  transactions to export." without opening a dialog. Delete profile follows as an
+  error-colored outlined button.
+- Import transactions picks a CSV file, then opens an "Import transactions" form:
+  the file's transaction count and the profile, "Add" and "Replace" radio rows
+  with their counts, then notes on new categories, rows without an ID and skipped
+  unused money, each only when it applies. When the file leaves the order of day
+  and month open, a "Date order" dropdown above the rows shows one of its dates
+  read both ways, preselected from the device's region. "Import" is disabled when
+  the chosen mode changes nothing. Replace needs a further `confirmDelete`
+  confirmation with the counts and a "Replace" button. A file that cannot be read
+  shows no form, only the reason.
 - Restoring from the Profile tab opens a "Restore backup" form with the backup's
   date and one checkbox row per profile in it, all ticked, the box leading. Each
   row says whether it replaces a profile on this device, with both transaction

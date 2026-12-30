@@ -5,6 +5,7 @@ import 'package:expense_tracker_app/app/expense_tracker_app.dart';
 import 'package:expense_tracker_app/app/providers.dart';
 import 'package:expense_tracker_app/core/database/app_database.dart'
     hide TransactionSchedule;
+import 'package:expense_tracker_app/core/database/wall_clock.dart';
 import 'package:expense_tracker_app/core/ids/id_generator.dart';
 import 'package:expense_tracker_app/features/backup/data/local_backup_repository.dart';
 import 'package:expense_tracker_app/features/backup/domain/backup_repository.dart';
@@ -45,7 +46,7 @@ class FakeFiles implements BackupFiles {
   }
 
   @override
-  Future<String?> pick() async {
+  Future<String?> pick({required String unreadable}) async {
     if (pickError case final error?) throw error;
     return picked;
   }
@@ -169,6 +170,7 @@ void main() {
       top('Restore backup'),
       top('Spreadsheet'),
       top('Export transactions'),
+      top('Import transactions'),
     ];
     expect(order, [...order]..sort());
     await close(tester);
@@ -504,6 +506,192 @@ void main() {
       find.text('Backup restored without "Broken", which is damaged.'),
       findsOneWidget,
     );
+    await close(tester);
+  });
+
+  String csv(List<String> rows) =>
+      'Date,Time,Type,Category,Amount,Currency,Paid from savings,Notes,ID\r\n'
+      '${rows.join('\r\n')}\r\n';
+
+  String line(
+    String id, {
+    String date = '2025-01-01',
+    String amount = '1.00',
+    String category = 'Groceries',
+  }) => '$date,00:00,Expense,$category,$amount,USD,No,row 0,$id';
+
+  Future<List<Transaction>> active(WidgetTester tester) async => [
+    for (final row in (await tester.runAsync(
+      () => db.select(db.transactions).get(),
+    ))!)
+      if (row.deletedAt == null) row,
+  ];
+
+  /// Opens the import form for a file of [rows], with [existing] entries.
+  Future<void> openImport(
+    WidgetTester tester,
+    List<String> rows, {
+    int existing = 1,
+  }) async {
+    await createProfile(db, 'Personal');
+    await addTransactions(existing);
+    // Narrow screens show no tab labels, so the row opens its tab by key.
+    await open(tester);
+    files.picked = csv(rows);
+    await tapProfileRow(tester, 'import-csv');
+  }
+
+  Finder importButton() => find.widgetWithText(FilledButton, 'Import');
+
+  Future<void> tapImport(WidgetTester tester) async {
+    await tester.ensureVisible(importButton());
+    await tester.pumpAndSettle();
+    await tester.tap(importButton());
+    await settle(tester);
+    await settle(tester);
+  }
+
+  testWidgets('import adds the new rows of a file', (tester) async {
+    await openImport(tester, [
+      line('row 0', amount: '9.00'),
+      line('', category: 'Pets'),
+    ]);
+
+    expect(find.text('2 transactions for "Personal".'), findsOneWidget);
+    expect(
+      find.text('1 new. The one already on this device stays as it is.'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('New categories: Pets.'), findsOneWidget);
+    expect(find.textContaining('1 row without an ID'), findsOneWidget);
+    expect(find.byKey(const Key('import-date-order')), findsNothing);
+    await tapImport(tester);
+
+    expect(find.text('Imported: 1 added.'), findsOneWidget);
+    expect([
+      for (final row in await active(tester)) row.amountMinor,
+    ], unorderedEquals([100, 100]));
+    await close(tester);
+  });
+
+  testWidgets('import replaces only after a confirmation', (tester) async {
+    await openImport(tester, [line('row 0', amount: '9.00')], existing: 2);
+    // Adding would change nothing.
+    expect(tester.widget<FilledButton>(importButton()).onPressed, isNull);
+
+    await tester.tap(find.byKey(const Key('import-replace')));
+    await tester.pumpAndSettle();
+    expect(
+      find.textContaining('0 added, 1 changed, 1 deleted.'),
+      findsOneWidget,
+    );
+    await tapImport(tester);
+    expect(find.text('Replace transactions?'), findsOneWidget);
+    expect(
+      find.textContaining('0 added, 1 changed and 1 deleted'),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('Cancel'));
+    await settle(tester);
+    expect(await active(tester), hasLength(2));
+
+    await tapProfileRow(tester, 'import-csv');
+    await tester.tap(find.byKey(const Key('import-replace')));
+    await tester.pumpAndSettle();
+    await tapImport(tester);
+    await tester.tap(find.widgetWithText(FilledButton, 'Replace'));
+    await settle(tester);
+    await settle(tester);
+
+    expect(
+      find.text('Imported: 0 added, 1 changed, 1 deleted.'),
+      findsOneWidget,
+    );
+    expect((await active(tester)).single.amountMinor, 900);
+    await close(tester);
+  });
+
+  testWidgets('import asks the date order only when the file leaves it open', (
+    tester,
+  ) async {
+    await openImport(tester, [line('new', date: '3/5/2026')]);
+    // The test device is American, so the month comes first.
+    expect(find.text('Month first'), findsOneWidget);
+    expect(find.text('3/5/2026 is read as Mar 5, 2026.'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('import-date-order')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Day first: 3/5/2026 is May 3, 2026').last);
+    await settle(tester);
+    expect(find.text('3/5/2026 is read as May 3, 2026.'), findsOneWidget);
+    await tapImport(tester);
+
+    final added = (await active(tester))
+        .singleWhere((row) => row.transactionId == 'new');
+    expect(
+      fromWallClockMillis(added.occurredAt).toLocal(),
+      DateTime(2026, 5, 3),
+    );
+    await close(tester);
+  });
+
+  testWidgets('a file that cannot be read is explained', (tester) async {
+    await openImport(tester, [line('new', amount: 'x')]);
+
+    expect(
+      find.textContaining('Could not import the transactions: Row 2: '),
+      findsOneWidget,
+    );
+    expect(importButton(), findsNothing);
+    expect(await active(tester), hasLength(1));
+    await close(tester);
+  });
+
+  testWidgets('an import drops the Undo of an earlier deletion', (
+    tester,
+  ) async {
+    await createProfile(db, 'Personal');
+    await LocalTransactionRepository(db).save(
+      FinancialTransaction(
+        id: 'coffee',
+        profileId: 'a',
+        notes: 'Coffee',
+        amountMinor: 100,
+        type: TransactionType.expense,
+        categoryId: 'groceries',
+        occurredAt: DateTime.now(),
+      ),
+    );
+    await open(tester);
+    await tester.tap(find.byKey(const Key('dashboard-tab-1')));
+    await settle(tester);
+    await tester.scrollUntilVisible(find.text('Coffee'), 100);
+    await tester.drag(find.text('Coffee'), const Offset(-500, 0));
+    await settle(tester);
+    expect(find.text('Undo'), findsOneWidget);
+
+    files.picked = csv([line('new')]);
+    await tapProfileRow(tester, 'import-csv');
+    expect(find.text('Undo'), findsNothing);
+    await close(tester);
+  });
+
+  testWidgets('the import form fits a narrow screen with large text', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.devicePixelRatio = 1;
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearAllTestValues);
+
+    await openImport(tester, [
+      line('', date: '3/5/2026', category: 'A rather long new category name'),
+    ]);
+    await tapImport(tester);
+
+    expect(tester.takeException(), isNull);
+    expect(await active(tester), hasLength(2));
     await close(tester);
   });
 }

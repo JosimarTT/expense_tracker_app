@@ -267,7 +267,7 @@ Drift's generated JSON. Amounts stay integers.
 The Profile tab exports every transaction of the selected profile, newest first,
 as one CSV file
 (`lib/features/transactions/domain/transaction_csv.dart`). CSV is for
-spreadsheets and a later import; it is not a backup.
+spreadsheets and the import below; it is not a backup.
 
 `Date, Time, Type, Category, Amount, Currency, Paid from savings, Notes, ID`
 
@@ -280,6 +280,30 @@ spreadsheets and a later import; it is not a backup.
   decimals with a comma, so do the amounts, and `;` separates the columns.
 - Notes are written unchanged, so a spreadsheet may read one starting with `=`,
   `+` or `-` as a formula.
+
+## CSV import
+
+The Profile tab imports such a file into the selected profile, also after a
+spreadsheet saved it again. The form shows the effect before anything is written.
+
+- **Add** writes the rows whose ID the profile does not have, a deleted
+  transaction included, which restores it. A row without an ID is new each time.
+- **Replace** also changes the rows that differ and tombstones the transactions
+  missing from the file. A row in the stored minute keeps its seconds. Budgets
+  and schedules are not touched.
+- All nine columns are required, in any order; others are ignored. Columns are
+  split by `,` or `;`, whichever the header uses more.
+- One unreadable row refuses the whole file, since Replace would take it for a
+  removed one. The message names the first such spreadsheet row.
+- Dates are `YYYY-MM-DD`, or day and month with the year last. One order must fit
+  the whole file; when both do, the user chooses. Years are 1900 to 2199.
+- Amounts have no grouping. With three decimals, a dot in a `;` file or a comma
+  in a `,` file is refused, since it could mean thousands. The currency must be
+  the profile's.
+- Categories match by type and name, preferring the entry's own, then an active
+  one. A missing one is created, and as Wants for an expense.
+- "Unused money" rows are skipped. The app recalculates those entries afterwards.
+- The import runs in one database transaction, so a failure changes nothing.
 
 ## Reporting
 

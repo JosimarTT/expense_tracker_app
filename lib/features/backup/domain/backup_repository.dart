@@ -62,6 +62,7 @@ abstract interface class BackupFiles {
   });
 
   /// The chosen file's text, or null if the user cancels. Throws a
-  /// [FormatException] for a file that cannot be a backup.
-  Future<String?> pick();
+  /// [FormatException] for a file too large to read, or with the message
+  /// [unreadable] for one that is not UTF-8 text.
+  Future<String?> pick({required String unreadable});
 }
