@@ -403,13 +403,14 @@ instruction that all current buttons already implement one.
 - Preserve selected semantics, keyboard interaction, and currency-name tooltips.
 - These are selectable controls styled as compact badges, not passive labels.
 
-### 7.4 Currency/privacy notice
+### 7.4 Currency notice
 
 - Light: primarySubtle fill and noticeBorder outline at 70% opacity.
 - Dark: darkSurfaceWarm fill and darkBorder outline.
 - Both: opaque progress lock icon, size 18; 10px text gap.
 - Text uses supporting body size but primary text color for readability.
-- Explain currency locking and on-device storage; do not present it as a failure.
+- Say only that the currency cannot be changed later; do not present it as a
+  failure. The welcome screen says where data is saved.
 - Do not reuse coral/error styling for this informational notice.
 
 ### 7.5 Shared form, loading, and error behavior

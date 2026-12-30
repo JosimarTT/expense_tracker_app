@@ -98,17 +98,13 @@ Future<void> tapVisible(WidgetTester tester, Finder finder) async {
 }
 
 void main() {
-  testWidgets('says once where data is saved', (tester) async {
+  testWidgets('the notice only says that the currency is final', (
+    tester,
+  ) async {
     await _openForm(tester, _RecordingRepository());
 
-    expect(
-      find.text(
-        'Currency cannot be changed later. Your data is saved on this device.',
-      ),
-      findsOneWidget,
-    );
-    expect(find.textContaining('this device'), findsOneWidget);
-    expect(find.textContaining('stays on'), findsNothing);
+    expect(find.text('Currency cannot be changed later.'), findsOneWidget);
+    expect(find.textContaining('this device'), findsNothing);
   });
 
   for (final brightness in Brightness.values) {

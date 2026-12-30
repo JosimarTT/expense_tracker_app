@@ -334,7 +334,7 @@ class _ProfileDialogState extends ConsumerState<ProfileDialog> {
                       const SizedBox(width: 10),
                       Expanded(
                         child: Text(
-                          'Currency cannot be changed later. Your data is saved on this device.',
+                          'Currency cannot be changed later.',
                           style: theme.textTheme.bodyMedium?.copyWith(
                             color: colors.onSurface,
                           ),
