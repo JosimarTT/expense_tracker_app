@@ -135,7 +135,8 @@ records by their time fields.
   are displayed.
 - Archiving hides a category from new entries and keeps its history; it can be
   restored. Permanent deletion is a separate action, allowed only when no active
-  transaction or schedule uses the category.
+  transaction or unfinished schedule uses the category. It also removes the
+  category's completed schedules and their log.
 - A category's type cannot change once a transaction or schedule references it.
 - The category form rejects a name already used by another category of the same
   type, archived ones included, ignoring case and outer spaces. The database does

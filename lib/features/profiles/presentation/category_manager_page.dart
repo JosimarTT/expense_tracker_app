@@ -26,31 +26,40 @@ class _CategoryManagerPageState extends ConsumerState<CategoryManagerPage> {
   bool _showArchived = false;
   String get profileId => widget.profile.id;
 
+  /// Names of the category's completed or unfinished schedules, or null after
+  /// reporting that they could not be read.
+  Future<List<String>?> _scheduleNames(
+    TransactionCategory category, {
+    required bool completed,
+  }) async {
+    try {
+      final schedules = await ref
+          .read(scheduleRepositoryProvider)
+          .watchSchedules(profileId)
+          .first;
+      return [
+        for (final schedule in schedules)
+          if (schedule.categoryId == category.id &&
+              (schedule.nextDate == null) == completed)
+            schedule.name,
+      ];
+    } on Object catch (error) {
+      if (mounted) {
+        showErrorSnackBar(
+          ScaffoldMessenger.of(context),
+          'check schedules',
+          error,
+        );
+      }
+      return null;
+    }
+  }
+
   Future<void> _archive(TransactionCategory category) async {
     final archived = !category.isArchived;
     if (archived) {
-      final List<String> affected;
-      try {
-        final schedules = await ref
-            .read(scheduleRepositoryProvider)
-            .watchSchedules(profileId)
-            .first;
-        affected = [
-          for (final schedule in schedules)
-            if (schedule.categoryId == category.id && schedule.nextDate != null)
-              schedule.name,
-        ];
-      } on Object catch (error) {
-        if (mounted) {
-          showErrorSnackBar(
-            ScaffoldMessenger.of(context),
-            'check schedules',
-            error,
-          );
-        }
-        return;
-      }
-      if (!mounted) return;
+      final affected = await _scheduleNames(category, completed: false);
+      if (affected == null || !mounted) return;
       final confirmed = await showDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
@@ -106,12 +115,14 @@ class _CategoryManagerPageState extends ConsumerState<CategoryManagerPage> {
   }
 
   Future<void> _delete(TransactionCategory category) async {
+    final completed = await _scheduleNames(category, completed: true);
+    if (completed == null || !mounted) return;
     final confirmed = await confirmDelete(
       context,
       title: 'Delete category permanently?',
       message:
           'Permanently delete "${category.name}"? This cannot be undone. '
-          'Categories with active transactions or schedules cannot be deleted. '
+          '${completed.isEmpty ? '' : 'Its completed schedules will also be deleted: ${completed.join(', ')}. '}'
           'Previously deleted records linked to this category will also be permanently removed.',
       confirmLabel: 'Delete permanently',
     );
@@ -288,7 +299,7 @@ class _CategoryManagerPageState extends ConsumerState<CategoryManagerPage> {
                 : IconButton(
                     tooltip: snapshot.data == true
                         ? 'Delete ${category.name} permanently'
-                        : 'Active transactions or schedules prevent permanent deletion',
+                        : 'Transactions or unfinished schedules prevent permanent deletion',
                     onPressed: snapshot.data == true
                         ? () => _delete(category)
                         : null,

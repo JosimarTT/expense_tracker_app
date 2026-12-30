@@ -202,7 +202,7 @@ void main() {
       );
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Delete Dining out permanently'));
-      await tester.pumpAndSettle();
+      await settle(tester);
       final confirm = find.widgetWithText(FilledButton, 'Delete permanently');
       expect(
         tester
@@ -219,6 +219,72 @@ void main() {
       await tester.pumpAndSettle();
     },
   );
+
+  for (final completed in [true, false]) {
+    testWidgets('${completed ? 'A completed' : 'An unfinished'} schedule '
+        '${completed ? 'is deleted with its category' : 'keeps its category'}', (
+      tester,
+    ) async {
+      await tester.runAsync(() async {
+        final schedules = LocalScheduleRepository(db, UuidV7IdGenerator());
+        await schedules.save(
+          TransactionSchedule(
+            id: 'course',
+            profileId: 'a',
+            name: 'Course',
+            amountMinor: 100,
+            type: TransactionType.expense,
+            categoryId: 'dining',
+            startDate: DateTime(2026, 1, 1),
+            repeatUnit: RepeatUnit.once,
+          ),
+        );
+        if (completed) {
+          await schedules.postOrSkip(
+            profileId: 'a',
+            scheduleId: 'course',
+            expectedIndex: 0,
+            now: DateTime(2026, 1, 1),
+            skip: true,
+          );
+        }
+        await LocalCategoryRepository(db)
+            .setArchived(profileId: 'a', categoryId: 'dining', archived: true);
+      });
+      await open(tester, const CategoryManagerPage(profile: profile));
+      await tester.tap(find.text('Show archived'));
+      await settle(tester);
+      final delete = find.byTooltip(
+        completed
+            ? 'Delete Dining out permanently'
+            : 'Transactions or unfinished schedules prevent permanent deletion',
+      );
+      await tester.scrollUntilVisible(delete, 200);
+      await tester.ensureVisible(delete);
+      await tester.pumpAndSettle();
+      await tester.tap(delete);
+      await settle(tester);
+      if (completed) {
+        expect(
+          find.textContaining(
+            'Its completed schedules will also be deleted: Course. ',
+          ),
+          findsOneWidget,
+        );
+        await tester.tap(find.text('Delete permanently'));
+        await settle(tester);
+        expect(find.text('Dining out'), findsNothing);
+      } else {
+        expect(find.text('Delete category permanently?'), findsNothing);
+      }
+      expect(
+        await tester.runAsync(() => db.select(db.transactionSchedules).get()),
+        hasLength(completed ? 0 : 1),
+      );
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpAndSettle();
+    });
+  }
 
   BudgetRule budget(int month, List<int> bps) => BudgetRule(
     id: 'budget-$month',

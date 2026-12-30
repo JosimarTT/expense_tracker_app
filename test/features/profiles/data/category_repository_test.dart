@@ -1,7 +1,10 @@
 import 'package:expense_tracker_app/features/profiles/data/local_category_repository.dart';
 import 'package:drift/native.dart';
+import 'package:expense_tracker_app/core/ids/id_generator.dart';
+import 'package:expense_tracker_app/features/schedules/data/local_schedule_repository.dart';
+import 'package:expense_tracker_app/features/schedules/domain/transaction_schedule.dart';
 import 'package:expense_tracker_app/core/database/app_database.dart'
-    hide BudgetBucket;
+    hide BudgetBucket, TransactionSchedule;
 import 'package:expense_tracker_app/features/profiles/data/local_profile_repository.dart';
 import 'package:expense_tracker_app/features/profiles/domain/category_options.dart';
 import 'package:expense_tracker_app/features/profiles/domain/profile.dart';
@@ -169,6 +172,122 @@ void main() {
       );
     },
   );
+
+  TransactionSchedule schedule(
+    String id, {
+    String profileId = 'a',
+    RepeatUnit repeatUnit = RepeatUnit.once,
+    DateTime? endDate,
+    bool automatic = false,
+  }) => TransactionSchedule(
+    id: id,
+    profileId: profileId,
+    name: id,
+    amountMinor: 500,
+    type: TransactionType.expense,
+    categoryId: 'custom',
+    startDate: DateTime(2026, 1, 1),
+    endDate: endDate,
+    repeatUnit: repeatUnit,
+    automatic: automatic,
+  );
+
+  test(
+    'Permanent deletion removes completed schedules and keeps moved entries',
+    () async {
+      final schedules = LocalScheduleRepository(db, UuidV7IdGenerator());
+      await LocalProfileRepository(db).create(
+        const LocalProfile(
+          id: 'b',
+          name: 'Other',
+          currencyCode: 'USD',
+          currencyScale: 2,
+        ),
+      );
+      for (final profileId in ['a', 'b']) {
+        await repository.save(profileId, category());
+        await schedules.save(
+          schedule('once', profileId: profileId, automatic: true),
+        );
+        await schedules.save(
+          schedule(
+            'ended',
+            profileId: profileId,
+            repeatUnit: RepeatUnit.month,
+            endDate: DateTime(2026, 1, 31),
+          ),
+        );
+        await schedules.postDueAutomatic(profileId, DateTime(2026, 3));
+        await schedules.postOrSkip(
+          profileId: profileId,
+          scheduleId: 'ended',
+          expectedIndex: 0,
+          now: DateTime(2026, 3),
+          skip: true,
+        );
+      }
+      final posted = (await transactions.watchAll('a').first).single;
+      await transactions.save(
+        FinancialTransaction(
+          id: posted.id,
+          profileId: 'a',
+          amountMinor: posted.amountMinor,
+          type: posted.type,
+          categoryId: 'dining',
+          occurredAt: posted.occurredAt,
+        ),
+      );
+
+      expect(
+        await repository.canDelete(profileId: 'a', categoryId: 'custom'),
+        isTrue,
+      );
+      await repository.delete(profileId: 'a', categoryId: 'custom');
+
+      final rows = await db.select(db.transactionSchedules).get();
+      expect(rows.map((row) => row.profileId), ['b', 'b']);
+      final occurrences = await db.select(db.scheduleOccurrences).get();
+      expect(occurrences.map((row) => row.profileId), ['b', 'b']);
+      expect((await transactions.watchAll('a').first).single.id, posted.id);
+    },
+  );
+
+  for (final paused in [false, true]) {
+    test(
+      'A ${paused ? 'paused' : 'running'} unfinished schedule blocks deletion',
+      () async {
+        final schedules = LocalScheduleRepository(db, UuidV7IdGenerator());
+        await repository.save('a', category());
+        await schedules.save(schedule('done'));
+        await schedules.postOrSkip(
+          profileId: 'a',
+          scheduleId: 'done',
+          expectedIndex: 0,
+          now: DateTime(2026, 3),
+          skip: true,
+        );
+        await schedules.save(schedule('open', repeatUnit: RepeatUnit.month));
+        if (paused) {
+          await schedules.setPaused(
+            profileId: 'a',
+            scheduleId: 'open',
+            paused: true,
+          );
+        }
+
+        expect(
+          await repository.canDelete(profileId: 'a', categoryId: 'custom'),
+          isFalse,
+        );
+        await expectLater(
+          repository.delete(profileId: 'a', categoryId: 'custom'),
+          throwsStateError,
+        );
+        expect(await db.select(db.transactionSchedules).get(), hasLength(2));
+        expect(await db.select(db.scheduleOccurrences).get(), hasLength(1));
+      },
+    );
+  }
 
   test(
     'Failed permanent deletion rolls back cleanup of deleted dependents',

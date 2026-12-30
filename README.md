@@ -38,8 +38,8 @@ The phone's own backups (Google or iCloud) may include the database.
   from Home or the Schedules page, with an adjustable amount. Due entries can be skipped. Schedules can be paused,
   and missed dates can be skipped or kept when resuming.
 - **Categories:** 12 starter categories per profile, plus custom ones with
-  predefined icons and colors. Categories can be archived and restored; unused ones
-  can be deleted.
+  predefined icons and colors. Categories can be archived and restored; ones without
+  transactions or unfinished schedules can be deleted.
 
 Savings are records only: the app has no accounts or balances and moves no money.
 

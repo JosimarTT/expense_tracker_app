@@ -2,6 +2,8 @@ import 'package:drift/drift.dart';
 
 import '../../../core/ids/require_id.dart';
 import '../../../core/database/app_database.dart';
+import '../../schedules/data/local_schedule_repository.dart'
+    show scheduleFromRow;
 import '../../transactions/domain/financial_transaction.dart';
 import '../domain/category.dart';
 import '../domain/category_options.dart';
@@ -143,23 +145,26 @@ class LocalCategoryRepository implements CategoryRepository {
     requireId(profileId);
     requireId(categoryId);
     if (categoryId == TransactionCategory.unusedMoneyId) return false;
-    final references = await _database
-        .customSelect(
-          '''SELECT EXISTS(
-        SELECT 1 FROM transactions WHERE profile_id = ? AND category_id = ? AND deleted_at IS NULL
-        UNION ALL
-        SELECT 1 FROM transaction_schedules WHERE profile_id = ? AND category_id = ? AND deleted_at IS NULL
-      ) AS referenced''',
-          variables: [
-            Variable(profileId),
-            Variable(categoryId),
-            Variable(profileId),
-            Variable(categoryId),
-          ],
-          readsFrom: {_database.transactions, _database.transactionSchedules},
-        )
-        .getSingle();
-    return references.read<int>('referenced') == 0;
+    final transaction =
+        await (_database.select(_database.transactions)
+              ..where(
+                (row) =>
+                    row.profileId.equals(profileId) &
+                    row.categoryId.equals(categoryId) &
+                    row.deletedAt.isNull(),
+              )
+              ..limit(1))
+            .getSingleOrNull();
+    if (transaction != null) return false;
+    final schedules =
+        await (_database.select(_database.transactionSchedules)..where(
+              (row) =>
+                  row.profileId.equals(profileId) &
+                  row.categoryId.equals(categoryId) &
+                  row.deletedAt.isNull(),
+            ))
+            .get();
+    return schedules.every((row) => scheduleFromRow(row).nextDate == null);
   }
 
   @override
@@ -217,29 +222,27 @@ class LocalCategoryRepository implements CategoryRepository {
       if (category == null) throw StateError('No category found.');
       if (!await canDelete(profileId: profileId, categoryId: categoryId)) {
         throw StateError(
-          'This category has active transactions or schedules. Archive it instead.',
+          'This category has transactions or unfinished schedules. Archive it instead.',
         );
       }
-      // Permanent category removal also purges its deleted dependents.
-      final deletedSchedules =
-          _database.selectOnly(_database.transactionSchedules)
-            ..addColumns([_database.transactionSchedules.scheduleId])
-            ..where(
-              _database.transactionSchedules.profileId.equals(profileId) &
-                  _database.transactionSchedules.categoryId.equals(categoryId) &
-                  _database.transactionSchedules.deletedAt.isNotNull(),
-            );
+      // Permanent category removal also purges its deleted transactions and its
+      // canceled or completed schedules.
+      final schedules = _database.selectOnly(_database.transactionSchedules)
+        ..addColumns([_database.transactionSchedules.scheduleId])
+        ..where(
+          _database.transactionSchedules.profileId.equals(profileId) &
+              _database.transactionSchedules.categoryId.equals(categoryId),
+        );
       await (_database.delete(_database.scheduleOccurrences)..where(
             (row) =>
                 row.profileId.equals(profileId) &
-                row.scheduleId.isInQuery(deletedSchedules),
+                row.scheduleId.isInQuery(schedules),
           ))
           .go();
       await (_database.delete(_database.transactionSchedules)..where(
             (row) =>
                 row.profileId.equals(profileId) &
-                row.categoryId.equals(categoryId) &
-                row.deletedAt.isNotNull(),
+                row.categoryId.equals(categoryId),
           ))
           .go();
       await (_database.delete(_database.transactions)..where(
