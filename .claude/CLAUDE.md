@@ -49,6 +49,11 @@ Agent instructions for this Flutter app: local-first, Android and iOS, Riverpod 
 ## Checks
 
 - Add or update focused behavior tests with each code change. A test must fail when the change is reverted.
+- Hard rule: nothing may hang. Run tests as `timeout 60 flutter test --timeout 30s`, with the output written to a log
+  file, not piped through a filter. Allow longer only if the log shows tests still progressing, such as on a first build.
+- On an emulator, limit each command to 1 minute, or 5 for a build or install. Before a deliberate wait, say why and how
+  long.
+- At a limit, stop the run and any processes it left behind (never the user's), tell the user, and find the cause.
 - Iterate with `flutter test <path>`. Before completing code changes, run `flutter analyze`, `flutter test` and
   `flutter build apk --debug`. Report failures and checks not run.
 - After a non-trivial code change, you may test it on an Android emulator, starting one if none is running. The
