@@ -1,5 +1,7 @@
 import 'package:expense_tracker_app/app/theme/app_theme.dart';
+import 'package:expense_tracker_app/core/widgets/selection_badge.dart';
 import 'package:expense_tracker_app/features/profiles/domain/category.dart';
+import 'package:expense_tracker_app/features/profiles/presentation/category_avatar.dart';
 import 'package:expense_tracker_app/features/transactions/domain/financial_transaction.dart';
 import 'package:expense_tracker_app/features/transactions/presentation/category_grid.dart';
 import 'package:flutter/rendering.dart';
@@ -93,6 +95,51 @@ void main() {
       tester.getSemantics(tile('Food')),
       isSemantics(label: 'Food', isSelected: false),
     );
+  });
+
+  testWidgets('Only the selected tile has a border and a corner check', (
+    tester,
+  ) async {
+    // Two rows of four.
+    final names = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
+    await show(tester, names);
+    expect(columns(tester, names), 4);
+    BorderSide border(String name) {
+      final material = tester.widget<Material>(
+        find.descendant(of: tile(name), matching: find.byType(Material)),
+      );
+      return (material.shape! as RoundedRectangleBorder).side;
+    }
+
+    List<Rect> content() => [
+      for (final name in names) ...[
+        tester.getRect(tile(name)),
+        tester.getRect(find.text(name)),
+        tester.getRect(
+          find.descendant(
+            of: tile(name),
+            matching: find.byType(CategoryAvatar),
+          ),
+        ),
+      ],
+    ];
+    final before = content();
+
+    // It has neighbors on every side but the bottom.
+    await tester.tap(tile('F'));
+    await tester.pumpAndSettle();
+    expect(content(), before);
+    expect(
+      border('F'),
+      BorderSide(color: AppTheme.light.colorScheme.primary, width: 2),
+    );
+    final badge = tester.getRect(find.byType(SelectionBadge));
+    final selected = tester.getRect(tile('F'));
+    expect(badge.topRight, selected.topRight + const Offset(5, -5));
+    for (final name in names.where((name) => name != 'F')) {
+      expect(border(name), BorderSide.none);
+      expect(badge.overlaps(tester.getRect(tile(name))), isFalse);
+    }
   });
 
   testWidgets('A disabled grid ignores taps', (tester) async {

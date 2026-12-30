@@ -443,8 +443,10 @@ instruction that all current buttons already implement one.
   `labelLarge` label, 4px, then every offered category at once, by name. A tile has
   no card or border: 8px vertical and 4px side padding, the 40px artwork tile, 4px and
   the centered name in `bodyMedium`, in the body text color. The selected tile has the
-  picker's selected fill, 16px corners and, 4px inside its top-right corner, the 20px
-  selection badge (6.2). Tiles are equally wide, at least 80px, with 4px gaps.
+  picker's selected fill, 16px corners, a 2px `primary` border and the selection badge
+  (6.2), which overlaps the top-right corner by 5px as on avatar cards (7.1). Selecting
+  moves no content. Tiles are equally wide, at least 76px, with 8px gaps, so the badge
+  touches no neighbor; in the last column it extends into the form's side padding.
   A name with a longer word lowers the number of columns, never below two, so that no
   word breaks. Names wrap to two lines, then end in an ellipsis; a word that still
   does not fit stays on one line with an ellipsis. A long press shows the full name.

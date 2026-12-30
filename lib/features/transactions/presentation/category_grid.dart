@@ -23,8 +23,10 @@ class CategoryGrid extends StatelessWidget {
   /// Null disables the grid.
   final ValueChanged<String>? onSelected;
 
-  static const _gap = 4.0;
-  static const _minTileWidth = 80.0;
+  static const _gap = 8.0;
+
+  /// Fits four columns in the form on a 390px wide phone.
+  static const _minTileWidth = 76.0;
 
   @override
   Widget build(BuildContext context) {
@@ -125,19 +127,26 @@ class _CategoryTileState extends State<_CategoryTile> {
       child: Tooltip(
         message: widget.category.name,
         excludeFromSemantics: true,
-        child: Material(
-          color: widget.selected
-              ? selectedRowFill(colors, colors.surface)
-              : Colors.transparent,
-          borderRadius: radius,
-          child: InkWell(
-            focusNode: _focus,
-            onTap: widget.onTap == null ? null : _select,
-            borderRadius: radius,
-            child: Stack(
-              alignment: Alignment.topCenter,
-              children: [
-                Padding(
+        child: Stack(
+          clipBehavior: Clip.none,
+          fit: StackFit.passthrough,
+          children: [
+            Material(
+              color: widget.selected
+                  ? selectedRowFill(colors, colors.surface)
+                  : Colors.transparent,
+              // Painted over the padding, so that selecting moves nothing.
+              shape: RoundedRectangleBorder(
+                borderRadius: radius,
+                side: widget.selected
+                    ? BorderSide(color: colors.primary, width: 2)
+                    : BorderSide.none,
+              ),
+              child: InkWell(
+                focusNode: _focus,
+                onTap: widget.onTap == null ? null : _select,
+                borderRadius: radius,
+                child: Padding(
                   padding: const EdgeInsets.symmetric(
                     horizontal: _CategoryTile.sidePadding / 2,
                     vertical: 8,
@@ -165,11 +174,11 @@ class _CategoryTileState extends State<_CategoryTile> {
                     ],
                   ),
                 ),
-                if (widget.selected)
-                  const Positioned(top: 4, right: 4, child: SelectionBadge()),
-              ],
+              ),
             ),
-          ),
+            if (widget.selected)
+              const Positioned(top: -5, right: -5, child: SelectionBadge()),
+          ],
         ),
       ),
     );

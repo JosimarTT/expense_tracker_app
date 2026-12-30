@@ -1,3 +1,5 @@
+import 'dart:ui' as ui;
+
 import 'package:drift/native.dart';
 import 'package:expense_tracker_app/app/providers.dart';
 import 'package:expense_tracker_app/app/theme/app_theme.dart';
@@ -5,6 +7,7 @@ import 'package:expense_tracker_app/core/database/app_database.dart';
 import 'package:expense_tracker_app/core/widgets/adaptive_form.dart';
 import 'package:expense_tracker_app/core/widgets/app_dropdown.dart';
 import 'package:expense_tracker_app/core/widgets/date_field.dart';
+import 'package:expense_tracker_app/core/widgets/selection_badge.dart';
 import 'package:expense_tracker_app/features/profiles/data/local_category_repository.dart';
 import 'package:expense_tracker_app/features/profiles/data/local_profile_repository.dart';
 import 'package:expense_tracker_app/features/profiles/domain/category.dart';
@@ -13,6 +16,7 @@ import 'package:expense_tracker_app/features/transactions/data/local_transaction
 import 'package:expense_tracker_app/features/transactions/domain/financial_transaction.dart';
 import 'package:expense_tracker_app/features/transactions/presentation/category_grid.dart';
 import 'package:expense_tracker_app/features/transactions/presentation/transaction_dialog.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -229,6 +233,47 @@ void main() {
         await tester.pumpAndSettle();
       },
     );
+  }
+
+  for (final (width, last) in [(390.0, 'd'), (800.0, 'e')]) {
+    testWidgets('The check in the last column is not cut off at $width', (
+      tester,
+    ) async {
+      tester.view.physicalSize = Size(width, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await open(
+        tester,
+        TransactionDialog(
+          profile: profile,
+          categories: [
+            for (final id in ['a', 'b', 'c', 'd', 'e', 'f']) category(id),
+          ],
+          recentCategoryIds: {TransactionType.expense: last},
+        ),
+      );
+      final badge = tester.getRect(find.byType(SelectionBadge));
+      expect(badge.right, tester.getRect(find.byType(CategoryGrid)).right + 5);
+
+      final view = tester.binding.renderViews.single;
+      final pixels = (await tester.runAsync(() async {
+        // ignore: invalid_use_of_protected_member
+        final image = await (view.layer! as OffsetLayer).toImage(
+          Rect.fromCenter(
+            center: badge.centerRight - const Offset(3, 0),
+            width: 1,
+            height: 1,
+          ),
+        );
+        final data = await image.toByteData(format: ui.ImageByteFormat.rawRgba);
+        image.dispose();
+        return data;
+      }))!;
+      final primary = AppTheme.light.colorScheme.primary;
+      expect(pixels.getUint32(0) >> 8, primary.toARGB32() & 0xFFFFFF);
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpAndSettle();
+    });
   }
 
   testWidgets('Saving an expense over its category limit shows a note', (

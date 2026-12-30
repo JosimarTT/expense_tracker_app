@@ -75,7 +75,7 @@ class AdaptiveForm extends StatelessWidget {
             title: Text(title),
             content: SizedBox(
               width: dialogWidth,
-              child: SingleChildScrollView(child: content),
+              child: _FormScrollView(child: content),
             ),
             actions: actions,
           ),
@@ -106,7 +106,7 @@ class AdaptiveForm extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Flexible(
-                child: SingleChildScrollView(
+                child: _FormScrollView(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
@@ -128,4 +128,28 @@ class AdaptiveForm extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Scrolls the fields, and lets a selection badge at the edge of a field extend
+/// into the side padding instead of being cut off.
+class _FormScrollView extends StatelessWidget {
+  const _FormScrollView({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => ClipRect(
+    clipper: const _SideOverflowClipper(),
+    child: SingleChildScrollView(clipBehavior: Clip.none, child: child),
+  );
+}
+
+class _SideOverflowClipper extends CustomClipper<Rect> {
+  const _SideOverflowClipper();
+
+  @override
+  Rect getClip(Size size) => Rect.fromLTRB(-8, 0, size.width + 8, size.height);
+
+  @override
+  bool shouldReclip(_SideOverflowClipper oldClipper) => false;
 }
