@@ -2,7 +2,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
-import '../../../core/widgets/amount_placement.dart';
 import '../../profiles/presentation/profile_money.dart';
 import '../../../core/widgets/section_header.dart';
 import '../../../app/providers.dart';
@@ -39,19 +38,20 @@ class DueEntriesCard extends ConsumerWidget {
       profile,
       schedule.amountMinor,
     );
-    final amountText = '${schedule.type.amountSign}$formattedAmount';
     final amount = Text(
-      amountText,
+      '${schedule.type.amountSign}$formattedAmount',
       style: theme.textTheme.titleMedium?.copyWith(color: color),
     );
     void open() => showAdaptiveForm<void>(
       context: context,
       builder: (_) => ConfirmEntryDialog(profile: profile, schedule: schedule),
     );
-    // Small on purpose: the whole card is the large touch target.
+    // Small and tonal on purpose: the whole card is the large touch target.
     final confirm = FilledButton(
       style: FilledButton.styleFrom(
-        minimumSize: const Size(64, 32),
+        backgroundColor: theme.colorScheme.primaryContainer,
+        foregroundColor: theme.colorScheme.onPrimaryContainer,
+        minimumSize: const Size(64, 40),
         padding: const EdgeInsets.symmetric(horizontal: 12),
         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
         textStyle: theme.textTheme.labelLarge,
@@ -59,7 +59,8 @@ class DueEntriesCard extends ConsumerWidget {
       onPressed: open,
       child: Text('Confirm', semanticsLabel: 'Confirm ${schedule.name} entry'),
     );
-    final sideAmount = fitsAmountBeside(context, amountText);
+    // Enlarged text leaves the name too little room beside the button.
+    final sideButton = MediaQuery.textScalerOf(context).scale(16) <= 20;
     return Card(
       margin: EdgeInsets.zero,
       child: ListTile(
@@ -72,17 +73,12 @@ class DueEntriesCard extends ConsumerWidget {
         subtitle: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            amount,
             Text('Due ${DateFormat.yMMMd().format(schedule.nextDate!)}'),
-            if (!sideAmount) ...[amount, confirm],
+            if (!sideButton) confirm,
           ],
         ),
-        trailing: sideAmount
-            ? Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [amount, confirm],
-              )
-            : null,
+        trailing: sideButton ? confirm : null,
         onTap: open,
       ),
     );
@@ -142,9 +138,9 @@ class DueEntriesCard extends ConsumerWidget {
             if (index > 0) const SizedBox(height: 8),
             _entry(context, schedule, categories[schedule.categoryId]),
           ],
-          if (entries > 1) ...[
-            const SizedBox(height: 8),
-            OutlinedButton(
+          // The button's touch target supplies the space above it.
+          if (entries > 1)
+            TextButton(
               onPressed: () => showAdaptiveForm<void>(
                 context: context,
                 builder: (_) =>
@@ -152,7 +148,6 @@ class DueEntriesCard extends ConsumerWidget {
               ),
               child: const Text('Confirm or skip all'),
             ),
-          ],
         ],
       ),
     );

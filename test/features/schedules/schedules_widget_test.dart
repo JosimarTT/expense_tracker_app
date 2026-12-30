@@ -526,32 +526,6 @@ void main() {
     await close(tester);
   });
 
-  testWidgets('Home rows show the amount beside the name when it fits', (
-    tester,
-  ) async {
-    tester.view.physicalSize = const Size(411, 900);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
-    await add(tester, 'Rent', days: 1);
-    await open(tester, dashboard: true);
-    final amount = inCard('-\$100.00');
-    expect(
-      tester.getTopLeft(amount).dx,
-      greaterThan(tester.getTopRight(inCard('Rent')).dx),
-    );
-    expect(
-      tester.getTopLeft(inCard('Confirm')).dy,
-      greaterThanOrEqualTo(tester.getBottomLeft(amount).dy),
-    );
-    tester.view.physicalSize = const Size(340, 900);
-    await tester.pumpAndSettle();
-    expect(
-      tester.getTopLeft(amount).dy,
-      greaterThan(tester.getBottomLeft(inCard('Rent')).dy),
-    );
-    await close(tester);
-  });
-
   testWidgets('A failed skip keeps the form open with the reason', (
     tester,
   ) async {
@@ -692,9 +666,64 @@ void main() {
     );
     await settle(tester);
     expect(card, findsOneWidget);
+    expect(
+      tester.getTopLeft(find.byType(FilledButton)).dy,
+      greaterThanOrEqualTo(
+        tester.getBottomLeft(find.textContaining('Due ').last).dy,
+      ),
+    );
     expect(tester.takeException(), isNull);
     await close(tester);
   });
+
+  for (final theme in [AppTheme.light, AppTheme.dark]) {
+    testWidgets(
+      'Home rows stack the amount under the name, ${theme.brightness.name}',
+      (tester) async {
+        tester.view.physicalSize = const Size(360, 800);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        await add(tester, 'Rent', days: 1);
+        await add(tester, 'Water');
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [databaseProvider.overrideWithValue(db)],
+            child: MaterialApp(
+              theme: theme,
+              home: const Scaffold(body: DueEntriesCard(profile: personal)),
+            ),
+          ),
+        );
+        await settle(tester);
+
+        final name = tester.getRect(find.text('Rent'));
+        final amount = tester.getRect(find.text('-\$100.00').first);
+        final date = tester.getRect(
+          find.text('Due ${DateFormat.yMMMd().format(daysAgo(1))}'),
+        );
+        expect(amount.left, name.left);
+        expect(amount.top, greaterThanOrEqualTo(name.bottom));
+        expect(date.top, greaterThanOrEqualTo(amount.bottom));
+
+        final button = find.byType(FilledButton).first;
+        final surface = find.descendant(
+          of: button,
+          matching: find.byType(Material),
+        );
+        expect(tester.getRect(button).left, greaterThan(date.right));
+        expect(tester.getSize(surface).height, 40);
+        expect(
+          tester.widget<Material>(surface).color,
+          theme.colorScheme.primaryContainer,
+        );
+        expect(
+          find.widgetWithText(TextButton, 'Confirm or skip all'),
+          findsOneWidget,
+        );
+        await close(tester);
+      },
+    );
+  }
 
   for (final (automatic, choice, posted, nextIndex) in [
     (true, 'Post missed', 3, 3),
