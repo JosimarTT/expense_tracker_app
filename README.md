@@ -20,7 +20,7 @@ The phone's own backups (Google or iCloud) may include the database.
   starts in the viewed month with your recent category, and Duplicate copies an
   existing one.
 - **Search and filters:** search notes, categories, and amounts. Filter by month,
-  all time, or a custom range, and by type and category. Transactions and Stats
+  year, or a custom range, and by type and category. Transactions and Stats
   share the same filters.
 - **Home:** monthly totals, a category chart, and recent transactions.
 - **Stats:** spending compared with the previous month, a category pie chart, a

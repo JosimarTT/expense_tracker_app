@@ -47,15 +47,10 @@ class _StatsAnalyticsPanelState extends ConsumerState<StatsAnalyticsPanel> {
     final filter = scope.rangedFilter;
     final key = (profileId: profile.id, filter: filter);
     final totals = ref.watch(statsTotalsProvider(key));
-    final rangeStart = filter.start ?? totals.asData?.value.firstOccurredAt;
-    final last = totals.asData?.value.lastOccurredAt?.toLocal();
-    final rangeEnd =
-        filter.end ??
-        (last == null ? null : DateTime(last.year, last.month, last.day + 1));
-    // Until the totals load, an open range may span centuries.
-    final granularity = rangeStart == null || rangeEnd == null
-        ? (totals.hasValue ? PeriodGranularity.month : PeriodGranularity.year)
-        : PeriodGranularity.suggest(rangeStart, rangeEnd);
+    final granularity = PeriodGranularity.suggest(
+      scope.dates.start,
+      scope.dates.end,
+    );
     final trendKey = (
       profileId: profile.id,
       filter: filter,
@@ -64,7 +59,7 @@ class _StatsAnalyticsPanelState extends ConsumerState<StatsAnalyticsPanel> {
     final categoryTotals = ref.watch(statsCategoriesProvider(key));
     final periods = ref.watch(statsPeriodsProvider(trendKey));
     final isMonth = scope.dates.mode == DateRangeMode.month;
-    final month = scope.dates.month ?? scope.dates.start ?? DateTime.now();
+    final month = scope.dates.start;
     final previousKey = (
       profileId: profile.id,
       filter: filter.withRange(

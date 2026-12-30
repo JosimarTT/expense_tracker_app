@@ -112,8 +112,6 @@ class TransactionTotals {
     this.incomeCount = 0,
     this.expenseCount = 0,
     this.savingsCount = 0,
-    this.firstOccurredAt,
-    this.lastOccurredAt,
   }) : income = income ?? BigInt.zero,
        expense = expense ?? BigInt.zero,
        savings = savings ?? BigInt.zero,
@@ -128,8 +126,6 @@ class TransactionTotals {
   final int incomeCount;
   final int expenseCount;
   final int savingsCount;
-  final DateTime? firstOccurredAt;
-  final DateTime? lastOccurredAt;
 
   int get count => incomeCount + expenseCount + savingsCount;
 

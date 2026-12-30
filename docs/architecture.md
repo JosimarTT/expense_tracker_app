@@ -346,9 +346,9 @@ spreadsheet saved it again. The form shows the effect before anything is written
 ## Reporting
 
 - Transactions and Stats share one `TransactionScope` per profile: dates (month,
-  all time, or a custom range), type, categories, search, and sort. Home has its
-  own month picker. A view on the current month follows the date; a browsed month
-  stays.
+  year, or a custom range), type, categories, search, and sort. Home has its
+  own month picker. A view on the current month or year follows the date; a
+  browsed one stays.
 - Search matches notes, category names, and amounts. It ignores case, including
   accented letters, and accepts a comma or dot as the decimal separator.
 - Entries with the same date and time are ordered by when they were added, in

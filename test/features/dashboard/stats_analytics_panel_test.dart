@@ -92,7 +92,7 @@ void main() {
         );
         container
             .read(transactionScopeProvider('a').notifier)
-            .setDates(const DateScope.allTime());
+            .setDates(DateScope.year(2026));
         await tester.pumpAndSettle();
         expect(find.textContaining('vs previous month'), findsNothing);
         await tester.scrollUntilVisible(find.byType(SpendingTrendChart), 150);
@@ -219,41 +219,6 @@ void main() {
     expect(find.byType(ChoiceChip), findsNothing);
   });
 
-  testWidgets('All time shows no error while the date range is unknown', (
-    tester,
-  ) async {
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          statsTotalsProvider.overrideWith((ref, key) => const Stream.empty()),
-          statsCategoriesProvider.overrideWith((ref, key) => Stream.value({})),
-          statsPeriodsProvider.overrideWith(
-            (ref, key) => key.granularity == PeriodGranularity.year
-                ? Stream.value([])
-                : Stream.error(ArgumentError('Too many periods')),
-          ),
-        ],
-        child: MaterialApp(
-          theme: AppTheme.light,
-          home: Scaffold(
-            body: StatsAnalyticsPanel(
-              profile: profile,
-              categories: const [],
-              formatAmount: (amount) => '\$$amount',
-            ),
-          ),
-        ),
-      ),
-    );
-    ProviderScope.containerOf(tester.element(find.byType(StatsAnalyticsPanel)))
-        .read(transactionScopeProvider('a').notifier)
-        .setDates(const DateScope.allTime());
-    await tester.pump();
-    await tester.pump();
-    expect(find.text('Could not load statistics. Try again.'), findsNothing);
-    expect(find.byType(CircularProgressIndicator), findsOneWidget);
-  });
-
   testWidgets('Oversized period totals explain the missing summary', (
     tester,
   ) async {
@@ -287,7 +252,7 @@ void main() {
     );
     ProviderScope.containerOf(tester.element(find.byType(StatsAnalyticsPanel)))
         .read(transactionScopeProvider('a').notifier)
-        .setDates(const DateScope.allTime());
+        .setDates(DateScope.year(2026));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('monthly-summary')), findsNothing);
     expect(
@@ -332,7 +297,7 @@ void main() {
     final amount = find.byKey(const Key('remaining-amount'));
     final note = find.textContaining('to see what remains to allocate');
 
-    scope.setDates(const DateScope.allTime());
+    scope.setDates(DateScope.year(2026));
     await tester.pumpAndSettle();
     expect(amount, findsOneWidget);
     expect(note, findsNothing);
@@ -401,7 +366,7 @@ void main() {
             tester.element(find.byType(StatsAnalyticsPanel)),
           )
           .read(transactionScopeProvider('a').notifier)
-          .setDates(const DateScope.allTime());
+          .setDates(DateScope.year(2026));
       await tester.pump();
       final semantic = theme.extension<AppSemanticColors>()!;
       final amount = find.byKey(const Key('remaining-amount'));
@@ -467,7 +432,7 @@ void main() {
                   ),
               ],
               granularity: PeriodGranularity.year,
-              periodLabel: 'All time',
+              periodLabel: 'Jan 1, 1925 – Dec 31, 1926',
               comparePreviousMonth: false,
             ),
           ),
@@ -513,28 +478,28 @@ void main() {
     expect(find.text('Could not load statistics. Try again.'), findsOneWidget);
   });
 
-  for (final (days, expected) in [
-    (1, PeriodGranularity.day),
-    (100, PeriodGranularity.week),
-    (400, PeriodGranularity.month),
-    (4000, PeriodGranularity.year),
+  final first = DateTime(2026);
+  for (final (name, dates, expected) in [
+    ('1 day', DateScope.custom(first, first), PeriodGranularity.day),
+    (
+      '100 days',
+      DateScope.custom(first, DateTime(2026, 1, 100)),
+      PeriodGranularity.week,
+    ),
+    ('A year', DateScope.year(2026), PeriodGranularity.month),
+    (
+      '4000 days',
+      DateScope.custom(first, DateTime(2026, 1, 4000)),
+      PeriodGranularity.year,
+    ),
   ]) {
-    testWidgets('All time chooses $expected for $days days of matches', (
-      tester,
-    ) async {
-      final first = DateTime(2026, 1, 1);
-      final last = DateTime(2026, 1, days);
+    testWidgets('$name has a trend by ${expected.name}', (tester) async {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
             statsTotalsProvider.overrideWith(
               (ref, key) => Stream.value(
-                TransactionTotals(
-                  expense: BigInt.from(100),
-                  expenseCount: 1,
-                  firstOccurredAt: first.toUtc(),
-                  lastOccurredAt: last.toUtc(),
-                ),
+                TransactionTotals(expense: BigInt.from(100), expenseCount: 1),
               ),
             ),
             statsCategoriesProvider.overrideWith(
@@ -567,9 +532,7 @@ void main() {
       final container = ProviderScope.containerOf(
         tester.element(find.byType(StatsAnalyticsPanel)),
       );
-      container
-          .read(transactionScopeProvider('a').notifier)
-          .setDates(const DateScope.allTime());
+      container.read(transactionScopeProvider('a').notifier).setDates(dates);
       await tester.pumpAndSettle();
       final chart = tester.widget<SpendingTrendChart>(
         find.byType(SpendingTrendChart),

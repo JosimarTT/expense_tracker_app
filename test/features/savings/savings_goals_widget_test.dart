@@ -128,13 +128,13 @@ void main() {
     expect(card, findsNothing);
     await showStats(tester);
 
-    // Neither another month nor all time changes it.
+    // Neither another month nor another year changes it.
     final scope = ProviderScope.containerOf(
       tester.element(find.byType(Scaffold).first),
     ).read(transactionScopeProvider('a').notifier);
     for (final dates in [
       DateScope.month(DateTime(now.year, now.month - 1)),
-      const DateScope.allTime(),
+      DateScope.year(now.year - 1),
     ]) {
       scope.setDates(dates);
       await settle(tester);

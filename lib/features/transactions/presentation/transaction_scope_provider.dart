@@ -6,7 +6,7 @@ import '../../../app/providers.dart';
 import '../domain/financial_transaction.dart';
 import '../domain/transaction_filter.dart';
 
-enum DateRangeMode { month, allTime, custom }
+enum DateRangeMode { month, year, custom }
 
 /// The date range of the shared scope. Custom ends are inclusive local days.
 class DateScope {
@@ -16,18 +16,22 @@ class DateScope {
       chosenMonth = DateUtils.isSameMonth(month, clock.now())
           ? null
           : DateTime(month.year, month.month),
+      chosenYear = null,
       customStart = null,
       customEnd = null;
 
-  const DateScope.allTime()
-    : mode = DateRangeMode.allTime,
+  /// [year], or the current year, which then follows the date.
+  DateScope.year(int year)
+    : mode = DateRangeMode.year,
       chosenMonth = null,
+      chosenYear = year == clock.now().year ? null : year,
       customStart = null,
       customEnd = null;
 
   DateScope.custom(DateTime start, DateTime end)
     : mode = DateRangeMode.custom,
       chosenMonth = null,
+      chosenYear = null,
       customStart = DateUtils.dateOnly(start.isAfter(end) ? end : start),
       customEnd = DateUtils.dateOnly(start.isAfter(end) ? start : end);
 
@@ -35,6 +39,9 @@ class DateScope {
 
   /// The month to stay on, or null to show the current one.
   final DateTime? chosenMonth;
+
+  /// The year to stay on, or null to show the current one.
+  final int? chosenYear;
   final DateTime? customStart;
   final DateTime? customEnd;
 
@@ -45,17 +52,24 @@ class DateScope {
     return chosenMonth ?? DateTime(now.year, now.month);
   }
 
-  /// Inclusive local start, or null when open.
-  DateTime? get start => switch (mode) {
-    DateRangeMode.month => month,
-    DateRangeMode.allTime => null,
-    DateRangeMode.custom => customStart,
+  /// The year in view: the one shown, or the one the month or range ends in.
+  int get year => switch (mode) {
+    DateRangeMode.month => month!.year,
+    DateRangeMode.year => chosenYear ?? clock.now().year,
+    DateRangeMode.custom => customEnd!.year,
   };
 
-  /// Exclusive local end, or null when open.
-  DateTime? get end => switch (mode) {
+  /// Inclusive local start.
+  DateTime get start => switch (mode) {
+    DateRangeMode.month => month!,
+    DateRangeMode.year => DateTime(year),
+    DateRangeMode.custom => customStart!,
+  };
+
+  /// Exclusive local end.
+  DateTime get end => switch (mode) {
     DateRangeMode.month => DateTime(month!.year, month!.month + 1),
-    DateRangeMode.allTime => null,
+    DateRangeMode.year => DateTime(year + 1),
     DateRangeMode.custom => DateTime(
       customEnd!.year,
       customEnd!.month,
@@ -68,11 +82,13 @@ class DateScope {
       other is DateScope &&
       other.mode == mode &&
       other.chosenMonth == chosenMonth &&
+      other.chosenYear == chosenYear &&
       other.customStart == customStart &&
       other.customEnd == customEnd;
 
   @override
-  int get hashCode => Object.hash(mode, chosenMonth, customStart, customEnd);
+  int get hashCode =>
+      Object.hash(mode, chosenMonth, chosenYear, customStart, customEnd);
 }
 
 /// The filter and sort choices shared by the Transactions and Stats views of

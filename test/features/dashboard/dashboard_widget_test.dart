@@ -394,11 +394,19 @@ void main() {
     );
     await tester.tap(find.byTooltip('Filter and sort transactions'));
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(ChoiceChip, 'All time'));
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Year'));
     await tester.pumpAndSettle();
     await tester.tapAt(const Offset(200, 20));
     await settle(tester);
+    expectBorder('Previous year');
+    final year = tester.getRect(control('Previous year'));
+    expect(year.height, month.height);
+    ProviderScope.containerOf(tester.element(find.byType(DashboardPage)))
+        .read(transactionScopeProvider('a').notifier)
+        .setDates(DateScope.custom(DateTime(2026), DateTime(2026, 2)));
+    await settle(tester);
     expectBorder('Back to monthly view');
+    expect(tester.getRect(control('Back to monthly view')), year);
     await close(tester);
   });
 
@@ -1365,13 +1373,13 @@ void main() {
     scope.setDates(DateScope.month(older));
     await settle(tester);
     await expectAdd(older);
-    scope.setDates(const DateScope.allTime());
+    scope.setDates(DateScope.year(today.year - 1));
     await settle(tester);
     await expectAdd(null);
     await close(tester);
   });
 
-  testWidgets('Date filter: all time, custom range, back to month and paging', (
+  testWidgets('Date filter: year, custom range and back to month', (
     tester,
   ) async {
     final repository = LocalTransactionRepository(db);
@@ -1399,22 +1407,50 @@ void main() {
     expect(find.text('This month'), findsOneWidget);
     expect(find.text('Last year'), findsNothing);
 
-    await tester.tap(find.byTooltip('Filter and sort transactions'));
-    await settle(tester);
-    expect(find.text('Show 1 transaction'), findsOneWidget);
-    await tester.tap(find.widgetWithText(ChoiceChip, 'All time'));
-    await settle(tester);
-    expect(find.text('Show 5 transactions'), findsOneWidget);
-    await tester.tap(find.text('Show 5 transactions'));
-    await settle(tester);
-    expect(find.text('All time'), findsOneWidget);
-    expect(find.byTooltip('Previous month'), findsNothing);
-    expect(find.text('Last year'), findsOneWidget);
-    expect(find.text('This month'), findsOneWidget);
-
     final container = ProviderScope.containerOf(
       tester.element(find.byType(Scaffold).first),
     );
+    // Year opens on the year of the month in view, not on the current one.
+    container
+        .read(transactionScopeProvider('a').notifier)
+        .setDates(DateScope.month(DateTime(today.year - 1, 11)));
+    await settle(tester);
+    expect(find.text('Last year'), findsNothing);
+    await tester.tap(find.byTooltip('Filter and sort transactions'));
+    await settle(tester);
+    expect(find.widgetWithText(ChoiceChip, 'All time'), findsNothing);
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Year'));
+    await settle(tester);
+    await tester.tap(find.text('Show 1 transaction'));
+    await settle(tester);
+    expect(find.text('${today.year - 1}'), findsOneWidget);
+    expect(find.byTooltip('Previous month'), findsNothing);
+    expect(find.text('Last year'), findsOneWidget);
+    expect(find.text('This month'), findsNothing);
+
+    await tester.tap(find.byTooltip('Next year'));
+    await settle(tester);
+    expect(find.text('${today.year}'), findsOneWidget);
+    expect(find.text('This month'), findsOneWidget);
+    expect(find.text('Last year'), findsNothing);
+    for (var i = 0; i < 2; i++) {
+      await tester.tap(find.byTooltip('Previous year'));
+      await settle(tester);
+    }
+    expect(find.text('${today.year - 2}'), findsOneWidget);
+    expect(find.text('Range after'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Range start'), 200);
+    await tester.scrollUntilVisible(
+      find.byTooltip('Back to monthly view'),
+      -200,
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Back to monthly view'));
+    await settle(tester);
+    expect(find.text('This month'), findsOneWidget);
+    expect(find.text(DateFormat.yMMM().format(today)), findsOneWidget);
+
     container
         .read(transactionScopeProvider('a').notifier)
         .setDates(
@@ -1831,7 +1867,8 @@ void main() {
           amountMinor: 500,
           type: TransactionType.expense,
           categoryId: 'groceries',
-          occurredAt: DateTime(today.year - 1, 2, 2),
+          // Another month of this year.
+          occurredAt: DateTime(today.year, today.month == 1 ? 2 : 1, 2),
         ),
       );
     });
@@ -1842,12 +1879,13 @@ void main() {
       tester.element(find.byType(DashboardPage)),
     );
     final notifier = container.read(transactionScopeProvider('a').notifier);
-    notifier.setDates(const DateScope.allTime());
+    notifier.setDates(DateScope.year(today.year));
     notifier.setCategories({'groceries'});
     await settle(tester);
     await tester.tap(find.byKey(const Key('dashboard-tab-2')));
     await settle(tester);
-    expect(find.text('All time'), findsWidgets);
+    expect(find.text('${today.year}'), findsWidgets);
+    expect(find.byTooltip('Previous year'), findsOneWidget);
     expect(find.byTooltip('Filter statistics'), findsOneWidget);
     expect(
       tester
@@ -2501,7 +2539,7 @@ void main() {
 
     ProviderScope.containerOf(tester.element(find.byType(Scaffold).first))
         .read(transactionScopeProvider('a').notifier)
-        .setDates(const DateScope.allTime());
+        .setDates(DateScope.year(today.year));
     await settle(tester);
     expect(card, findsNothing);
     await close(tester);

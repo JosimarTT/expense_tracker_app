@@ -297,7 +297,11 @@ void main() {
     );
 
     final months = await repository
-        .watchPeriodTotals('a', TransactionFilter(), PeriodGranularity.month)
+        .watchPeriodTotals(
+          'a',
+          TransactionFilter(start: DateTime(2026, 10), end: DateTime(2026, 12)),
+          PeriodGranularity.month,
+        )
         .first;
     expect(months.map((p) => p.totals.income), [
       BigInt.from(900),
@@ -330,14 +334,42 @@ void main() {
     expect(weeks.first.start, DateTime(2026, 9, 28));
     expect(weeks[1].totals.expense, BigInt.from(700));
 
-    final open = await repository
-        .watchPeriodTotals('a', TransactionFilter(), PeriodGranularity.month)
+    // Months without entries stay, so a year always has 12 points.
+    final year = await repository
+        .watchPeriodTotals(
+          'a',
+          TransactionFilter(start: DateTime(2026), end: DateTime(2027)),
+          PeriodGranularity.month,
+        )
         .first;
-    expect(open.map((p) => p.start), [DateTime(2026, 10), DateTime(2026, 11)]);
-    expect(open.map((p) => p.totals.expense), [
-      BigInt.from(700),
-      BigInt.from(800),
+    expect(year.map((p) => p.start), [
+      for (var month = 1; month <= 12; month++) DateTime(2026, month),
     ]);
+    expect(year.map((p) => p.totals.expense.toInt()), [
+      ...List.filled(9, 0),
+      700,
+      800,
+      0,
+    ]);
+
+    expect(
+      await repository
+          .watchPeriodTotals(
+            'a',
+            TransactionFilter(start: DateTime(2025), end: DateTime(2026)),
+            PeriodGranularity.month,
+          )
+          .first,
+      isEmpty,
+    );
+    expect(
+      () => repository.watchPeriodTotals(
+        'a',
+        TransactionFilter(),
+        PeriodGranularity.month,
+      ),
+      throwsArgumentError,
+    );
   });
 
   test(
@@ -357,11 +389,12 @@ void main() {
       await add('x', 250, at: DateTime(2026, 10, 5));
       await expectation;
 
-      await add('y', 1, at: DateTime.utc(2000));
-      await expectLater(
-        repository
-            .watchPeriodTotals('a', TransactionFilter(), PeriodGranularity.day)
-            .first,
+      expect(
+        () => repository.watchPeriodTotals(
+          'a',
+          TransactionFilter(start: DateTime(2000), end: DateTime(2027)),
+          PeriodGranularity.day,
+        ),
         throwsArgumentError,
       );
     },
@@ -370,15 +403,12 @@ void main() {
   test('Trend loads across the whole range of selectable dates', () async {
     await add('old', 100, at: DateTime(1900, 1, 1, 12));
     await add('future', 200, at: DateTime(2199, 12, 31, 12));
-    final totals = await repository.watchTotals('a', TransactionFilter()).first;
+    final range = (start: DateTime(1900), end: DateTime(2200));
     final periods = await repository
         .watchPeriodTotals(
           'a',
-          TransactionFilter(),
-          PeriodGranularity.suggest(
-            totals.firstOccurredAt!,
-            totals.lastOccurredAt!,
-          ),
+          TransactionFilter(start: range.start, end: range.end),
+          PeriodGranularity.suggest(range.start, range.end),
         )
         .first;
     expect(periods, hasLength(300));
@@ -492,52 +522,50 @@ void main() {
     await result;
   });
 
-  test(
-    'All-time aggregates handle 10000 rows without materializing history',
-    () async {
-      await database.batch((batch) {
-        batch.insertAll(database.transactions, [
-          for (var i = 0; i < 10000; i++)
-            TransactionsCompanion.insert(
-              profileId: 'a',
-              transactionId: 'bulk-$i',
-              amountMinor: 100,
-              type: 'expense',
-              categoryId: 'food',
-              occurredAt: DateTime.utc(
-                2026,
-                i.isEven ? 1 : 2,
-                2,
-              ).millisecondsSinceEpoch,
-              createdAt: 0,
-              updatedAt: 0,
-            ),
-        ]);
-      });
-      final filter = TransactionFilter();
-      final totals = await repository.watchTotals('a', filter).first;
-      expect(totals.expense, BigInt.from(1000000));
-      expect(totals.firstOccurredAt, DateTime(2026, 1, 2).toUtc());
-      expect(totals.lastOccurredAt, DateTime(2026, 2, 2).toUtc());
-      expect(
-        await repository
-            .watchCategoryTotals('a', TransactionType.expense, filter)
-            .first,
-        {'food': BigInt.from(1000000)},
-      );
-      final months = await repository
-          .watchPeriodTotals('a', filter, PeriodGranularity.month)
-          .first;
-      expect(months.length, 2);
-      expect(months.map((period) => period.totals.expense), [
-        BigInt.from(500000),
-        BigInt.from(500000),
+  test('Aggregates handle 10000 rows without materializing history', () async {
+    await database.batch((batch) {
+      batch.insertAll(database.transactions, [
+        for (var i = 0; i < 10000; i++)
+          TransactionsCompanion.insert(
+            profileId: 'a',
+            transactionId: 'bulk-$i',
+            amountMinor: 100,
+            type: 'expense',
+            categoryId: 'food',
+            occurredAt: DateTime.utc(
+              2026,
+              i.isEven ? 1 : 2,
+              2,
+            ).millisecondsSinceEpoch,
+            createdAt: 0,
+            updatedAt: 0,
+          ),
       ]);
-      final page = await repository.watchPage('a', filter, limit: 100).first;
-      expect(page.items.length, 100);
-      expect(page.hasMore, isTrue);
-    },
-  );
+    });
+    final filter = TransactionFilter(
+      start: DateTime(2026),
+      end: DateTime(2026, 3),
+    );
+    final totals = await repository.watchTotals('a', filter).first;
+    expect(totals.expense, BigInt.from(1000000));
+    expect(
+      await repository
+          .watchCategoryTotals('a', TransactionType.expense, filter)
+          .first,
+      {'food': BigInt.from(1000000)},
+    );
+    final months = await repository
+        .watchPeriodTotals('a', filter, PeriodGranularity.month)
+        .first;
+    expect(months.length, 2);
+    expect(months.map((period) => period.totals.expense), [
+      BigInt.from(500000),
+      BigInt.from(500000),
+    ]);
+    final page = await repository.watchPage('a', filter, limit: 100).first;
+    expect(page.items.length, 100);
+    expect(page.hasMore, isTrue);
+  });
 
   test('Filter validates its range and compares by value', () {
     expect(

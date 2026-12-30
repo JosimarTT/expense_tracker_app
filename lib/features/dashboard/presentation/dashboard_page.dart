@@ -581,13 +581,15 @@ class _ProfileDashboardState extends ConsumerState<_ProfileDashboard> {
       profiles: widget.profiles,
       onProfileSelected: widget.onSelected,
       homeMonth: _homeMonth,
-      onShiftMonth: (delta) {
+      onShiftDates: (delta) {
         if (_tab == DashboardTab.home) {
           setState(() {
             _home = DateScope.month(
               DateTime(_homeMonth.year, _homeMonth.month + delta),
             );
           });
+        } else if (scope.dates.mode == DateRangeMode.year) {
+          _scopeNotifier.setDates(DateScope.year(scope.dates.year + delta));
         } else {
           final month = scope.dates.month!;
           _showMonth(DateTime(month.year, month.month + delta));

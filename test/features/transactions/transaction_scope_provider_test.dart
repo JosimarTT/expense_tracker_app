@@ -76,13 +76,23 @@ void main() {
     );
   });
 
-  test('Date scope bounds: month, all time and inclusive custom range', () {
+  test('Date scope bounds: month, year and inclusive custom range', () {
     final month = DateScope.month(DateTime(2026, 2, 17));
     expect(month.start, DateTime(2026, 2));
     expect(month.end, DateTime(2026, 3));
-    const all = DateScope.allTime();
-    expect(all.start, isNull);
-    expect(all.end, isNull);
+    expect(month.year, 2026);
+    final year = DateScope.year(2024);
+    expect(year.start, DateTime(2024));
+    expect(year.end, DateTime(2025));
+    expect(year.year, 2024);
+    expect(year.month, isNull);
+    expect(year, DateScope.year(2024));
+    expect(year, isNot(DateScope.year(2023)));
+    // A range opens the year it ends in.
+    expect(
+      DateScope.custom(DateTime(2024, 12, 20), DateTime(2025, 1, 5)).year,
+      2025,
+    );
     final custom = DateScope.custom(
       DateTime(2026, 5, 9, 14),
       DateTime(2026, 5, 2),
@@ -101,11 +111,11 @@ void main() {
     final container = ProviderContainer();
     addTearDown(container.dispose);
     final notifier = container.read(transactionScopeProvider('a').notifier);
-    notifier.setDates(all);
+    notifier.setDates(year);
     expect(container.read(transactionScopeProvider('a')).activeFilterCount, 1);
     expect(
-      container.read(transactionScopeProvider('a')).rangedFilter.start,
-      isNull,
+      container.read(transactionScopeProvider('a')).rangedFilter,
+      TransactionFilter(start: DateTime(2024), end: DateTime(2025)),
     );
     notifier.reset();
     expect(
@@ -134,7 +144,7 @@ void main() {
     final february = Clock.fixed(DateTime(2026, 2, 1));
     final fixed = {
       'earlier': DateScope.month(DateTime(2025, 11)),
-      'all': const DateScope.allTime(),
+      'year': DateScope.year(2024),
       'custom': DateScope.custom(DateTime(2026, 1, 1), DateTime(2026, 1, 31)),
     };
     withClock(january, () {
@@ -153,6 +163,19 @@ void main() {
         expect(dates(key), value);
       }
       expect(dates('earlier').month, DateTime(2025, 11));
+    });
+  });
+
+  test('Only the current year moves when the date does', () {
+    late DateScope current, earlier;
+    withClock(Clock.fixed(DateTime(2026, 12, 31)), () {
+      current = DateScope.year(2026);
+      earlier = DateScope.year(2025);
+      expect((current.year, earlier.year), (2026, 2025));
+    });
+    withClock(Clock.fixed(DateTime(2027)), () {
+      expect((current.year, earlier.year), (2027, 2025));
+      expect(current.start, DateTime(2027));
     });
   });
 

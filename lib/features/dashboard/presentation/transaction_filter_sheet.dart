@@ -25,7 +25,7 @@ String dateScopeLabel(DateScope dates) {
   final format = DateFormat.yMMMd();
   return switch (dates.mode) {
     DateRangeMode.month => DateFormat.yMMM().format(dates.month!),
-    DateRangeMode.allTime => 'All time',
+    DateRangeMode.year => DateFormat.y().format(dates.start),
     DateRangeMode.custom =>
       DateUtils.isSameDay(dates.customStart, dates.customEnd)
           ? format.format(dates.customStart!)
@@ -137,10 +137,11 @@ class TransactionFilterSheet extends ConsumerWidget {
                         ChoiceChip(
                           shape: const StadiumBorder(),
                           showCheckmark: false,
-                          label: const Text('All time'),
-                          selected: scope.dates.mode == DateRangeMode.allTime,
-                          onSelected: (_) =>
-                              notifier.setDates(const DateScope.allTime()),
+                          label: const Text('Year'),
+                          selected: scope.dates.mode == DateRangeMode.year,
+                          onSelected: (_) => notifier.setDates(
+                            DateScope.year(scope.dates.year),
+                          ),
                         ),
                         ChoiceChip(
                           shape: const StadiumBorder(),

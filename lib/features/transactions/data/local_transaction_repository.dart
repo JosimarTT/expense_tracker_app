@@ -70,7 +70,6 @@ class LocalTransactionRepository implements TransactionRepository {
     return _database
         .customSelect(
           'SELECT t.type AS type, COUNT(*) AS n, '
-          'MIN(t.occurred_at) AS first_at, MAX(t.occurred_at) AS last_at, '
           'SUM(t.amount_minor / 1000000) AS hi, '
           'SUM(t.amount_minor % 1000000) AS lo, '
           '$_fromSavingsSums '
@@ -116,57 +115,45 @@ class LocalTransactionRepository implements TransactionRepository {
     PeriodGranularity granularity,
   ) {
     requireId(profileId);
+    final start = filter.start;
+    final end = filter.end;
+    if (start == null || end == null) {
+      throw ArgumentError('Period totals need a start and an end.');
+    }
+    final bounds = <(DateTime, DateTime)>[];
+    var from = granularity.floor(start);
+    while (from.isBefore(end)) {
+      final next = granularity.next(from);
+      bounds.add((from, next));
+      from = next;
+      if (bounds.length > _maxPeriods) {
+        throw ArgumentError(
+          'Too many $granularity periods; use a coarser granularity.',
+        );
+      }
+    }
+    final values = [
+      for (var i = 0; i < bounds.length; i++)
+        '($i, ${toWallClockMillis(bounds[i].$1)}, '
+            '${toWallClockMillis(bounds[i].$2)})',
+    ];
     final where = _where(profileId, filter);
-    // The probe also carries a change token so edits re-run the bucket query.
     return _database
         .customSelect(
-          'SELECT MIN(t.occurred_at) AS lo, MAX(t.occurred_at) AS hi, '
-          'COUNT(*) AS n, COALESCE(SUM(t.local_revision), 0) AS rev, '
-          'COALESCE(MAX(t.updated_at), 0) AS upd '
-          'FROM transactions t ${where.sql}',
+          'WITH b(idx, s, e) AS (VALUES ${values.join(', ')}) '
+          'SELECT b.idx AS idx, t.type AS type, COUNT(*) AS n, '
+          'SUM(t.amount_minor / 1000000) AS hi, '
+          'SUM(t.amount_minor % 1000000) AS lo, '
+          '$_fromSavingsSums '
+          'FROM transactions t JOIN b '
+          'ON t.occurred_at >= b.s AND t.occurred_at < b.e '
+          '${where.sql} GROUP BY b.idx, t.type',
           variables: where.variables,
           readsFrom: _tables,
         )
         .watch()
-        .asyncMap((probe) async {
-          final row = probe.single;
-          if (row.read<int>('n') == 0) return const <PeriodTotal>[];
-          final first = fromWallClockMillis(row.read<int>('lo'));
-          final last = fromWallClockMillis(row.read<int>('hi'));
-          var from = granularity.floor(filter.start ?? first);
-          final until = filter.end?.toLocal() ?? last.toLocal();
-          final bounds = <(DateTime, DateTime)>[];
-          while (filter.end == null
-              ? !from.isAfter(until)
-              : from.isBefore(until)) {
-            bounds.add((from, granularity.next(from)));
-            from = granularity.next(from);
-            if (bounds.length > _maxPeriods) {
-              throw ArgumentError(
-                'Too many $granularity periods; use a coarser granularity.',
-              );
-            }
-          }
-          final values = [
-            for (var i = 0; i < bounds.length; i++)
-              '($i, ${toWallClockMillis(bounds[i].$1)}, '
-                  '${toWallClockMillis(bounds[i].$2)})',
-          ];
-          final rows = await _database
-              .customSelect(
-                'WITH b(idx, s, e) AS (VALUES ${values.join(', ')}) '
-                'SELECT b.idx AS idx, t.type AS type, COUNT(*) AS n, '
-                'MIN(t.occurred_at) AS first_at, MAX(t.occurred_at) AS last_at, '
-                'SUM(t.amount_minor / 1000000) AS hi, '
-                'SUM(t.amount_minor % 1000000) AS lo, '
-                '$_fromSavingsSums '
-                'FROM transactions t JOIN b '
-                'ON t.occurred_at >= b.s AND t.occurred_at < b.e '
-                '${where.sql} GROUP BY b.idx, t.type',
-                variables: where.variables,
-                readsFrom: _tables,
-              )
-              .get();
+        .map((rows) {
+          if (rows.isEmpty) return const <PeriodTotal>[];
           final byIndex = <int, List<QueryRow>>{};
           for (final r in rows) {
             byIndex.putIfAbsent(r.read<int>('idx'), () => []).add(r);
@@ -231,14 +218,9 @@ class LocalTransactionRepository implements TransactionRepository {
 
   TransactionTotals _totalsFrom(List<QueryRow> rows) {
     BigInt? income, expense, savings, expenseFromSavings;
-    DateTime? first, last;
     var incomeN = 0, expenseN = 0, savingsN = 0;
     for (final r in rows) {
       final n = r.read<int>('n');
-      final rowFirst = fromWallClockMillis(r.read<int>('first_at'));
-      final rowLast = fromWallClockMillis(r.read<int>('last_at'));
-      if (first == null || rowFirst.isBefore(first)) first = rowFirst;
-      if (last == null || rowLast.isAfter(last)) last = rowLast;
       switch (TransactionType.values.byName(r.read<String>('type'))) {
         case TransactionType.income:
           income = _exactSum(r);
@@ -260,8 +242,6 @@ class LocalTransactionRepository implements TransactionRepository {
       incomeCount: incomeN,
       expenseCount: expenseN,
       savingsCount: savingsN,
-      firstOccurredAt: first,
-      lastOccurredAt: last,
     );
   }
 

@@ -698,12 +698,15 @@ user data.
   its controls scroll vertically while the title/Reset and results button stay
   visible, including at 320px and 2x text scale.
   The sheet's Date
-  section has Month, All time and Custom range pills (the range is picked with
+  section has Month, Year and Custom range pills (the range is picked with
   the Material date range picker, ends inclusive); Reset returns to the
-  current month. Outside month mode the month picker is replaced by a
-  full-width control in the same style with the range and a close button ("Back to monthly view").
-  Lists load 100 rows at a time with an outlined "Load more" button so All time
-  never loads the whole history. Tapping search replaces the title with an inline
+  current month. Year opens on the year in view: that of the month, or the one a
+  custom range ends in. The month picker then shows the year with previous and
+  next year arrows, followed by a close button ("Back to monthly view") at the
+  right end that returns to the current month. A custom range replaces the picker with a
+  full-width control in the same style with the range and the same close button.
+  Lists load 100 rows at a time with an outlined "Load more" button so a long
+  period never loads all its rows. Tapping search replaces the title with an inline
   field (back arrow, clear button) so no extra row appears. Search is
   case-insensitive "contains" over category, notes and amount (currency
   symbol and grouping separators ignored; comma or dot accepted as the decimal), run in SQL within the selected month. Below it sits
@@ -737,7 +740,7 @@ user data.
   types in the legend's order, inside the chart beside the touched point, so it
   does not cover the legend. Trend tooltips have an `outlineVariant` border.
   Show a previous-full-calendar-month comparison only in Month mode, using the
-  same type/category/search restrictions. Custom range and All time replace the
+  same type/category/search restrictions. Year and Custom range replace the
   comparison with "Expenses in the selected period."
   Write the comparison as "Up 25% vs previous month.", with "Down" for a
   decrease, "<1%" for a smaller change, and "Unchanged vs previous month." for
@@ -745,7 +748,7 @@ user data.
   month." instead. Both numbers are whole and drop the rest, so they never
   overstate the change.
   Trends are daily for ranges up to 31 days, weekly up to 190 days, monthly
-  up to 10 years, and yearly beyond; All time uses the first/last matching transaction dates to choose.
+  up to 10 years, and yearly beyond, so Year shows its 12 months.
   Use local-calendar boundaries, zero-filled intermediate periods, localized
   date labels/tooltips, year labels for monthly and yearly ticks, and exact monetary totals.
   Keep the last loaded chart content while a new scope loads, without replacing
@@ -769,7 +772,7 @@ user data.
   ambiguous "used" percentage or progress bar. Budget editing, percentages,
   and bucket progress follow the summary only in Month mode, using the existing
   full-month business rules and the explicit label
-  "Budget progress — full month, filters not applied." while a budget exists. All time/custom scopes
+  "Budget progress — full month, filters not applied." while a budget exists. Year/custom scopes
   hide targets/editing and show "Budget targets are available in Month view only."
   The budget editor sets whole percentages only; Needs/Wants classification belongs to
   the category and is edited in the category form. When a new budget is prefilled from an earlier one, show "Copied from <month>. Review and

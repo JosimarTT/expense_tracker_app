@@ -8,7 +8,7 @@ import 'dashboard_bottom_bar.dart';
 import 'transaction_filter_sheet.dart';
 
 /// The top of every tab: its title, search and filters on the detailed tabs,
-/// and the profile and month pickers.
+/// and the profile and date pickers.
 class DashboardHeader extends StatelessWidget {
   const DashboardHeader({
     required this.tab,
@@ -17,7 +17,7 @@ class DashboardHeader extends StatelessWidget {
     required this.profiles,
     required this.onProfileSelected,
     required this.homeMonth,
-    required this.onShiftMonth,
+    required this.onShiftDates,
     required this.onResetDates,
     required this.searching,
     required this.search,
@@ -35,10 +35,10 @@ class DashboardHeader extends StatelessWidget {
   final ValueChanged<String> onProfileSelected;
   final DateTime homeMonth;
 
-  /// Moves the shown month by the given number of months.
-  final ValueChanged<int> onShiftMonth;
+  /// Moves the shown month or year by the given number of months or years.
+  final ValueChanged<int> onShiftDates;
 
-  /// Returns from all time or a custom range to the current month.
+  /// Returns from a year or a custom range to the current month.
   final VoidCallback onResetDates;
   final bool searching;
   final TextEditingController search;
@@ -51,11 +51,16 @@ class DashboardHeader extends StatelessWidget {
   bool get _detailed =>
       tab == DashboardTab.transactions || tab == DashboardTab.stats;
 
-  Widget _monthPicker(ThemeData theme) {
+  Widget _datePicker(ThemeData theme) {
     final dates = scope.dates;
     // Matches the profile selector beside it.
     final inputBorder = theme.inputDecorationTheme.enabledBorder;
-    if (_detailed && dates.mode != DateRangeMode.month) {
+    final backToMonths = IconButton(
+      tooltip: 'Back to monthly view',
+      icon: const Icon(Icons.close),
+      onPressed: onResetDates,
+    );
+    if (_detailed && dates.mode == DateRangeMode.custom) {
       return Material(
         color: theme.colorScheme.surface,
         shape: inputBorder,
@@ -73,15 +78,13 @@ class DashboardHeader extends StatelessWidget {
                 style: theme.textTheme.labelLarge,
               ),
             ),
-            IconButton(
-              tooltip: 'Back to monthly view',
-              icon: const Icon(Icons.close),
-              onPressed: onResetDates,
-            ),
+            backToMonths,
           ],
         ),
       );
     }
+    final isYear = _detailed && dates.mode == DateRangeMode.year;
+    final unit = isYear ? 'year' : 'month';
     return Material(
       color: theme.colorScheme.surface,
       shape: inputBorder,
@@ -89,14 +92,16 @@ class DashboardHeader extends StatelessWidget {
         mainAxisSize: _detailed ? MainAxisSize.max : MainAxisSize.min,
         children: [
           IconButton(
-            tooltip: 'Previous month',
+            tooltip: 'Previous $unit',
             icon: const Icon(Icons.chevron_left),
-            onPressed: () => onShiftMonth(-1),
+            onPressed: () => onShiftDates(-1),
           ),
           Flexible(
             fit: _detailed ? FlexFit.tight : FlexFit.loose,
             child: Text(
-              DateFormat.yMMM().format(_detailed ? dates.month! : homeMonth),
+              _detailed
+                  ? dateScopeLabel(dates)
+                  : DateFormat.yMMM().format(homeMonth),
               textAlign: TextAlign.center,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
@@ -104,10 +109,11 @@ class DashboardHeader extends StatelessWidget {
             ),
           ),
           IconButton(
-            tooltip: 'Next month',
+            tooltip: 'Next $unit',
             icon: const Icon(Icons.chevron_right),
-            onPressed: () => onShiftMonth(1),
+            onPressed: () => onShiftDates(1),
           ),
+          if (isYear) backToMonths,
         ],
       ),
     );
@@ -186,7 +192,7 @@ class DashboardHeader extends StatelessWidget {
           ],
           LayoutBuilder(
             builder: (context, constraints) {
-              if (_detailed) return _monthPicker(theme);
+              if (_detailed) return _datePicker(theme);
               final profilePicker = ProfileSelector(
                 compact: true,
                 nameOnly: tab == DashboardTab.home,
@@ -201,7 +207,7 @@ class DashboardHeader extends StatelessWidget {
                   children: [
                     profilePicker,
                     const SizedBox(height: 8),
-                    _monthPicker(theme),
+                    _datePicker(theme),
                   ],
                 );
               }
@@ -209,7 +215,7 @@ class DashboardHeader extends StatelessWidget {
                 children: [
                   Expanded(child: profilePicker),
                   const SizedBox(width: 8),
-                  _monthPicker(theme),
+                  _datePicker(theme),
                 ],
               );
             },

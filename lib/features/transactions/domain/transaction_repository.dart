@@ -24,8 +24,8 @@ abstract interface class TransactionRepository {
     TransactionFilter filter,
   );
 
-  /// Totals per [granularity] period across the filter range. An open range is
-  /// bounded by the first and last matching transaction.
+  /// Totals per [granularity] period across the filter range, which needs both
+  /// bounds. Empty when nothing matches.
   Stream<List<PeriodTotal>> watchPeriodTotals(
     String profileId,
     TransactionFilter filter,
