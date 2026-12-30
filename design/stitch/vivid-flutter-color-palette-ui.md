@@ -506,8 +506,11 @@ user data.
   Expenses when above zero, and no savings-left line.
 - Profile settings: four standard cards of divided rows, 16px apart. The first has
   Edit profile, Create profile, Manage categories and Scheduled transactions, each
-  with a leading icon and a chevron. The second has the automatic savings switch and the
-  appearance rows, each with a leading icon. The third and fourth each have a
+  with a leading icon and a chevron. The second has the automatic savings switch, the
+  "Due reminders" switch and the appearance rows, each with a leading icon. The due
+  reminders switch reads "At 9:00 on the day a planned transaction is due. Applies to
+  all profiles." and shows as off while the phone blocks notifications; refusing
+  permission leaves it off with a snackbar pointing to the phone's settings. The third and fourth each have a
   `titleMedium` heading 8px above: "Backup" with Back up data and Restore backup,
   and "Spreadsheet" with Export transactions and Import transactions. Their rows
   have a leading icon and a short, plain explanation that says "Saving…",

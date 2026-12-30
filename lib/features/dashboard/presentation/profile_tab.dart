@@ -8,6 +8,7 @@ import '../../profiles/domain/profile.dart';
 import '../../profiles/presentation/category_manager_page.dart';
 import '../../profiles/presentation/delete_profile_dialog.dart';
 import '../../profiles/presentation/profile_dialog.dart';
+import '../../schedules/presentation/reminder_settings.dart';
 import '../../schedules/presentation/schedules_page.dart';
 import '../../settings/presentation/appearance_settings.dart';
 
@@ -159,6 +160,8 @@ class _ProfileTabState extends ConsumerState<ProfileTab> {
                 value: profile.autoSavings,
                 onChanged: _savingAutomatic ? null : _setAutomaticSavings,
               ),
+              const Divider(height: 1),
+              const ReminderSettings(),
               const Divider(height: 1),
               const AppearanceSettings(),
             ],

@@ -20,6 +20,7 @@ import '../../profiles/domain/profile.dart';
 import '../../profiles/presentation/profile_dialog.dart';
 import '../../profiles/presentation/profile_money.dart';
 import '../../profiles/presentation/welcome_view.dart';
+import '../../schedules/presentation/due_reminders_listener.dart';
 import '../../schedules/presentation/schedule_processor.dart';
 import '../../transactions/domain/financial_transaction.dart';
 import '../../transactions/domain/transaction_filter.dart';
@@ -53,6 +54,16 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
 
   /// Remounts the dashboard after a restore.
   int _restores = 0;
+
+  /// Remounts the profile's dashboard on Home after a tapped reminder.
+  int _reminderTaps = 0;
+
+  void _openReminder(String profileId) {
+    final profiles = ref.read(profilesProvider).value ?? const [];
+    if (!profiles.any((profile) => profile.id == profileId)) return;
+    setState(() => _reminderTaps++);
+    unawaited(_selectProfile(profileId));
+  }
 
   Future<void> _createProfile() async {
     if (_creatingProfile) return;
@@ -104,8 +115,12 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
     }
   }
 
+  // Above every state, so that deleting the last profile clears reminders too.
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      DueRemindersListener(onOpenProfile: _openReminder, child: _content());
+
+  Widget _content() {
     final profiles = ref.watch(profilesProvider);
     final savedId = ref.watch(activeProfileIdProvider);
     // Each state has its own Scaffold: messages show in the outermost one, and
@@ -143,7 +158,7 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
           key: ValueKey(_restores),
           profiles: items,
           child: _ProfileDashboard(
-            key: ValueKey(selected.id),
+            key: ValueKey((selected.id, _reminderTaps)),
             profile: selected,
             profiles: items,
             onSelected: _selectProfile,

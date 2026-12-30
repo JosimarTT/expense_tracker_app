@@ -283,7 +283,7 @@ void main() {
 
   test('a schema change needs a new backup format version', () {
     // After changing these columns, increase backupFormatVersion.
-    expect(backupFormatVersion, 3);
+    expect(backupFormatVersion, 4);
     expect(
       {
         for (final table in source.allTables)
@@ -318,7 +318,8 @@ void main() {
         'schedule_occurrences':
             'profile_id schedule_id occurrence_index due_date transaction_id '
             'resolved_at',
-        'app_settings': 'settings_id theme_mode palette active_profile_id',
+        'app_settings':
+            'settings_id theme_mode palette active_profile_id due_reminders',
       },
     );
   });

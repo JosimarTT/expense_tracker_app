@@ -12,7 +12,7 @@ import '../domain/backup_repository.dart';
 const _app = 'expense_tracker';
 
 /// Increase after any schema change, so older files are rejected, not misread.
-const backupFormatVersion = 3;
+const backupFormatVersion = 4;
 
 const _notABackup = 'This file is not an Expense Tracker backup.';
 const _damaged = 'This backup is damaged or incomplete.';

@@ -17,6 +17,7 @@ read a remote database.
 | IDs | `uuid` v7 | Time-ordered, globally unique IDs generated on the device before saving. |
 | Charts | `fl_chart` | Category pie chart and spending line chart. Budget and savings progress use Flutter progress indicators. |
 | Images | `flutter_svg` | Renders the bundled category, avatar, navigation and mascot artwork. |
+| Due reminders | `flutter_local_notifications` + `timezone` | Scheduled by the operating system, so nothing runs in the background. Times are passed as UTC instants. |
 | Backup files | `file_picker` | The system's save and open dialogs, with no storage permission. |
 | Formatting | `intl` + `material_ui` localizations | Amounts follow the device locale, or `en_US` when `intl` has no number data for its language; input accepts a comma or dot and shows the locale's. The app is in English only: dates and pickers use US order in the US region and day-first (`en_GB`) elsewhere, set in `lib/app/expense_tracker_app.dart`. |
 | Code generation | `drift_dev` + `build_runner` | Generates and statically checks database bindings. |
@@ -44,7 +45,7 @@ lib/
     profiles/           # domain, data, presentation: profiles and categories
     savings/            # domain, data: automatic unused-money savings
     schedules/          # domain, data, presentation
-    settings/           # domain, data, presentation: theme and palette
+    settings/           # domain, data, presentation: theme, palette and due reminders
     transactions/       # domain, data, presentation
 test/                   # Mirrors app, core, dev, and features
 ```
@@ -108,7 +109,7 @@ opens. Profile isolation is not authentication or encryption.
 | `budget_buckets` | `(profile_id, budget_id, bucket_id)` | Bucket labels and allocation percentages. |
 | `transaction_schedules` | `(profile_id, schedule_id)` | Transaction template, recurrence, posting mode, paused state, and the index of the next occurrence. |
 | `schedule_occurrences` | `(profile_id, schedule_id, occurrence_index)` | Log of posted and skipped occurrences. `transaction_id` is null for a skipped one. |
-| `app_settings` | `settings_id` (always 1) | Device settings: the theme choice and color palette shared by all profiles, and the last selected profile (cleared when that profile is deleted). No row means all defaults. |
+| `app_settings` | `settings_id` (always 1) | Device settings: the theme choice, color palette and due reminders switch shared by all profiles, and the last selected profile (cleared when that profile is deleted). No row means all defaults. |
 
 ### Change metadata
 
@@ -242,10 +243,29 @@ years, with an optional end date.
 - The first date and recurrence are fixed after creation. Other edits affect only
   unposted entries. Canceling keeps posted transactions and cannot be undone.
 
+### Due reminders
+
+Off by default, with one switch for all profiles. It shows as off while the phone
+blocks notifications.
+
+- Only planned schedules that are not paused get reminders, at 9:00 local time on
+  each future date; entries already overdue are not repeated.
+- A profile's entries of one day share a notification. Amounts are never shown,
+  and the profile is named only when there are several.
+- The operating system holds the next 60 (iOS allows 64). The app replaces them
+  all when it starts or resumes, when the day changes, and when schedules,
+  profiles or the switch change, which also clears reminders already shown.
+- Tapping one opens Home on its profile; a page or form on top stays.
+- Android delivery is inexact, to need no exact-alarm permission: a reminder can
+  arrive up to about an hour late, or later while the phone is idle. After a time
+  zone change the times are corrected at the next replacement.
+- `lib/features/schedules/domain/due_reminder.dart` holds the rules,
+  `data/local_reminder_notifications.dart` the plugin.
+
 ## Backup and restore
 
 A backup is one unencrypted JSON file:
-`{"app": "expense_tracker", "format_version": 3, "created_at": …, "tables": {…}}`.
+`{"app": "expense_tracker", "format_version": 4, "created_at": …, "tables": {…}}`.
 `tables` holds every row of every table, tombstones and settings included, as
 Drift's generated JSON. Amounts stay integers.
 

@@ -82,6 +82,18 @@ void main() {
     },
   );
 
+  test('due reminders are off by default and saved apart', () async {
+    final repository = LocalSettingsRepository(db);
+    expect(await repository.watchDueReminders().first, isFalse);
+    await repository.setThemeChoice(ThemeChoice.dark);
+    expect(await repository.watchDueReminders().first, isFalse);
+    await repository.setDueReminders(true);
+    expect(await repository.watchDueReminders().first, isTrue);
+    expect(await repository.watchThemeChoice().first, ThemeChoice.dark);
+    await repository.setDueReminders(false);
+    expect(await repository.watchDueReminders().first, isFalse);
+  });
+
   for (final device in Brightness.values) {
     testWidgets('Appearance rows restyle the app on a $device device', (
       tester,

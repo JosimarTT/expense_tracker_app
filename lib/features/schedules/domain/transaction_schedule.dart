@@ -84,9 +84,22 @@ class TransactionSchedule {
     }
   }
 
-  DateTime? get nextDate {
-    if (repeatUnit == RepeatUnit.once && nextIndex > 0) return null;
-    final date = occurrence(nextIndex);
+  DateTime? get nextDate => _dateAt(nextIndex);
+
+  /// Every unresolved date from [nextDate] on, in order. It can be very long, so
+  /// take only as many as needed.
+  Iterable<DateTime> get upcomingDates sync* {
+    for (var index = nextIndex; ; index++) {
+      final date = _dateAt(index);
+      if (date == null) return;
+      yield date;
+    }
+  }
+
+  /// The date of [index], or null past the last occurrence.
+  DateTime? _dateAt(int index) {
+    if (repeatUnit == RepeatUnit.once && index > 0) return null;
+    final date = occurrence(index);
     if (date.year > 2200 || (endDate != null && date.isAfter(endDate!))) {
       return null;
     }

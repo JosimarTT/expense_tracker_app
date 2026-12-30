@@ -5117,12 +5117,25 @@ class AppSettings extends Table with TableInfo<AppSettings, AppSetting> {
     requiredDuringInsert: false,
     $customConstraints: 'REFERENCES profiles(profile_id) ON DELETE SET NULL',
   );
+  static const VerificationMeta _dueRemindersMeta = const VerificationMeta(
+    'dueReminders',
+  );
+  late final GeneratedColumn<int> dueReminders = GeneratedColumn<int>(
+    'due_reminders',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    $customConstraints: 'NOT NULL DEFAULT 0 CHECK (due_reminders IN (0, 1))',
+    defaultValue: const CustomExpression('0'),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     settingsId,
     themeMode,
     palette,
     activeProfileId,
+    dueReminders,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -5163,6 +5176,15 @@ class AppSettings extends Table with TableInfo<AppSettings, AppSetting> {
         ),
       );
     }
+    if (data.containsKey('due_reminders')) {
+      context.handle(
+        _dueRemindersMeta,
+        dueReminders.isAcceptableOrUnknown(
+          data['due_reminders']!,
+          _dueRemindersMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -5188,6 +5210,10 @@ class AppSettings extends Table with TableInfo<AppSettings, AppSetting> {
         DriftSqlType.string,
         data['${effectivePrefix}active_profile_id'],
       ),
+      dueReminders: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}due_reminders'],
+      )!,
     );
   }
 
@@ -5205,11 +5231,13 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
   final String themeMode;
   final String palette;
   final String? activeProfileId;
+  final int dueReminders;
   const AppSetting({
     required this.settingsId,
     required this.themeMode,
     required this.palette,
     this.activeProfileId,
+    required this.dueReminders,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -5220,6 +5248,7 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
     if (!nullToAbsent || activeProfileId != null) {
       map['active_profile_id'] = Variable<String>(activeProfileId);
     }
+    map['due_reminders'] = Variable<int>(dueReminders);
     return map;
   }
 
@@ -5231,6 +5260,7 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
       activeProfileId: activeProfileId == null && nullToAbsent
           ? const Value.absent()
           : Value(activeProfileId),
+      dueReminders: Value(dueReminders),
     );
   }
 
@@ -5244,6 +5274,7 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
       themeMode: serializer.fromJson<String>(json['theme_mode']),
       palette: serializer.fromJson<String>(json['palette']),
       activeProfileId: serializer.fromJson<String?>(json['active_profile_id']),
+      dueReminders: serializer.fromJson<int>(json['due_reminders']),
     );
   }
   @override
@@ -5254,6 +5285,7 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
       'theme_mode': serializer.toJson<String>(themeMode),
       'palette': serializer.toJson<String>(palette),
       'active_profile_id': serializer.toJson<String?>(activeProfileId),
+      'due_reminders': serializer.toJson<int>(dueReminders),
     };
   }
 
@@ -5262,6 +5294,7 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
     String? themeMode,
     String? palette,
     Value<String?> activeProfileId = const Value.absent(),
+    int? dueReminders,
   }) => AppSetting(
     settingsId: settingsId ?? this.settingsId,
     themeMode: themeMode ?? this.themeMode,
@@ -5269,6 +5302,7 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
     activeProfileId: activeProfileId.present
         ? activeProfileId.value
         : this.activeProfileId,
+    dueReminders: dueReminders ?? this.dueReminders,
   );
   AppSetting copyWithCompanion(AppSettingsCompanion data) {
     return AppSetting(
@@ -5280,6 +5314,9 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
       activeProfileId: data.activeProfileId.present
           ? data.activeProfileId.value
           : this.activeProfileId,
+      dueReminders: data.dueReminders.present
+          ? data.dueReminders.value
+          : this.dueReminders,
     );
   }
 
@@ -5289,14 +5326,20 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
           ..write('settingsId: $settingsId, ')
           ..write('themeMode: $themeMode, ')
           ..write('palette: $palette, ')
-          ..write('activeProfileId: $activeProfileId')
+          ..write('activeProfileId: $activeProfileId, ')
+          ..write('dueReminders: $dueReminders')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode =>
-      Object.hash(settingsId, themeMode, palette, activeProfileId);
+  int get hashCode => Object.hash(
+    settingsId,
+    themeMode,
+    palette,
+    activeProfileId,
+    dueReminders,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -5304,7 +5347,8 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
           other.settingsId == this.settingsId &&
           other.themeMode == this.themeMode &&
           other.palette == this.palette &&
-          other.activeProfileId == this.activeProfileId);
+          other.activeProfileId == this.activeProfileId &&
+          other.dueReminders == this.dueReminders);
 }
 
 class AppSettingsCompanion extends UpdateCompanion<AppSetting> {
@@ -5312,29 +5356,34 @@ class AppSettingsCompanion extends UpdateCompanion<AppSetting> {
   final Value<String> themeMode;
   final Value<String> palette;
   final Value<String?> activeProfileId;
+  final Value<int> dueReminders;
   const AppSettingsCompanion({
     this.settingsId = const Value.absent(),
     this.themeMode = const Value.absent(),
     this.palette = const Value.absent(),
     this.activeProfileId = const Value.absent(),
+    this.dueReminders = const Value.absent(),
   });
   AppSettingsCompanion.insert({
     this.settingsId = const Value.absent(),
     this.themeMode = const Value.absent(),
     this.palette = const Value.absent(),
     this.activeProfileId = const Value.absent(),
+    this.dueReminders = const Value.absent(),
   });
   static Insertable<AppSetting> custom({
     Expression<int>? settingsId,
     Expression<String>? themeMode,
     Expression<String>? palette,
     Expression<String>? activeProfileId,
+    Expression<int>? dueReminders,
   }) {
     return RawValuesInsertable({
       if (settingsId != null) 'settings_id': settingsId,
       if (themeMode != null) 'theme_mode': themeMode,
       if (palette != null) 'palette': palette,
       if (activeProfileId != null) 'active_profile_id': activeProfileId,
+      if (dueReminders != null) 'due_reminders': dueReminders,
     });
   }
 
@@ -5343,12 +5392,14 @@ class AppSettingsCompanion extends UpdateCompanion<AppSetting> {
     Value<String>? themeMode,
     Value<String>? palette,
     Value<String?>? activeProfileId,
+    Value<int>? dueReminders,
   }) {
     return AppSettingsCompanion(
       settingsId: settingsId ?? this.settingsId,
       themeMode: themeMode ?? this.themeMode,
       palette: palette ?? this.palette,
       activeProfileId: activeProfileId ?? this.activeProfileId,
+      dueReminders: dueReminders ?? this.dueReminders,
     );
   }
 
@@ -5367,6 +5418,9 @@ class AppSettingsCompanion extends UpdateCompanion<AppSetting> {
     if (activeProfileId.present) {
       map['active_profile_id'] = Variable<String>(activeProfileId.value);
     }
+    if (dueReminders.present) {
+      map['due_reminders'] = Variable<int>(dueReminders.value);
+    }
     return map;
   }
 
@@ -5376,7 +5430,8 @@ class AppSettingsCompanion extends UpdateCompanion<AppSetting> {
           ..write('settingsId: $settingsId, ')
           ..write('themeMode: $themeMode, ')
           ..write('palette: $palette, ')
-          ..write('activeProfileId: $activeProfileId')
+          ..write('activeProfileId: $activeProfileId, ')
+          ..write('dueReminders: $dueReminders')
           ..write(')'))
         .toString();
   }
@@ -8758,12 +8813,14 @@ typedef $AppSettingsCreateCompanionBuilder = AppSettingsCompanion Function({
   Value<String> themeMode,
   Value<String> palette,
   Value<String?> activeProfileId,
+  Value<int> dueReminders,
 });
 typedef $AppSettingsUpdateCompanionBuilder = AppSettingsCompanion Function({
   Value<int> settingsId,
   Value<String> themeMode,
   Value<String> palette,
   Value<String?> activeProfileId,
+  Value<int> dueReminders,
 });
 
 final class $AppSettingsReferences
@@ -8808,6 +8865,11 @@ class $AppSettingsFilterComposer extends Composer<_$AppDatabase, AppSettings> {
 
   ColumnFilters<String> get palette => $composableBuilder(
     column: $table.palette,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get dueReminders => $composableBuilder(
+    column: $table.dueReminders,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -8859,6 +8921,11 @@ class $AppSettingsOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get dueReminders => $composableBuilder(
+    column: $table.dueReminders,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $ProfilesOrderingComposer get activeProfileId {
     final $ProfilesOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -8902,6 +8969,11 @@ class $AppSettingsAnnotationComposer
 
   GeneratedColumn<String> get palette =>
       $composableBuilder(column: $table.palette, builder: (column) => column);
+
+  GeneratedColumn<int> get dueReminders => $composableBuilder(
+    column: $table.dueReminders,
+    builder: (column) => column,
+  );
 
   $ProfilesAnnotationComposer get activeProfileId {
     final $ProfilesAnnotationComposer composer = $composerBuilder(
@@ -8959,11 +9031,13 @@ class $AppSettingsTableManager
                 Value<String> themeMode = const Value.absent(),
                 Value<String> palette = const Value.absent(),
                 Value<String?> activeProfileId = const Value.absent(),
+                Value<int> dueReminders = const Value.absent(),
               }) => AppSettingsCompanion(
                 settingsId: settingsId,
                 themeMode: themeMode,
                 palette: palette,
                 activeProfileId: activeProfileId,
+                dueReminders: dueReminders,
               ),
           createCompanionCallback:
               ({
@@ -8971,11 +9045,13 @@ class $AppSettingsTableManager
                 Value<String> themeMode = const Value.absent(),
                 Value<String> palette = const Value.absent(),
                 Value<String?> activeProfileId = const Value.absent(),
+                Value<int> dueReminders = const Value.absent(),
               }) => AppSettingsCompanion.insert(
                 settingsId: settingsId,
                 themeMode: themeMode,
                 palette: palette,
                 activeProfileId: activeProfileId,
+                dueReminders: dueReminders,
               ),
           withReferenceMapper: (p0) => p0
               .map(

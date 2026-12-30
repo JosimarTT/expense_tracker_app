@@ -15,4 +15,8 @@ abstract interface class SettingsRepository {
   /// The last selected profile; null if none is saved or it was deleted.
   Stream<String?> watchActiveProfileId();
   Future<void> setActiveProfileId(String profileId);
+
+  /// Whether to notify on the day a planned entry is due; off by default.
+  Stream<bool> watchDueReminders();
+  Future<void> setDueReminders(bool enabled);
 }

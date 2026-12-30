@@ -40,6 +40,14 @@ class LocalSettingsRepository implements SettingsRepository {
   Future<void> setActiveProfileId(String profileId) =>
       _save(AppSettingsCompanion(activeProfileId: Value(profileId)));
 
+  @override
+  Stream<bool> watchDueReminders() =>
+      _watch().map((row) => row?.dueReminders == 1);
+
+  @override
+  Future<void> setDueReminders(bool enabled) =>
+      _save(AppSettingsCompanion(dueReminders: Value(enabled ? 1 : 0)));
+
   Stream<AppSetting?> _watch() =>
       _database.select(_database.appSettings).watchSingleOrNull();
 
