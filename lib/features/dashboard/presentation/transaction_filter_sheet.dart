@@ -71,7 +71,9 @@ class TransactionFilterSheet extends ConsumerWidget {
         [
           ...?categories.asData?.value.where(
             (category) =>
-                (scope.showArchived || !category.isArchived) &&
+                (scope.showArchived ||
+                    !category.isArchived ||
+                    scope.filter.categoryIds.contains(category.id)) &&
                 (scope.filter.type == null ||
                     category.type == scope.filter.type),
           ),

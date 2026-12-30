@@ -117,6 +117,28 @@ void main() {
     await closeSheet(tester);
   });
 
+  testWidgets('A selected archived category stays visible until unticked', (
+    tester,
+  ) async {
+    await openSheet(tester, [
+      category('Active'),
+      category('Old', archived: true),
+    ]);
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(TransactionFilterSheet)),
+    );
+    final provider = transactionScopeProvider('a');
+    container.read(provider.notifier).setCategories(['Old']);
+    await tester.pumpAndSettle();
+    expect(find.text('Old (archived)'), findsOneWidget);
+    await tapVisible(tester, find.widgetWithText(ChoiceChip, 'Expense'));
+    expect(container.read(provider).filter.categoryIds, {'Old'});
+    await tapVisible(tester, find.text('Old (archived)'));
+    expect(container.read(provider).filter.categoryIds, isEmpty);
+    expect(find.text('Old (archived)'), findsNothing);
+    await closeSheet(tester);
+  });
+
   for (final theme in [AppTheme.light, AppTheme.dark]) {
     testWidgets('Category colors and contrast in ${theme.brightness}', (
       tester,

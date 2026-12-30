@@ -594,7 +594,8 @@ user data.
   the visible categories; "Clear" removes the category restriction (an empty
   selection means all categories). "Show archived" defaults off and reveals
   archived categories with an "(archived)" suffix, without hiding their
-  transactions when no category restriction is active.
+  transactions when no category restriction is active. A selected category that
+  has since been archived stays visible while selected.
   Categories of other transaction types are hidden. Changing Type or turning
   off "Show archived" clears only category selections that become hidden.
   The archived visibility preference is retained per profile and reset by Reset;

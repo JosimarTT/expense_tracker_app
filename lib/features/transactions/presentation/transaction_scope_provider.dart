@@ -133,7 +133,6 @@ class TransactionScopeNotifier extends Notifier<TransactionScope> {
             .where(
               (category) =>
                   (type == null || category.type == type) &&
-                  (state.showArchived || !category.isArchived) &&
                   filter.categoryIds.contains(category.id),
             )
             .map((category) => category.id),
