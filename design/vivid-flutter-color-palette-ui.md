@@ -687,6 +687,11 @@ user data.
   Show a previous-full-calendar-month comparison only in Month mode, using the
   same type/category/search restrictions. Custom range and All time replace the
   comparison with "Expenses in the selected period."
+  Write the comparison as "Up 25% vs previous month (full month).", with "Down"
+  for a decrease, "<1%" for a smaller change, and "Unchanged vs previous month
+  (full month)." for equal totals. From 10 times the previous total, write
+  "31x the previous month (full month)." instead. Both numbers are whole and
+  drop the rest, so they never overstate the change.
   Trends are daily for ranges up to 31 days, weekly up to 190 days, monthly
   up to 10 years, and yearly beyond; All time uses the first/last matching transaction dates to choose.
   Use local-calendar boundaries, zero-filled intermediate periods, localized
@@ -778,8 +783,8 @@ user data.
 - Use existing Nunito type roles, 24px cards, flat surfaces, 12/16/24px spacing,
   semantic income/expense containers, and bundled artwork.
 - Mascot scenes: `welcome` on the welcome screen and empty states, `piggy_bank`
-  on the Stats total card, `wave` on the Stats encouragement card. They are
-  decorative and excluded from semantics.
+  on the Stats total card. They are decorative and excluded from semantics.
+- Stats has no encouragement card and no count of recorded expenses.
 - Keep the header in the scrollable content so long identities and 2x text
   cannot push content outside a narrow screen. Keep controls reachable at 320px.
 - No database, sync, receipt, bank, or monetization changes are implied.

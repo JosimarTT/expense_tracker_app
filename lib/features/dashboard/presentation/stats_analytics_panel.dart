@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../../core/money/minor_units.dart';
 import '../../../app/theme/app_colors.dart';
@@ -139,7 +138,6 @@ class _StatsAnalyticsPanelState extends ConsumerState<StatsAnalyticsPanel> {
     bool isMonth,
   ) {
     final filterType = filter.type;
-    final semantic = Theme.of(context).extension<AppSemanticColors>()!;
     final canShowSummary = [
       rangeTotals.income,
       rangeTotals.expense,
@@ -166,32 +164,6 @@ class _StatsAnalyticsPanelState extends ConsumerState<StatsAnalyticsPanel> {
           onTypeSelected: filterType != null
               ? null
               : ref.read(trendTypeProvider(profile.id).notifier).select,
-        ),
-        const SizedBox(height: 16),
-        Card(
-          color: semantic.incomeContainer,
-          margin: EdgeInsets.zero,
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Row(
-              children: [
-                SvgPicture.asset(
-                  'assets/images/mascot/wave.svg',
-                  width: 60,
-                  height: 48,
-                  excludeFromSemantics: true,
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text(
-                    analytics.expenseCount == 0
-                        ? 'A fresh start. Record an expense to discover your spending patterns.'
-                        : '${analytics.expenseCount} ${analytics.expenseCount == 1 ? 'expense' : 'expenses'} recorded ${isMonth ? 'this month' : 'in this period'}. Every entry helps you see the bigger picture.',
-                  ),
-                ),
-              ],
-            ),
-          ),
         ),
         if (canShowSummary) ...[
           const SizedBox(height: 12),

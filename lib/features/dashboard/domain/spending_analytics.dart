@@ -22,7 +22,6 @@ class SpendingAnalytics {
       final amount = BigInt.from(transaction.amountMinor);
       if (!date.isBefore(this.month) && date.isBefore(end)) {
         expenseMinor += amount;
-        expenseCount++;
         categoryMinor.update(
           transaction.categoryId,
           (value) => value + amount,
@@ -46,7 +45,6 @@ class SpendingAnalytics {
     BigInt? previousExpense,
   }) {
     expenseMinor = totals.expense;
-    expenseCount = totals.expenseCount;
     previousExpenseMinor = previousExpense ?? BigInt.zero;
     categoryMinor.addAll(categories);
     periodMinor = [for (final period in periods!) period.totals.expense];
@@ -59,7 +57,6 @@ class SpendingAnalytics {
   List<PeriodTotal>? periods;
   BigInt expenseMinor = BigInt.zero;
   BigInt previousExpenseMinor = BigInt.zero;
-  int expenseCount = 0;
   final Map<String, BigInt> categoryMinor = {};
   late final List<BigInt> periodMinor;
 
@@ -77,7 +74,15 @@ class SpendingAnalytics {
     ],
   };
 
-  double? get changePercent => previousExpenseMinor == BigInt.zero
+  /// The change from the previous month in whole percent, without the rest.
+  BigInt? get changePercent => previousExpenseMinor == BigInt.zero
       ? null
-      : (expenseMinor - previousExpenseMinor) / previousExpenseMinor * 100;
+      : (expenseMinor - previousExpenseMinor) *
+            BigInt.from(100) ~/
+            previousExpenseMinor;
+
+  /// How many whole times the previous month's expenses fit in this month's.
+  BigInt? get changeTimes => previousExpenseMinor == BigInt.zero
+      ? null
+      : expenseMinor ~/ previousExpenseMinor;
 }

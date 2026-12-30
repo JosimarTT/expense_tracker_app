@@ -66,7 +66,7 @@ void main() {
         'assets/images/nav/$tab.svg',
         'assets/images/nav/${tab}_selected.svg',
       ],
-      for (final scene in ['welcome', 'piggy_bank', 'wave'])
+      for (final scene in ['welcome', 'piggy_bank'])
         'assets/images/mascot/$scene.svg',
     ];
     expect(assets.toSet(), hasLength(assets.length));
@@ -82,7 +82,7 @@ void main() {
   test('Avatars and mascots use the soft outline and flat fills', () {
     final assets = [
       for (final avatar in ProfileAvatar.values) avatar.asset,
-      for (final scene in ['welcome', 'piggy_bank', 'wave'])
+      for (final scene in ['welcome', 'piggy_bank'])
         'assets/images/mascot/$scene.svg',
     ];
     for (final asset in assets) {

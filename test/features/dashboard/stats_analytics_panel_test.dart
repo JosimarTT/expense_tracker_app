@@ -107,6 +107,11 @@ void main() {
           150,
         );
         expect(find.text('Period summary'), findsOneWidget);
+        // The summary follows the trend: no card counts the expenses.
+        expect(
+          tester.getRect(find.byKey(const Key('monthly-summary'))).top,
+          tester.getRect(find.byType(SpendingTrendChart)).bottom + 12,
+        );
         expect(tester.takeException(), isNull);
         await tester.pumpWidget(const SizedBox.shrink());
         await tester.pumpAndSettle();

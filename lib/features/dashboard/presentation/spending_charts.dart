@@ -315,9 +315,30 @@ class ExpenseStatsCard extends StatelessWidget {
   final SpendingAnalytics analytics;
   final String Function(BigInt) formatAmount;
 
+  String get _comparison {
+    if (!analytics.comparePreviousMonth) {
+      return 'Expenses in the selected period.';
+    }
+    final percent = analytics.changePercent?.abs();
+    final times = analytics.changeTimes;
+    if (percent == null || times == null) {
+      return 'No expenses recorded in the previous month to compare.';
+    }
+    // A percentage this large is hard to read.
+    if (times >= BigInt.from(10)) {
+      return '${times}x the previous month (full month).';
+    }
+    final difference = analytics.expenseMinor.compareTo(
+      analytics.previousExpenseMinor,
+    );
+    if (difference == 0) return 'Unchanged vs previous month (full month).';
+    return '${difference > 0 ? 'Up' : 'Down'} '
+        '${percent == BigInt.zero ? '<1' : percent}% '
+        'vs previous month (full month).';
+  }
+
   @override
   Widget build(BuildContext context) {
-    final change = analytics.changePercent;
     final theme = Theme.of(context);
     return Card(
       key: const Key('expense-stats'),
@@ -338,16 +359,7 @@ class ExpenseStatsCard extends StatelessWidget {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    !analytics.comparePreviousMonth
-                        ? 'Expenses in the selected period.'
-                        : change == null
-                        ? 'No expenses recorded in the previous month to compare.'
-                        : '${change > 0
-                                  ? 'Up'
-                                  : change < 0
-                                  ? 'Down'
-                                  : 'Unchanged'} '
-                              '${change.abs().toStringAsFixed(1)}% vs previous month (full month).',
+                    _comparison,
                     style: theme.textTheme.bodyMedium?.copyWith(
                       color: theme.colorScheme.onSurface,
                     ),

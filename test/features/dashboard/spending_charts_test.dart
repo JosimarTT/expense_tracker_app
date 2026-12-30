@@ -488,6 +488,45 @@ void main() {
     });
   }
 
+  for (final (previous, expense, text) in [
+    (1000, 31770, '31x the previous month (full month).'),
+    (1000, 10000, '10x the previous month (full month).'),
+    (1000, 9999, 'Up 899% vs previous month (full month).'),
+    (1000, 1255, 'Up 25% vs previous month (full month).'),
+    (1000, 1001, 'Up <1% vs previous month (full month).'),
+    (1000, 1000, 'Unchanged vs previous month (full month).'),
+    (1000, 999, 'Down <1% vs previous month (full month).'),
+    (1000, 1, 'Down 99% vs previous month (full month).'),
+    (1000, 0, 'Down 100% vs previous month (full month).'),
+    (0, 1000, 'No expenses recorded in the previous month to compare.'),
+  ]) {
+    testWidgets('Expenses of $expense after $previous say "$text"', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light,
+          home: Scaffold(
+            body: ExpenseStatsCard(
+              analytics: SpendingAnalytics.aggregated(
+                month: DateTime(2026, 10),
+                totals: TransactionTotals(expense: BigInt.from(expense)),
+                categories: const {},
+                periods: const [],
+                granularity: PeriodGranularity.day,
+                periodLabel: null,
+                comparePreviousMonth: true,
+                previousExpense: BigInt.from(previous),
+              ),
+              formatAmount: (amount) => '\$$amount',
+            ),
+          ),
+        ),
+      );
+      expect(find.text(text), findsOneWidget);
+    });
+  }
+
   testWidgets('Detailed overview retains all categories', (tester) async {
     await tester.pumpWidget(
       MaterialApp(

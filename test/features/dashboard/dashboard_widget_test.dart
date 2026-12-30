@@ -440,7 +440,6 @@ void main() {
         find.byType(SpendingOverview),
       );
       expect(overview.analytics.expenseMinor, BigInt.from(5000));
-      expect(overview.analytics.expenseCount, 5);
       await tester.scrollUntilVisible(find.text('View all'), 200);
       final recentHeader = find
           .ancestor(
@@ -1753,7 +1752,7 @@ void main() {
       await tester.tap(find.byKey(const Key('dashboard-tab-2')));
       await tester.pumpAndSettle();
       expect(
-        find.text('Down 50.0% vs previous month (full month).'),
+        find.text('Down 50% vs previous month (full month).'),
         findsOneWidget,
       );
       await tester.scrollUntilVisible(find.byType(SpendingOverview), 200);

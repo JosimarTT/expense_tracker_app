@@ -42,7 +42,6 @@ void main() {
     );
     expect(analytics.month, DateTime(2026, 10));
     expect(analytics.expenseMinor, BigInt.from(2500));
-    expect(analytics.expenseCount, 3);
     expect(analytics.categoryMinor, {
       'food': BigInt.from(2000),
       'transport': BigInt.from(500),
@@ -72,7 +71,7 @@ void main() {
     );
     expect(analytics.expenseMinor, BigInt.from(1500));
     expect(analytics.previousExpenseMinor, BigInt.from(2000));
-    expect(analytics.changePercent, -25);
+    expect(analytics.changePercent, BigInt.from(-25));
     expect(analytics.periodMinor.last, BigInt.from(500));
   });
 
@@ -126,14 +125,14 @@ void main() {
     );
     expect(empty.expenseMinor, BigInt.zero);
     expect(empty.categoryMinor, isEmpty);
-    expect(empty.expenseCount, 0);
     expect(empty.changePercent, isNull);
+    expect(empty.changeTimes, isNull);
     final reduction = SpendingAnalytics(
       profileId: 'a',
       month: DateTime(2026, 10),
       transactions: [entry(amount: 1000, date: DateTime(2026, 9, 10))],
     );
-    expect(reduction.changePercent, -100);
+    expect(reduction.changePercent, BigInt.from(-100));
   });
 
   test('Trend points are exact for each type', () {
