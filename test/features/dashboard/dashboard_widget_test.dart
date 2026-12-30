@@ -1786,7 +1786,7 @@ void main() {
       await tester.tap(find.byKey(const Key('dashboard-tab-2')));
       await tester.pumpAndSettle();
       expect(
-        find.text('Down 50% vs previous month (full month).'),
+        find.text('Down 50% vs previous month.'),
         findsOneWidget,
       );
       await tester.scrollUntilVisible(find.byType(SpendingOverview), 200);

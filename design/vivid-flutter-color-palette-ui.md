@@ -731,11 +731,11 @@ user data.
   Show a previous-full-calendar-month comparison only in Month mode, using the
   same type/category/search restrictions. Custom range and All time replace the
   comparison with "Expenses in the selected period."
-  Write the comparison as "Up 25% vs previous month (full month).", with "Down"
-  for a decrease, "<1%" for a smaller change, and "Unchanged vs previous month
-  (full month)." for equal totals. From 10 times the previous total, write
-  "31x the previous month (full month)." instead. Both numbers are whole and
-  drop the rest, so they never overstate the change.
+  Write the comparison as "Up 25% vs previous month.", with "Down" for a
+  decrease, "<1%" for a smaller change, and "Unchanged vs previous month." for
+  equal totals. From 10 times the previous total, write "31x the previous
+  month." instead. Both numbers are whole and drop the rest, so they never
+  overstate the change.
   Trends are daily for ranges up to 31 days, weekly up to 190 days, monthly
   up to 10 years, and yearly beyond; All time uses the first/last matching transaction dates to choose.
   Use local-calendar boundaries, zero-filled intermediate periods, localized

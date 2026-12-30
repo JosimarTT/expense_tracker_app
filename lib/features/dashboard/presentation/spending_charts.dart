@@ -327,15 +327,15 @@ class ExpenseStatsCard extends StatelessWidget {
     }
     // A percentage this large is hard to read.
     if (times >= BigInt.from(10)) {
-      return '${times}x the previous month (full month).';
+      return '${times}x the previous month.';
     }
     final difference = analytics.expenseMinor.compareTo(
       analytics.previousExpenseMinor,
     );
-    if (difference == 0) return 'Unchanged vs previous month (full month).';
+    if (difference == 0) return 'Unchanged vs previous month.';
     return '${difference > 0 ? 'Up' : 'Down'} '
         '${percent == BigInt.zero ? '<1' : percent}% '
-        'vs previous month (full month).';
+        'vs previous month.';
   }
 
   @override
