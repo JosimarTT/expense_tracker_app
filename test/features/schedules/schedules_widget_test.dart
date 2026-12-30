@@ -82,6 +82,18 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  testWidgets('The page and the form say entries also post at midnight', (
+    tester,
+  ) async {
+    final midnight = find.textContaining('at midnight while it is open');
+    await open(tester);
+    expect(midnight, findsOneWidget);
+    await tester.tap(find.text('Add schedule'));
+    await tester.pumpAndSettle();
+    expect(midnight, findsNWidgets(2));
+    await close(tester);
+  });
+
   group('Open past midnight', () {
     DateTime tomorrow() {
       final now = clock.now();

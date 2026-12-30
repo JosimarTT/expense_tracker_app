@@ -312,7 +312,7 @@ class _ScheduleEditorDialogState extends ConsumerState<ScheduleEditorDialog> {
           contentPadding: EdgeInsets.zero,
           title: const Text('Automatic posting'),
           subtitle: const Text(
-            'Off: confirm each due entry. On: post when the app opens or resumes.',
+            'Off: confirm each due entry. On: post when the app opens or resumes, or at midnight while it is open.',
           ),
           value: _automatic,
           onChanged: _saving

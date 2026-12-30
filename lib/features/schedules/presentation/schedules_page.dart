@@ -266,7 +266,7 @@ class _SchedulesPageState extends ConsumerState<SchedulesPage> {
       padding: const EdgeInsets.symmetric(horizontal: 16),
       children: [
         const MessageCard(
-          'Planned entries count toward totals only after you confirm them. Automatic entries post when you open the app.',
+          'Planned entries count toward totals only after you confirm them. Automatic entries post when you open the app, or at midnight while it is open.',
         ),
         if (sorted.isEmpty) ...const [
           SizedBox(height: 16),

@@ -57,7 +57,7 @@ void main() {
       expect(tester.widget<SwitchListTile>(toggle).value, isFalse);
       expect(
         find.text(
-          'Starting this month, record any money left over as savings when you next open the app after month-end. '
+          'Starting this month, record any money left over as savings after month-end, while the app is open or when you next open it. '
           'No money is moved between accounts.',
         ),
         findsOneWidget,
