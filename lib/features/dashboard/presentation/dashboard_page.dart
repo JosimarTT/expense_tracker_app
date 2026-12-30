@@ -36,6 +36,7 @@ import 'home_tab.dart';
 import 'category_limits_card.dart';
 import 'monthly_budget_card.dart';
 import 'profile_tab.dart';
+import 'savings_goals_card.dart';
 import 'stats_analytics_panel.dart';
 import 'transaction_filter_sheet.dart';
 import 'transactions_tab.dart';
@@ -560,6 +561,8 @@ class _ProfileDashboardState extends ConsumerState<_ProfileDashboard> {
             formatAmount: _formatTotal,
           ),
         ],
+        const SizedBox(height: 16),
+        SavingsGoalsCard(profile: widget.profile),
       ],
       DashboardTab.profile => [
         ProfileTab(

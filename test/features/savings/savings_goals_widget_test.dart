@@ -10,6 +10,7 @@ import 'package:expense_tracker_app/features/profiles/domain/profile.dart';
 import 'package:expense_tracker_app/features/profiles/presentation/category_manager_page.dart';
 import 'package:expense_tracker_app/features/transactions/data/local_transaction_repository.dart';
 import 'package:expense_tracker_app/features/transactions/domain/financial_transaction.dart';
+import 'package:expense_tracker_app/features/transactions/presentation/transaction_scope_provider.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/intl.dart';
@@ -91,8 +92,14 @@ void main() {
   Finder inCard(String text) =>
       find.descendant(of: card, matching: find.text(text));
 
-  testWidgets('Home shows goal progress over all dates', (tester) async {
+  Future<void> showStats(WidgetTester tester) async {
+    await tester.tap(find.byKey(const Key('dashboard-tab-2')));
+    await settle(tester);
+  }
+
+  testWidgets('Stats shows goal progress over all dates', (tester) async {
     await open(tester);
+    await showStats(tester);
     expect(card, findsNothing);
 
     final now = clock.now();
@@ -106,27 +113,61 @@ void main() {
     expect(inCard(r'$0.00 of $1,300.00'), findsOneWidget);
     final monthly = 'Save \$100.00 a month to reach it by $by.';
     expect(inCard(monthly), findsOneWidget);
+    expect(inCard('All time, filters not applied.'), findsOneWidget);
 
     await tester.runAsync(() => deposit('one', 5000));
     await settle(tester);
     expect(inCard(r'$50.00 of $1,300.00'), findsOneWidget);
     expect(inCard(monthly), findsOneWidget);
 
-    // Another month changes nothing: goals are over all dates.
-    await tester.scrollUntilVisible(find.byTooltip('Previous month'), -200);
-    await tester.tap(find.byTooltip('Previous month'));
+    // Home does not show it.
+    await tester.tap(find.byKey(const Key('dashboard-tab-0')));
     await settle(tester);
-    await tester.scrollUntilVisible(card, 200);
-    expect(inCard(r'$50.00 of $1,300.00'), findsOneWidget);
+    await tester.drag(find.byType(ListView).first, const Offset(0, -3000));
+    await settle(tester);
+    expect(card, findsNothing);
+    await showStats(tester);
+
+    // Neither another month nor all time changes it.
+    final scope = ProviderScope.containerOf(
+      tester.element(find.byType(Scaffold).first),
+    ).read(transactionScopeProvider('a').notifier);
+    for (final dates in [
+      DateScope.month(DateTime(now.year, now.month - 1)),
+      const DateScope.allTime(),
+    ]) {
+      scope.setDates(dates);
+      await settle(tester);
+      await tester.scrollUntilVisible(card, 200);
+      expect(inCard(r'$50.00 of $1,300.00'), findsOneWidget);
+      expect(inCard(monthly), findsOneWidget);
+    }
 
     await tester.runAsync(() => deposit('two', 130000));
     await settle(tester);
     expect(inCard(r'$50.00 extra'), findsOneWidget);
     expect(inCard(monthly), findsNothing);
 
+    await tester.ensureVisible(inCard('Manage'));
+    await tester.pumpAndSettle();
     await tester.tap(inCard('Manage'));
     await settle(tester);
-    expect(find.byType(CategoryManagerPage), findsOneWidget);
+    final page = find.byType(CategoryManagerPage);
+    final income = find.byKey(const ValueKey('category-group-active-income'));
+    final savings = find.byKey(const ValueKey('category-group-active-savings'));
+    expect(page, findsOneWidget);
+    expect(savings.hitTestable(), findsOneWidget);
+    expect(income.hitTestable(), findsNothing);
+
+    // Without a group to scroll to, the page opens at the top.
+    Navigator.pop(tester.element(page));
+    await settle(tester);
+    await tester.tap(find.byKey(const Key('dashboard-tab-3')));
+    await settle(tester);
+    await tester.tap(find.byKey(const Key('manage-categories')));
+    await settle(tester);
+    expect(income.hitTestable(), findsOneWidget);
+    expect(savings.hitTestable(), findsNothing);
     await close(tester);
   });
 
@@ -143,6 +184,7 @@ void main() {
       () => setGoal(goal: 999999999999, date: DateTime.utc(2150, 1, 1)),
     );
     await open(tester);
+    await showStats(tester);
     await tester.scrollUntilVisible(card, 200);
     expect(tester.takeException(), isNull);
     await close(tester);
@@ -151,6 +193,7 @@ void main() {
   testWidgets('A failed load offers a retry', (tester) async {
     await tester.runAsync(setGoal);
     await open(tester, failing: true);
+    await showStats(tester);
     await tester.scrollUntilVisible(
       find.text('Could not load savings goals. Retry'),
       200,

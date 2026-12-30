@@ -13,9 +13,12 @@ import '../domain/category.dart';
 import '../domain/profile.dart';
 
 class CategoryManagerPage extends ConsumerStatefulWidget {
-  const CategoryManagerPage({required this.profile, super.key});
+  const CategoryManagerPage({required this.profile, this.scrollTo, super.key});
 
   final LocalProfile profile;
+
+  /// The group to scroll to when the page opens.
+  final TransactionType? scrollTo;
 
   @override
   ConsumerState<CategoryManagerPage> createState() =>
@@ -24,6 +27,8 @@ class CategoryManagerPage extends ConsumerStatefulWidget {
 
 class _CategoryManagerPageState extends ConsumerState<CategoryManagerPage> {
   bool _showArchived = false;
+  final _scrollTarget = GlobalKey();
+  bool _scrolled = false;
   String get profileId => widget.profile.id;
 
   /// Names of the category's completed or unfinished schedules, or null after
@@ -192,34 +197,49 @@ class _CategoryManagerPageState extends ConsumerState<CategoryManagerPage> {
     );
   }
 
+  /// Once, after the categories have first been laid out.
+  void _scrollToTarget() {
+    if (_scrolled || widget.scrollTo == null) return;
+    _scrolled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final target = _scrollTarget.currentContext;
+      if (target != null) Scrollable.ensureVisible(target);
+    });
+  }
+
   Widget _list(List<TransactionCategory> sorted) {
     final theme = Theme.of(context);
-    return ListView(
+    _scrollToTarget();
+    // Not lazy, so that a group out of view can be scrolled to.
+    return SingleChildScrollView(
       padding: const EdgeInsets.symmetric(horizontal: 16),
-      children: [
-        Card(
-          margin: EdgeInsets.zero,
-          child: SwitchListTile(
-            contentPadding: const EdgeInsets.symmetric(horizontal: 16),
-            title: const Text('Show archived'),
-            value: _showArchived,
-            onChanged: (value) => setState(() => _showArchived = value),
-          ),
-        ),
-        for (final archived in [false, if (_showArchived) true]) ...[
-          if (archived && sorted.any((category) => category.isArchived))
-            Padding(
-              padding: const EdgeInsets.only(top: 24),
-              child: Text('Archived', style: theme.textTheme.titleMedium),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Card(
+            margin: EdgeInsets.zero,
+            child: SwitchListTile(
+              contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+              title: const Text('Show archived'),
+              value: _showArchived,
+              onChanged: (value) => setState(() => _showArchived = value),
             ),
-          for (final type in TransactionType.values)
-            ..._group(archived, type, [
-              for (final category in sorted)
-                if (category.type == type && category.isArchived == archived)
-                  category,
-            ]),
+          ),
+          for (final archived in [false, if (_showArchived) true]) ...[
+            if (archived && sorted.any((category) => category.isArchived))
+              Padding(
+                padding: const EdgeInsets.only(top: 24),
+                child: Text('Archived', style: theme.textTheme.titleMedium),
+              ),
+            for (final type in TransactionType.values)
+              ..._group(archived, type, [
+                for (final category in sorted)
+                  if (category.type == type && category.isArchived == archived)
+                    category,
+              ]),
+          ],
         ],
-      ],
+      ),
     );
   }
 
@@ -230,6 +250,7 @@ class _CategoryManagerPageState extends ConsumerState<CategoryManagerPage> {
   ) => [
     if (categories.isNotEmpty) ...[
       Padding(
+        key: !archived && type == widget.scrollTo ? _scrollTarget : null,
         padding: const EdgeInsets.only(top: 16, bottom: 8),
         child: Text(
           type.label,

@@ -35,7 +35,7 @@ The phone's own backups (Google or iCloud) may include the database.
   An expense can be paid from savings: it stays out of the budget, and Home
   shows it apart from income spending, with the savings left.
 - **Savings goals:** a savings category can have a goal and an optional target
-  date. Home shows the progress and, with a date, what to save each month.
+  date. Stats shows the progress and, with a date, what to save each month.
 - **Schedules:** one-time or repeating transactions, posted automatically when the
   app opens or resumes, and at midnight while it is open, or confirmed from Home or
   the Schedules page, one by one with an adjustable amount or all at once. Due

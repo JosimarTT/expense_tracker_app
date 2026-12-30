@@ -455,8 +455,7 @@ user data.
   title and the profile selector, without month controls.
   Follow with the expense/income/savings summary cards (savings target and
   progress live in Stats), spending overview
-  with category donut and legend, the savings goals card when there are goals,
-  then the three latest transactions and View all.
+  with category donut and legend, then the three latest transactions and View all.
   The Recent transactions header has no total-count badge.
   Home's Recent transactions module encloses its heading, View all action,
   and preview in one flat 24px-radius card with 16px padding. Individual
@@ -480,16 +479,6 @@ user data.
   entry actions. Use a standard 24px flat card with 16px padding and 8px gaps;
   names and amounts wrap and are never truncated. A loading
   failure shows a retry action. Automatic entries that fail keep their banner.
-- Home savings goals: a standard card titled "Savings goals" between the
-  spending overview and Recent transactions, 16px apart, hidden when no active
-  savings category has a goal. It counts all dates, whatever month is viewed.
-  The header has a "Manage" text button that opens Manage categories. Rows are
-  sorted by name, 16px apart, and use the budget row recipe: category name, bold
-  "to go", "Reached" or "extra", an onInfoContainer bar clamped at completion,
-  and "X of Y". With a target date and the goal not reached, one more line 8px
-  below says "Save X a month to reach it by <date>.", "Save X by <date>." in the
-  target month, or "Target date <date> has passed." A loading failure shows a
-  retry action.
 - Confirm or skip all: offered when at least two planned entries are due,
   counting every missed date. On Home it is a full-width outlined button 8px
   below the due rows, covering every due schedule, listed or not. On the
@@ -718,6 +707,16 @@ user data.
   says "Full month, filters not applied." Rows are sorted by name and use the
   budget row recipe: category name, bold "left" or "over", primary bar (error
   when over), "X of Y".
+- Stats savings goals: a standard card titled "Savings goals", last on Stats,
+  16px below what precedes it, shown in every date view and hidden when no
+  active savings category has a goal. It says "All time, filters not applied."
+  The header has a "Manage" text button that opens Manage categories at the
+  Savings group. Rows are sorted by name, 16px apart, and use the budget row
+  recipe: category name, bold "to go", "Reached" or "extra", an onInfoContainer
+  bar clamped at completion, and "X of Y". With a target date and the goal not
+  reached, one more line 8px below says "Save X a month to reach it by <date>.",
+  "Save X by <date>." in the target month, or "Target date <date> has passed." A
+  loading failure shows a retry action.
 - Category limit note: saving an expense that leaves its category over the limit
   shows a snackbar, "<Category> is <amount> over its monthly limit." No note
   otherwise.

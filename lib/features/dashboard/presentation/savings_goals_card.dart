@@ -10,10 +10,11 @@ import '../../profiles/domain/profile.dart';
 import '../../profiles/presentation/category_manager_page.dart';
 import '../../profiles/presentation/profile_money.dart';
 import '../../savings/domain/savings_goal.dart';
+import '../../transactions/domain/financial_transaction.dart';
 import 'monthly_budget_card.dart';
 
-/// Progress towards the savings goals on Home, over all dates whatever month is
-/// viewed. Takes no space without goals.
+/// The Stats progress towards the savings goals, over all dates whatever scope
+/// is viewed. Takes no space without goals.
 class SavingsGoalsCard extends ConsumerWidget {
   const SavingsGoalsCard({required this.profile, super.key});
 
@@ -34,15 +35,12 @@ class SavingsGoalsCard extends ConsumerWidget {
     final saved = ref.watch(savingsByCategoryProvider(all));
     final savedBefore = ref.watch(savingsByCategoryProvider(earlier));
     if (saved.hasError || savedBefore.hasError) {
-      return Padding(
-        padding: const EdgeInsets.only(bottom: 16),
-        child: TextButton(
-          onPressed: () {
-            ref.invalidate(savingsByCategoryProvider(all));
-            ref.invalidate(savingsByCategoryProvider(earlier));
-          },
-          child: const Text('Could not load savings goals. Retry'),
-        ),
+      return TextButton(
+        onPressed: () {
+          ref.invalidate(savingsByCategoryProvider(all));
+          ref.invalidate(savingsByCategoryProvider(earlier));
+        },
+        child: const Text('Could not load savings goals. Retry'),
       );
     }
     if (!saved.hasValue || !savedBefore.hasValue) {
@@ -56,7 +54,7 @@ class SavingsGoalsCard extends ConsumerWidget {
     );
     return Card(
       key: const Key('savings-goals'),
-      margin: const EdgeInsets.only(bottom: 16),
+      margin: EdgeInsets.zero,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
         child: Column(
@@ -68,7 +66,10 @@ class SavingsGoalsCard extends ConsumerWidget {
                 onPressed: () => Navigator.push<void>(
                   context,
                   MaterialPageRoute(
-                    builder: (_) => CategoryManagerPage(profile: profile),
+                    builder: (_) => CategoryManagerPage(
+                      profile: profile,
+                      scrollTo: TransactionType.savings,
+                    ),
                   ),
                 ),
                 child: const Text(
@@ -77,8 +78,10 @@ class SavingsGoalsCard extends ConsumerWidget {
                 ),
               ),
             ),
-            for (final (index, goal) in goals.indexed) ...[
-              SizedBox(height: index == 0 ? 4 : 16),
+            const SizedBox(height: 4),
+            const Text('All time, filters not applied.'),
+            for (final goal in goals) ...[
+              const SizedBox(height: 16),
               _row(context, goal),
             ],
           ],
