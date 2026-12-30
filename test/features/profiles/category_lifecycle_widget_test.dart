@@ -418,4 +418,103 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pumpAndSettle();
   });
+
+  testWidgets('A name taken within the type is rejected on the field', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1000, 2600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final repository = LocalCategoryRepository(db);
+    await tester.runAsync(
+      () => repository.setArchived(
+        profileId: 'a',
+        categoryId: 'dining',
+        archived: true,
+      ),
+    );
+    Future<List<TransactionCategory>> named(String name) async => [
+      for (final category in (await tester.runAsync(
+        () => repository.watchCategories('a').first,
+      ))!)
+        if (category.name.toLowerCase() == name.toLowerCase()) category,
+    ];
+    final name = find.widgetWithText(TextField, 'Category name');
+    Future<void> submit(String text) async {
+      await tester.enterText(name, text);
+      await tester.tap(find.text('Save category'));
+      await settle(tester);
+    }
+
+    const taken = 'A category with this name already exists.';
+    await open(tester, const CategoryEditorDialog(profile: profile));
+    await submit(' groceries ');
+    expect(tester.widget<TextField>(name).decoration!.errorText, taken);
+    expect(await named('Groceries'), hasLength(1));
+
+    await submit('DINING OUT');
+    expect(
+      find.text(
+        'An archived category has this name. Restore it or choose another name.',
+      ),
+      findsOneWidget,
+    );
+    expect(await named('Dining out'), hasLength(1));
+
+    // Salary is an income category, so an expense may share the name.
+    await submit('Salary');
+    expect(find.text('New category'), findsNothing);
+    expect(await named('Salary'), hasLength(2));
+  });
+
+  testWidgets('An existing duplicate stays editable until renamed', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1000, 2600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    const duplicate = TransactionCategory(
+      id: 'duplicate',
+      name: 'Groceries',
+      type: TransactionType.expense,
+      iconKey: 'grocery',
+      colorArgb: 0xFF93B7E0,
+      defaultBudgetBucket: 'needs',
+    );
+    final repository = LocalCategoryRepository(db);
+    await tester.runAsync(() => repository.save('a', duplicate));
+
+    await open(
+      tester,
+      const CategoryEditorDialog(profile: profile, category: duplicate),
+    );
+    await tester.tap(find.byKey(const ValueKey('category-icon-pets')));
+    await tester.tap(find.text('Save category'));
+    await settle(tester);
+
+    expect(find.text('Edit category'), findsNothing);
+    final stored = (await tester.runAsync(
+      () => repository.watchCategories('a').first,
+    ))!.singleWhere((category) => category.id == 'duplicate');
+    expect(stored.iconKey, 'pets');
+
+    await open(
+      tester,
+      CategoryEditorDialog(profile: profile, category: stored),
+    );
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Category name'),
+      'Transport',
+    );
+    await tester.tap(find.text('Save category'));
+    await settle(tester);
+    expect(
+      find.text('A category with this name already exists.'),
+      findsOneWidget,
+    );
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pumpAndSettle();
+  });
 }

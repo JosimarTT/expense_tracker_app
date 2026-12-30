@@ -317,18 +317,13 @@ class _ProfileDashboardState extends ConsumerState<_ProfileDashboard>
     }
     final start = budgetMonth.toUtc();
     final end = DateTime(budgetMonth.year, budgetMonth.month + 1).toUtc();
-    final monthTransactions =
-        loaded
-            .where(
-              (row) =>
-                  !row.occurredAt.isBefore(start) &&
-                  row.occurredAt.isBefore(end),
-            )
-            .toList()
-          ..sort((a, b) {
-            final byDate = b.occurredAt.compareTo(a.occurredAt);
-            return byDate != 0 ? byDate : a.id.compareTo(b.id);
-          });
+    // Keeps the repository's newest-first order.
+    final monthTransactions = loaded
+        .where(
+          (row) =>
+              !row.occurredAt.isBefore(start) && row.occurredAt.isBefore(end),
+        )
+        .toList();
     final rule = budgets.requireValue
         .where(
           (budget) =>

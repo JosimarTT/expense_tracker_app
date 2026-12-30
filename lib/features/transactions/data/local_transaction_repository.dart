@@ -32,7 +32,8 @@ class LocalTransactionRepository implements TransactionRepository {
     final direction = sort == TransactionSort.newestFirst ? 'DESC' : 'ASC';
     final sql =
         'SELECT t.* FROM transactions t ${where.sql} '
-        'ORDER BY t.occurred_at $direction, t.transaction_id ASC'
+        'ORDER BY t.occurred_at $direction, t.created_at $direction, '
+        't.transaction_id $direction'
         '${limit == null ? '' : ' LIMIT ${limit + 1}'}';
     return _database
         .customSelect(sql, variables: where.variables, readsFrom: _tables)

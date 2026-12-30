@@ -137,6 +137,9 @@ records by their time fields.
   restored. Permanent deletion is a separate action, allowed only when no active
   transaction or schedule uses the category.
 - A category's type cannot change once a transaction or schedule references it.
+- The category form rejects a name already used by another category of the same
+  type, archived ones included, ignoring case and outer spaces. The database does
+  not enforce it, and a category keeping its name can still be edited.
 - "Unused money" is a system category reserved for automatic savings. It cannot
   be chosen for transactions or schedules, or deleted.
 
@@ -265,6 +268,8 @@ Drift's generated JSON. Amounts stay integers.
   stays.
 - Search matches notes, category names, and amounts. It ignores case, including
   accented letters, and accepts a comma or dot as the decimal separator.
+- Entries with the same date and time are ordered by when they were added, in
+  the chosen sort direction.
 - `TransactionFilter` drives both the list and the SQL aggregates. The list loads
   100 rows at a time. Home and budget progress load only the selected and previous
   months, not the whole history.

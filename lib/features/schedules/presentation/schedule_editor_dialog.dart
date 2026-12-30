@@ -72,8 +72,10 @@ class _ScheduleEditorDialogState extends ConsumerState<ScheduleEditorDialog> {
   late DateTime? _end = widget.existing?.endDate;
   late RepeatUnit _unit = widget.existing?.repeatUnit ?? RepeatUnit.month;
   late bool _automatic = widget.existing?.automatic ?? false;
+  final _intervalKey = GlobalKey();
   bool _saving = false;
   String? _error;
+  String? _intervalError;
 
   @override
   void dispose() {
@@ -103,9 +105,22 @@ class _ScheduleEditorDialogState extends ConsumerState<ScheduleEditorDialog> {
   }
 
   Future<void> _save() async {
+    final interval = _unit == RepeatUnit.once
+        ? 1
+        : int.tryParse(_interval.text.trim());
+    if (interval == null || interval < 1 || interval > 999) {
+      setState(() => _intervalError = 'Enter a whole number from 1 to 999.');
+      await WidgetsBinding.instance.endOfFrame;
+      final field = _intervalKey.currentContext;
+      if (field != null && field.mounted) {
+        await Scrollable.ensureVisible(field);
+      }
+      return;
+    }
     setState(() {
       _saving = true;
       _error = null;
+      _intervalError = null;
     });
     try {
       if (_categoryId == null) throw StateError('Choose an active category.');
@@ -123,7 +138,7 @@ class _ScheduleEditorDialogState extends ConsumerState<ScheduleEditorDialog> {
         startDate: _start,
         endDate: _end,
         repeatUnit: _unit,
-        interval: _unit == RepeatUnit.once ? 1 : int.parse(_interval.text),
+        interval: interval,
         automatic: _automatic,
         // Saving keeps the stored values; these only count unposted entries.
         nextIndex: widget.existing?.nextIndex ?? 0,
@@ -326,12 +341,16 @@ class _ScheduleEditorDialogState extends ConsumerState<ScheduleEditorDialog> {
         ),
         if (_unit != RepeatUnit.once)
           TextField(
+            key: _intervalKey,
             controller: _interval,
             enabled: !_saving && widget.existing == null,
+            onChanged: (_) => setState(() => _intervalError = null),
             keyboardType: TextInputType.number,
             decoration: InputDecoration(
               labelText: 'Every N ${_unit.name}s',
               helperText: '1 to 999',
+              errorText: _intervalError,
+              errorMaxLines: 3,
             ),
           ),
         DateField(

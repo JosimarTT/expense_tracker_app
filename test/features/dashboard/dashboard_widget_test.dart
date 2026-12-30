@@ -1269,12 +1269,12 @@ void main() {
       400,
       scrollable: find.byType(Scrollable).first,
     );
-    expect(find.text('Row 99', skipOffstage: false), findsNothing);
+    expect(find.text('Row 0', skipOffstage: false), findsNothing);
     await tester.tap(more);
     await settle(tester);
     expect(find.text('Load more'), findsNothing);
     await tester.scrollUntilVisible(
-      find.text('Row 99'),
+      find.text('Row 0'),
       400,
       scrollable: find.byType(Scrollable).first,
     );
@@ -2344,5 +2344,36 @@ void main() {
       expect(header(homeMonth), findsOneWidget);
       await close(tester);
     });
+  });
+
+  testWidgets('Home lists the later of two same-time entries first', (
+    tester,
+  ) async {
+    await tester.runAsync(() async {
+      for (final (id, second) in [('a-first', 0), ('b-second', 1)]) {
+        await LocalTransactionRepository(
+          db,
+          now: () => DateTime.utc(2026, 1, 1, 0, 0, second),
+        ).save(
+          FinancialTransaction(
+            id: id,
+            profileId: 'a',
+            notes: id,
+            amountMinor: 100,
+            type: TransactionType.expense,
+            categoryId: 'groceries',
+            occurredAt: DateTime(today.year, today.month),
+          ),
+        );
+      }
+    });
+    await open(tester);
+    await tester.scrollUntilVisible(find.text('a-first'), 200);
+
+    expect(
+      tester.getTopLeft(find.text('b-second')).dy,
+      lessThan(tester.getTopLeft(find.text('a-first')).dy),
+    );
+    await close(tester);
   });
 }

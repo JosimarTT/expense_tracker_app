@@ -767,4 +767,46 @@ void main() {
     );
     await close(tester);
   });
+
+  testWidgets('An invalid interval is reported on its field', (tester) async {
+    await open(tester);
+    await tester.tap(find.text('Add schedule'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Schedule name'),
+      'Coffee',
+    );
+    final amount = find.widgetWithText(TextField, 'Amount (USD)');
+    await tester.ensureVisible(amount);
+    await tester.enterText(amount, '25.50');
+    final interval = find.widgetWithText(TextField, 'Every N months');
+    Future<void> submit(String value) async {
+      await tester.ensureVisible(interval);
+      await tester.enterText(interval, value);
+      await tester.tap(find.text('Save schedule'));
+      await settle(tester);
+    }
+
+    for (final value in ['', '0', '1000', '1.5']) {
+      await submit(value);
+      expect(
+        find.text('Enter a whole number from 1 to 999.'),
+        findsOneWidget,
+        reason: 'interval "$value"',
+      );
+    }
+    expect(find.textContaining('Could not save'), findsNothing);
+    expect(
+      await tester.runAsync(() => db.select(db.transactionSchedules).get()),
+      isEmpty,
+    );
+
+    await submit('2');
+    expect(find.text('New schedule'), findsNothing);
+    final saved = await tester.runAsync(
+      () => db.select(db.transactionSchedules).get(),
+    );
+    expect(saved!.single.repeatInterval, 2);
+    await close(tester);
+  });
 }

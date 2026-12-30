@@ -554,4 +554,18 @@ void main() {
       expect(days.last.totals.expense, BigInt.from(100));
     },
   );
+
+  test('Equal timestamps are ordered by when they were added', () async {
+    var clock = DateTime.utc(2026, 10, 14);
+    repository = LocalTransactionRepository(database, now: () => clock);
+    await add('b', 100);
+    clock = clock.add(const Duration(seconds: 1));
+    await add('a', 100);
+
+    expect(await ids(TransactionFilter()), ['a', 'b']);
+    expect(await ids(TransactionFilter(), sort: TransactionSort.oldestFirst), [
+      'b',
+      'a',
+    ]);
+  });
 }

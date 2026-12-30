@@ -45,9 +45,11 @@ class _CategoryEditorDialogState extends ConsumerState<CategoryEditorDialog> {
       null => '',
     },
   );
+  final _nameKey = GlobalKey();
   final _limitKey = GlobalKey();
   bool _saving = false;
   String? _error;
+  String? _nameError;
   String? _limitError;
 
   @override
@@ -57,20 +59,57 @@ class _CategoryEditorDialogState extends ConsumerState<CategoryEditorDialog> {
     super.dispose();
   }
 
-  Future<void> _showLimitError(String message) async {
-    setState(() => _limitError = message);
+  Future<void> _reveal(GlobalKey key) async {
     await WidgetsBinding.instance.endOfFrame;
-    final field = _limitKey.currentContext;
+    final field = key.currentContext;
     if (field != null && field.mounted) {
       await Scrollable.ensureVisible(field);
     }
   }
 
-  Future<void> _save() async {
-    if (_name.text.trim().isEmpty) {
-      setState(() => _error = 'Enter a category name.');
-      return;
+  Future<void> _showNameError(String message) {
+    setState(() {
+      _saving = false;
+      _nameError = message;
+    });
+    return _reveal(_nameKey);
+  }
+
+  Future<void> _showLimitError(String message) {
+    setState(() => _limitError = message);
+    return _reveal(_limitKey);
+  }
+
+  /// Why [name] cannot be used, or null. Names are unique within a type, in
+  /// this form only. A category keeping its name and type is not checked, so
+  /// existing duplicates stay editable.
+  Future<String?> _takenNameError(String name) async {
+    final wanted = name.toLowerCase();
+    final existing = widget.category;
+    if (existing != null &&
+        existing.type == _type &&
+        existing.name.trim().toLowerCase() == wanted) {
+      return null;
     }
+    final categories = await ref
+        .read(categoryRepositoryProvider)
+        .watchCategories(widget.profile.id)
+        .first;
+    final matches = categories.where(
+      (category) =>
+          category.id != existing?.id &&
+          category.type == _type &&
+          category.name.trim().toLowerCase() == wanted,
+    );
+    if (matches.isEmpty) return null;
+    return matches.every((category) => category.isArchived)
+        ? 'An archived category has this name. Restore it or choose another name.'
+        : 'A category with this name already exists.';
+  }
+
+  Future<void> _save() async {
+    final name = _name.text.trim();
+    if (name.isEmpty) return _showNameError('Enter a category name.');
     int? limit;
     if (_type == TransactionType.expense && _limit.text.trim().isNotEmpty) {
       try {
@@ -85,9 +124,13 @@ class _CategoryEditorDialogState extends ConsumerState<CategoryEditorDialog> {
     setState(() {
       _saving = true;
       _error = null;
+      _nameError = null;
       _limitError = null;
     });
     try {
+      final nameError = await _takenNameError(name);
+      if (!mounted) return;
+      if (nameError != null) return await _showNameError(nameError);
       await ref
           .read(categoryRepositoryProvider)
           .save(
@@ -96,7 +139,7 @@ class _CategoryEditorDialogState extends ConsumerState<CategoryEditorDialog> {
               id:
                   widget.category?.id ??
                   ref.read(idGeneratorProvider).generate(),
-              name: _name.text.trim(),
+              name: name,
               type: _type,
               iconKey: _icon,
               colorArgb: _color,
@@ -135,10 +178,14 @@ class _CategoryEditorDialogState extends ConsumerState<CategoryEditorDialog> {
             ),
           ),
         TextField(
+          key: _nameKey,
           controller: _name,
           enabled: !_saving,
+          onChanged: (_) => setState(() => _nameError = null),
           decoration: InputDecoration(
             labelText: 'Category name',
+            errorText: _nameError,
+            errorMaxLines: 3,
             // Shows the chosen icon and color, like the type field's icon.
             prefixIcon: Padding(
               padding: const EdgeInsets.all(8),
@@ -162,7 +209,12 @@ class _CategoryEditorDialogState extends ConsumerState<CategoryEditorDialog> {
                 leading: TransactionTypeIcon(type: type),
               ),
           ],
-          onChanged: _saving ? null : (value) => setState(() => _type = value!),
+          onChanged: _saving
+              ? null
+              : (value) => setState(() {
+                  _type = value!;
+                  _nameError = null;
+                }),
         ),
         if (_type == TransactionType.expense) ...[
           const SizedBox(height: 12),
