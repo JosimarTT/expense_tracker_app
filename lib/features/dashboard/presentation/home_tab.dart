@@ -10,6 +10,7 @@ import '../domain/spending_analytics.dart';
 import 'dashboard_empty_state.dart';
 import 'dashboard_summary_card.dart';
 import 'home_transaction_date.dart';
+import 'savings_goals_card.dart';
 import 'spending_charts.dart';
 import 'transaction_card.dart';
 import '../../profiles/domain/category.dart';
@@ -76,6 +77,7 @@ class HomeTab extends StatelessWidget {
           formatAmount: formatTotal,
         ),
         const SizedBox(height: 16),
+        SavingsGoalsCard(profile: profile),
         Card(
           key: const Key('recent-transactions'),
           margin: EdgeInsets.zero,

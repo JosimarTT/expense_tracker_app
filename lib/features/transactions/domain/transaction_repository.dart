@@ -17,8 +17,10 @@ abstract interface class TransactionRepository {
     TransactionFilter filter,
   );
 
-  Stream<Map<String, BigInt>> watchExpenseCategoryTotals(
+  /// Exact totals per category of the [type] rows matching [filter].
+  Stream<Map<String, BigInt>> watchCategoryTotals(
     String profileId,
+    TransactionType type,
     TransactionFilter filter,
   );
 

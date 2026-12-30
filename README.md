@@ -34,6 +34,8 @@ The phone's own backups (Google or iCloud) may include the database.
   setting records each month's unused money as savings after the month ends.
   An expense can be paid from savings: it stays out of the budget, and Home
   shows it apart from income spending, with the savings left.
+- **Savings goals:** a savings category can have a goal and an optional target
+  date. Home shows the progress and, with a date, what to save each month.
 - **Schedules:** one-time or repeating transactions, posted automatically when the
   app opens or resumes, and at midnight while it is open, or confirmed from Home or
   the Schedules page, one by one with an adjustable amount or all at once. Due
@@ -138,7 +140,7 @@ Ideas for later:
 - **Local and free:** budget reminders and accessibility improvements.
 - **Premium:** encrypted cloud backup and sync, shared households with roles, audit
   history, multiple budget scenarios, and richer trend reports.
-- **Further out:** accounts and transfers, savings goals, receipt attachments with
+- **Further out:** accounts and transfers, receipt attachments with
   explicit upload consent, multi-currency with dated exchange rates, and bank
   connections.
 

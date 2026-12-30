@@ -1,0 +1,123 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../app/providers.dart';
+import '../../../app/theme/app_colors.dart';
+import '../../../app/today_provider.dart';
+import '../../../core/widgets/card_header.dart';
+import '../../profiles/domain/profile.dart';
+import '../../profiles/presentation/category_manager_page.dart';
+import '../../profiles/presentation/profile_money.dart';
+import '../../savings/domain/savings_goal.dart';
+import 'monthly_budget_card.dart';
+
+/// Progress towards the savings goals on Home, over all dates whatever month is
+/// viewed. Takes no space without goals.
+class SavingsGoalsCard extends ConsumerWidget {
+  const SavingsGoalsCard({required this.profile, super.key});
+
+  final LocalProfile profile;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final categories = ref.watch(categoriesProvider(profile.id)).value ?? [];
+    if (!categories.any((c) => c.goalMinor != null && !c.isArchived)) {
+      return const SizedBox.shrink();
+    }
+    final today = ref.watch(todayProvider);
+    final all = (profileId: profile.id, before: null);
+    final earlier = (
+      profileId: profile.id,
+      before: DateTime(today.year, today.month),
+    );
+    final saved = ref.watch(savingsByCategoryProvider(all));
+    final savedBefore = ref.watch(savingsByCategoryProvider(earlier));
+    if (saved.hasError || savedBefore.hasError) {
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 16),
+        child: TextButton(
+          onPressed: () {
+            ref.invalidate(savingsByCategoryProvider(all));
+            ref.invalidate(savingsByCategoryProvider(earlier));
+          },
+          child: const Text('Could not load savings goals. Retry'),
+        ),
+      );
+    }
+    if (!saved.hasValue || !savedBefore.hasValue) {
+      return const SizedBox.shrink();
+    }
+    final goals = savingsGoalProgress(
+      categories: categories,
+      saved: saved.requireValue,
+      savedBefore: savedBefore.requireValue,
+      today: today,
+    );
+    return Card(
+      key: const Key('savings-goals'),
+      margin: const EdgeInsets.only(bottom: 16),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            CardHeader(
+              title: 'Savings goals',
+              action: TextButton(
+                onPressed: () => Navigator.push<void>(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => CategoryManagerPage(profile: profile),
+                  ),
+                ),
+                child: const Text(
+                  'Manage',
+                  semanticsLabel: 'Manage savings goals',
+                ),
+              ),
+            ),
+            for (final (index, goal) in goals.indexed) ...[
+              SizedBox(height: index == 0 ? 4 : 16),
+              _row(context, goal),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _row(BuildContext context, SavingsGoalProgress goal) {
+    String amount(BigInt minor) => formatProfileTotal(context, profile, minor);
+    final left = goal.leftMinor;
+    final date = switch (goal.category.goalDate) {
+      final date? => DateFormat.yMMMd().format(date),
+      null => null,
+    };
+    return BudgetBucketRow(
+      title: goal.category.name,
+      status: !goal.isReached
+          ? '${amount(left)} to go'
+          : left == BigInt.zero
+          ? 'Reached'
+          : '${amount(-left)} extra',
+      detail:
+          '${amount(goal.savedMinor)} of '
+          '${amount(BigInt.from(goal.goalMinor))}',
+      note: goal.datePassed
+          ? 'Target date $date has passed.'
+          : switch (goal.neededMinor) {
+              null => null,
+              final needed when goal.monthsLeft == 1 =>
+                'Save ${amount(needed)} by $date.',
+              final needed =>
+                'Save ${amount(needed)} a month to reach it by $date.',
+            },
+      value: goal.progress,
+      barColor: Theme.of(context)
+          .extension<AppSemanticColors>()!
+          .onInfoContainer,
+      semanticsLabel: '${goal.category.name} savings goal',
+    );
+  }
+}

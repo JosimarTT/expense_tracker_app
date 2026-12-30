@@ -23,6 +23,11 @@ Future<void> fill(AppDatabase db, String profile) async {
     "'needs', 1, 2, 3, 5000)",
   );
   await insert(
+    'INSERT INTO categories (profile_id, category_id, name, type, goal_minor, '
+    'goal_date, created_at, updated_at) '
+    "VALUES ('$profile', 'trip', 'Trip', 'savings', 9000, '2027-03-05', 1, 2)",
+  );
+  await insert(
     'INSERT INTO transactions (profile_id, transaction_id, notes, '
     'amount_minor, type, category_id, occurred_at, created_at, updated_at, '
     'deleted_at, paid_from_savings) '
@@ -143,6 +148,15 @@ void main() {
       (damaged('transaction_schedules', 'end_date', '2026-09-30'), 'damaged'),
       (damaged('profiles', 'auto_savings_since', 'soon'), 'damaged'),
       (damaged('transactions', 'savings_month', 'soon'), 'damaged'),
+      (
+        changed((file) {
+          final categories = (file['tables'] as Map)['categories'] as List;
+          categories.cast<Map<String, dynamic>>().firstWhere(
+            (row) => row['category_id'] == 'trip',
+          )['goal_date'] = 'soon';
+        }),
+        'damaged',
+      ),
     ]) {
       final rejected = throwsA(
         isA<FormatException>().having(
@@ -283,7 +297,7 @@ void main() {
 
   test('a schema change needs a new backup format version', () {
     // After changing these columns, increase backupFormatVersion.
-    expect(backupFormatVersion, 4);
+    expect(backupFormatVersion, 5);
     expect(
       {
         for (final table in source.allTables)
@@ -298,8 +312,8 @@ void main() {
             'local_revision is_synced',
         'categories':
             'profile_id category_id name type icon_key color_argb '
-            'default_budget_bucket monthly_limit_minor created_at updated_at deleted_at '
-            'local_revision is_synced',
+            'default_budget_bucket monthly_limit_minor goal_minor goal_date '
+            'created_at updated_at deleted_at local_revision is_synced',
         'transactions':
             'profile_id transaction_id notes amount_minor type savings_month '
             'paid_from_savings category_id occurred_at created_at updated_at '

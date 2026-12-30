@@ -4,15 +4,13 @@ import '../../../core/database/app_database.dart' hide TransactionSchedule;
 import '../../../core/database/app_database.dart'
     as rows
     show TransactionSchedule;
+import '../../../core/dates/calendar_date.dart';
 import '../../../core/errors/error_message.dart';
 import '../../../core/ids/id_generator.dart';
 import '../../transactions/data/local_transaction_repository.dart';
 import '../../transactions/domain/financial_transaction.dart';
 import '../domain/transaction_schedule.dart';
 import '../../profiles/domain/category.dart';
-
-String scheduleDateText(DateTime date) =>
-    date.toIso8601String().substring(0, 10);
 
 /// Reads a stored row. Throws if the app cannot load it.
 TransactionSchedule scheduleFromRow(rows.TransactionSchedule row) =>
@@ -97,7 +95,7 @@ class LocalScheduleRepository implements ScheduleRepository {
           if (existing.deletedAt != null) {
             throw StateError('A canceled schedule cannot be restored.');
           }
-          if (existing.startDate != scheduleDateText(schedule.startDate) ||
+          if (existing.startDate != calendarDateText(schedule.startDate) ||
               existing.repeatUnit != schedule.repeatUnit.name ||
               existing.repeatInterval != schedule.interval) {
             throw StateError(
@@ -117,11 +115,11 @@ class LocalScheduleRepository implements ScheduleRepository {
                 amountMinor: schedule.amountMinor,
                 type: schedule.type.name,
                 categoryId: schedule.categoryId,
-                startDate: scheduleDateText(schedule.startDate),
+                startDate: calendarDateText(schedule.startDate),
                 endDate: Value(
                   schedule.endDate == null
                       ? null
-                      : scheduleDateText(schedule.endDate!),
+                      : calendarDateText(schedule.endDate!),
                 ),
                 repeatUnit: schedule.repeatUnit.name,
                 repeatInterval: schedule.interval,
@@ -170,7 +168,7 @@ class LocalScheduleRepository implements ScheduleRepository {
             profileId: row.profileId,
             scheduleId: row.scheduleId,
             occurrenceIndex: row.nextIndex,
-            dueDate: scheduleDateText(due),
+            dueDate: calendarDateText(due),
             transactionId: Value(transactionId),
             resolvedAt: timestamp,
           ),

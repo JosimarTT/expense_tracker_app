@@ -1,14 +1,17 @@
+import 'package:clock/clock.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/providers.dart';
 import '../../../app/theme/app_colors.dart';
+import '../../../core/dates/calendar_date.dart';
 import '../../../core/errors/error_message.dart';
 import '../../../core/money/amount_input_formatter.dart';
 import '../../../core/money/decimal_input.dart';
 import '../../../core/money/money_format.dart';
 import '../../../core/widgets/adaptive_form.dart';
 import '../../../core/widgets/app_dropdown.dart';
+import '../../../core/widgets/date_field.dart';
 import '../../../core/widgets/device_locale.dart';
 import '../../transactions/domain/financial_transaction.dart';
 import '../../transactions/presentation/transaction_type_icon.dart';
@@ -35,28 +38,47 @@ class _CategoryEditorDialogState extends ConsumerState<CategoryEditorDialog> {
   late String _icon = widget.category?.iconKey ?? 'category';
   late int _color = widget.category?.colorArgb ?? CategoryOptions.colors.first;
   late final _decimalSeparator = inputDecimalSeparator(deviceLocale(context));
-  late final _limit = TextEditingController(
-    text: switch (widget.category?.monthlyLimitMinor) {
-      final limit? => formatScaledDecimal(
-        limit,
-        widget.profile.currencyScale,
-        decimalSeparator: _decimalSeparator,
-      ),
-      null => '',
-    },
-  );
+  late final _limit = _amountController(widget.category?.monthlyLimitMinor);
+  late final _goal = _amountController(widget.category?.goalMinor);
+  late DateTime? _goalDate = widget.category?.goalDate;
   final _nameKey = GlobalKey();
   final _limitKey = GlobalKey();
+  final _goalKey = GlobalKey();
   bool _saving = false;
   String? _error;
   String? _nameError;
   String? _limitError;
+  String? _goalError;
 
   @override
   void dispose() {
     _name.dispose();
     _limit.dispose();
+    _goal.dispose();
     super.dispose();
+  }
+
+  TextEditingController _amountController(int? minor) => TextEditingController(
+    text: minor == null
+        ? ''
+        : formatScaledDecimal(
+            minor,
+            widget.profile.currencyScale,
+            decimalSeparator: _decimalSeparator,
+          ),
+  );
+
+  /// The amount in an optional field, or null when empty. Throws a
+  /// [FormatException] unless it is above zero.
+  int? _optionalAmount(TextEditingController field) {
+    if (field.text.trim().isEmpty) return null;
+    final amount = parseScaledDecimal(field.text, widget.profile.currencyScale);
+    if (amount == 0) {
+      throw const FormatException(
+        'Enter an amount above zero, or leave empty.',
+      );
+    }
+    return amount;
   }
 
   Future<void> _reveal(GlobalKey key) async {
@@ -78,6 +100,32 @@ class _CategoryEditorDialogState extends ConsumerState<CategoryEditorDialog> {
   Future<void> _showLimitError(String message) {
     setState(() => _limitError = message);
     return _reveal(_limitKey);
+  }
+
+  Future<void> _showGoalError(String message) {
+    setState(() => _goalError = message);
+    return _reveal(_goalKey);
+  }
+
+  Future<void> _pickGoalDate() async {
+    final today = DateUtils.dateOnly(clock.now());
+    final date = _goalDate;
+    var initial = date == null
+        ? today
+        : DateTime(date.year, date.month, date.day);
+    if (initial.isBefore(today)) initial = today;
+    final selected = await showDatePicker(
+      context: context,
+      initialDate: initial,
+      firstDate: today,
+      lastDate: DateTime(2200, 12, 31),
+    );
+    if (selected != null && mounted) {
+      setState(() {
+        _goalDate = calendarDate(selected);
+        _goalError = null;
+      });
+    }
   }
 
   /// Why [name] cannot be used, or null. Names are unique within a type, in
@@ -111,14 +159,24 @@ class _CategoryEditorDialogState extends ConsumerState<CategoryEditorDialog> {
     final name = _name.text.trim();
     if (name.isEmpty) return _showNameError('Enter a category name.');
     int? limit;
-    if (_type == TransactionType.expense && _limit.text.trim().isNotEmpty) {
+    if (_type == TransactionType.expense) {
       try {
-        limit = parseScaledDecimal(_limit.text, widget.profile.currencyScale);
+        limit = _optionalAmount(_limit);
       } on FormatException catch (error) {
         return _showLimitError(error.message);
       }
-      if (limit == 0) {
-        return _showLimitError('Enter an amount above zero, or leave empty.');
+    }
+    int? goal;
+    DateTime? goalDate;
+    if (_type == TransactionType.savings) {
+      try {
+        goal = _optionalAmount(_goal);
+      } on FormatException catch (error) {
+        return _showGoalError(error.message);
+      }
+      goalDate = _goalDate;
+      if (goalDate != null && goal == null) {
+        return _showGoalError('Enter a goal amount, or clear the date.');
       }
     }
     setState(() {
@@ -126,6 +184,7 @@ class _CategoryEditorDialogState extends ConsumerState<CategoryEditorDialog> {
       _error = null;
       _nameError = null;
       _limitError = null;
+      _goalError = null;
     });
     try {
       final nameError = await _takenNameError(name);
@@ -147,6 +206,8 @@ class _CategoryEditorDialogState extends ConsumerState<CategoryEditorDialog> {
                   ? _budgetBucket
                   : null,
               monthlyLimitMinor: limit,
+              goalMinor: goal,
+              goalDate: goalDate,
             ),
           );
       if (mounted) Navigator.pop(context);
@@ -216,6 +277,39 @@ class _CategoryEditorDialogState extends ConsumerState<CategoryEditorDialog> {
                   _nameError = null;
                 }),
         ),
+        if (_type == TransactionType.savings) ...[
+          const SizedBox(height: 12),
+          TextField(
+            key: _goalKey,
+            controller: _goal,
+            enabled: !_saving,
+            onChanged: (_) => setState(() => _goalError = null),
+            inputFormatters: [
+              AmountInputFormatter(
+                widget.profile.currencyScale,
+                decimalSeparator: _decimalSeparator,
+              ),
+            ],
+            keyboardType: TextInputType.numberWithOptions(
+              decimal: widget.profile.currencyScale > 0,
+            ),
+            decoration: InputDecoration(
+              labelText: 'Savings goal (${widget.profile.currencyCode})',
+              errorText: _goalError,
+              errorMaxLines: 3,
+            ),
+          ),
+          const SizedBox(height: 12),
+          DateField(
+            label: 'Target date (optional)',
+            value: _goalDate,
+            onTap: _saving ? null : _pickGoalDate,
+            onClear: () => setState(() {
+              _goalDate = null;
+              _goalError = null;
+            }),
+          ),
+        ],
         if (_type == TransactionType.expense) ...[
           const SizedBox(height: 12),
           AppDropdown<String>(

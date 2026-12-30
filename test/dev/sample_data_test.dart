@@ -206,6 +206,31 @@ void main() {
     );
   });
 
+  test('has one open savings goal and one reached', () async {
+    final (container, database) = await open(DebugData.data);
+    final categories = (await database.select(database.categories).get())
+        .where((category) => category.goalMinor != null)
+        .toList();
+    final saved = <String, int>{};
+    for (final entry in await entries(container, categories.first.profileId)) {
+      saved.update(
+        entry.categoryId,
+        (value) => value + entry.amountMinor,
+        ifAbsent: () => entry.amountMinor,
+      );
+    }
+    expect(
+      {
+        for (final category in categories)
+          category.name: (
+            saved[category.categoryId]! >= category.goalMinor!,
+            category.goalDate != null,
+          ),
+      },
+      {'Emergency fund': (false, true), 'Vacation': (true, false)},
+    );
+  });
+
   test('has one category within its monthly limit and one over', () async {
     final (container, database) = await open(DebugData.data);
     final categories = (await database.select(database.categories).get())

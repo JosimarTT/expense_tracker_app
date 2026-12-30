@@ -18,6 +18,7 @@ import 'package:expense_tracker_app/features/schedules/domain/transaction_schedu
 import 'package:expense_tracker_app/features/transactions/data/local_transaction_repository.dart';
 import 'package:expense_tracker_app/features/transactions/domain/financial_transaction.dart';
 import 'package:expense_tracker_app/core/widgets/app_dropdown.dart';
+import 'package:expense_tracker_app/core/widgets/date_field.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -481,6 +482,84 @@ void main() {
     expect(limit, findsNothing);
     await save();
     expect((await stored()).monthlyLimitMinor, isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('A savings goal and its date are checked, stored and cleared', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1000, 2600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final goal = find.widgetWithText(TextField, 'Savings goal (USD)');
+    final date = find.byType(DateField);
+    Future<TransactionCategory> stored() async => (await tester.runAsync(
+      () => LocalCategoryRepository(db).watchCategories('a').first,
+    ))!.singleWhere((category) => category.name == 'Trip');
+    Future<void> save() async {
+      await tester.tap(find.text('Save category'));
+      await settle(tester);
+    }
+
+    Future<void> chooseType(String label) async {
+      await tester.tap(find.byType(AppDropdown<TransactionType>));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(label).last);
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> pickToday() async {
+      await tester.tap(date);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('OK'));
+      await tester.pumpAndSettle();
+    }
+
+    await open(tester, const CategoryEditorDialog(profile: profile));
+    await tester.enterText(find.byType(TextField).first, 'Trip');
+    expect(goal, findsNothing);
+    await chooseType('Savings');
+    await pickToday();
+    await save();
+    expect(
+      find.text('Enter a goal amount, or clear the date.'),
+      findsOneWidget,
+    );
+    await tester.enterText(goal, '0');
+    await save();
+    expect(
+      find.text('Enter an amount above zero, or leave empty.'),
+      findsOneWidget,
+    );
+    await tester.enterText(goal, '12.50');
+    await save();
+    final created = await stored();
+    expect(created.goalMinor, 1250);
+    final now = DateTime.now();
+    expect(created.goalDate, DateTime.utc(now.year, now.month, now.day));
+
+    await open(
+      tester,
+      CategoryEditorDialog(profile: profile, category: created),
+    );
+    expect(tester.widget<TextField>(goal).controller!.text, '12.50');
+    await tester.tap(find.byTooltip('Clear date'));
+    await tester.pumpAndSettle();
+    await save();
+    expect((await stored()).goalDate, isNull);
+    expect((await stored()).goalMinor, 1250);
+
+    await open(
+      tester,
+      CategoryEditorDialog(profile: profile, category: await stored()),
+    );
+    await chooseType('Income');
+    expect(goal, findsNothing);
+    expect(date, findsNothing);
+    await save();
+    expect((await stored()).goalMinor, isNull);
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pumpAndSettle();
   });

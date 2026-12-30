@@ -12,7 +12,7 @@ import '../domain/backup_repository.dart';
 const _app = 'expense_tracker';
 
 /// Increase after any schema change, so older files are rejected, not misread.
-const backupFormatVersion = 4;
+const backupFormatVersion = 5;
 
 const _notABackup = 'This file is not an Expense Tracker backup.';
 const _damaged = 'This backup is damaged or incomplete.';
@@ -332,6 +332,9 @@ class LocalBackupRepository implements BackupRepository {
     ]) {
       // Read the same way as when unused money is calculated.
       if (month != null) DateTime.parse('$month-01');
+    }
+    for (final category in backup.categories) {
+      if (category.goalDate case final date?) DateTime.parse(date);
     }
   }
 }

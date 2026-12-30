@@ -151,11 +151,15 @@ class BudgetBucketRow extends StatelessWidget {
     this.status,
     this.value,
     this.semanticsLabel,
+    this.note,
     super.key,
   });
 
   final String title;
   final String detail;
+
+  /// A further line under the detail.
+  final String? note;
 
   /// Null uses the theme's primary color.
   final Color? barColor;
@@ -192,6 +196,7 @@ class BudgetBucketRow extends StatelessWidget {
             semanticsLabel: semanticsLabel,
           ),
         Text(detail),
+        if (note case final note?) Text(note),
       ],
     );
   }

@@ -35,6 +35,7 @@ lib/
   app/                  # MaterialApp, theme, and providers.dart (composition root)
   core/
     database/           # schema.drift, connection, generated bindings
+    dates/              # Month and calendar-day keys
     ids/                # UUIDv7 generation
     money/              # Currencies, exact parsing, formatting
   dev/                  # Debug data sets, used only by main_dev.dart
@@ -43,7 +44,7 @@ lib/
     budgets/            # domain, data, presentation
     dashboard/          # domain, presentation: the four tabs, charts, filters
     profiles/           # domain, data, presentation: profiles and categories
-    savings/            # domain, data: automatic unused-money savings
+    savings/            # domain, data: automatic unused-money savings and goals
     schedules/          # domain, data, presentation
     settings/           # domain, data, presentation: theme, palette and due reminders
     transactions/       # domain, data, presentation
@@ -103,7 +104,7 @@ opens. Profile isolation is not authentication or encryption.
 | Table | Key | Purpose |
 | --- | --- | --- |
 | `profiles` | `profile_id` | Local financial workspace: name, avatar, currency, scale, and the automatic savings setting with its first month. Not a login identity. |
-| `categories` | `(profile_id, category_id)` | Income, expense, or savings classification, icon, color, Needs/Wants budget bucket, optional monthly limit, and archive state. |
+| `categories` | `(profile_id, category_id)` | Income, expense, or savings classification, icon, color, Needs/Wants budget bucket, optional monthly limit, optional savings goal with its target date, and archive state. |
 | `transactions` | `(profile_id, transaction_id)` | Type, category, positive amount, optional notes, and date. The category type must match. `savings_month` is set only on generated unused-money entries and is unique per profile. `paid_from_savings`, 0 or 1, is allowed on expenses only. Indexed by profile and date. |
 | `budgets` | `(profile_id, budget_id)` | Named rule for one calendar month. |
 | `budget_buckets` | `(profile_id, budget_id, bucket_id)` | Bucket labels and allocation percentages. |
@@ -197,6 +198,20 @@ category, charts and totals, but the month's income does not pay for it:
   savings does not reduce them.
 - Schedules cannot be marked.
 
+A savings category can have a goal in minor units and, only with a goal, a
+target date. There is no separate goal record.
+
+- A goal counts every active savings transaction in its category, over all dates,
+  future ones included. Expenses paid from savings name no category of savings,
+  so they do not lower a goal, and automatic entries belong to "Unused money",
+  which cannot have one.
+- With a target date, the monthly amount is the goal less what was saved before
+  this month, divided by the calendar months from this one through the target
+  month, rounded up and never more than what is still missing. A deposit this
+  month therefore does not change it.
+- Archiving the category or clearing the amount ends the goal; the entries stay.
+- The rules are in `lib/features/savings/domain/savings_goal.dart`.
+
 A profile can also save unused money automatically:
 
 - Turning it on applies from the current month. Once a month has ended, its
@@ -265,7 +280,7 @@ blocks notifications.
 ## Backup and restore
 
 A backup is one unencrypted JSON file:
-`{"app": "expense_tracker", "format_version": 4, "created_at": …, "tables": {…}}`.
+`{"app": "expense_tracker", "format_version": 5, "created_at": …, "tables": {…}}`.
 `tables` holds every row of every table, tombstones and settings included, as
 Drift's generated JSON. Amounts stay integers.
 

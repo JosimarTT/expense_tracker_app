@@ -83,8 +83,9 @@ class LocalTransactionRepository implements TransactionRepository {
   }
 
   @override
-  Stream<Map<String, BigInt>> watchExpenseCategoryTotals(
+  Stream<Map<String, BigInt>> watchCategoryTotals(
     String profileId,
+    TransactionType type,
     TransactionFilter filter,
   ) {
     requireId(profileId);
@@ -94,9 +95,9 @@ class LocalTransactionRepository implements TransactionRepository {
           'SELECT t.category_id AS category_id, '
           'SUM(t.amount_minor / 1000000) AS hi, '
           'SUM(t.amount_minor % 1000000) AS lo '
-          'FROM transactions t ${where.sql} AND t.type = \'expense\' '
+          'FROM transactions t ${where.sql} AND t.type = ? '
           'GROUP BY t.category_id',
-          variables: where.variables,
+          variables: [...where.variables, Variable.withString(type.name)],
           readsFrom: _tables,
         )
         .watch()

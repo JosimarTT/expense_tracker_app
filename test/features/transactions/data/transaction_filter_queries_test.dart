@@ -404,7 +404,7 @@ void main() {
       final filter = TransactionFilter.month(DateTime(2026, 10))
           .withQuery('matched');
       final sums = await repository
-          .watchExpenseCategoryTotals('a', filter)
+          .watchCategoryTotals('a', TransactionType.expense, filter)
           .first;
       expect(sums, {
         'food': BigInt.from(big) * BigInt.from(3),
@@ -412,14 +412,19 @@ void main() {
       });
       expect(
         await repository
-            .watchExpenseCategoryTotals('a', filter.withCategories({'rent'}))
+            .watchCategoryTotals(
+              'a',
+              TransactionType.expense,
+              filter.withCategories({'rent'}),
+            )
             .first,
         {'rent': BigInt.from(300)},
       );
       expect(
         await repository
-            .watchExpenseCategoryTotals(
+            .watchCategoryTotals(
               'a',
+              TransactionType.expense,
               filter.withType(TransactionType.income),
             )
             .first,
@@ -427,17 +432,56 @@ void main() {
       );
       expect(
         await repository
-            .watchExpenseCategoryTotals('b', TransactionFilter())
+            .watchCategoryTotals(
+              'b',
+              TransactionType.expense,
+              TransactionFilter(),
+            )
             .first,
         {'food': BigInt.from(700)},
       );
     },
   );
 
+  test('Category totals cover one type, profile and range', () async {
+    await add('jan', 100, type: TransactionType.savings, category: 'save');
+    await add('feb', 200, type: TransactionType.savings, category: 'save');
+    await add('spent', 400);
+    final all = await repository
+        .watchCategoryTotals('a', TransactionType.savings, TransactionFilter())
+        .first;
+    expect(all, {'save': BigInt.from(300)});
+    await repository.delete(profileId: 'a', transactionId: 'jan');
+    expect(
+      await repository
+          .watchCategoryTotals(
+            'a',
+            TransactionType.savings,
+            TransactionFilter(),
+          )
+          .first,
+      {'save': BigInt.from(200)},
+    );
+    expect(
+      await repository
+          .watchCategoryTotals(
+            'b',
+            TransactionType.savings,
+            TransactionFilter(),
+          )
+          .first,
+      isEmpty,
+    );
+  });
+
   test('Category aggregates react to edits', () async {
     await add('x', 100);
     final result = expectLater(
-      repository.watchExpenseCategoryTotals('a', TransactionFilter()),
+      repository.watchCategoryTotals(
+        'a',
+        TransactionType.expense,
+        TransactionFilter(),
+      ),
       emitsInOrder([
         {'food': BigInt.from(100)},
         {'rent': BigInt.from(250)},
@@ -475,9 +519,12 @@ void main() {
       expect(totals.expense, BigInt.from(1000000));
       expect(totals.firstOccurredAt, DateTime(2026, 1, 2).toUtc());
       expect(totals.lastOccurredAt, DateTime(2026, 2, 2).toUtc());
-      expect(await repository.watchExpenseCategoryTotals('a', filter).first, {
-        'food': BigInt.from(1000000),
-      });
+      expect(
+        await repository
+            .watchCategoryTotals('a', TransactionType.expense, filter)
+            .first,
+        {'food': BigInt.from(1000000)},
+      );
       final months = await repository
           .watchPeriodTotals('a', filter, PeriodGranularity.month)
           .first;

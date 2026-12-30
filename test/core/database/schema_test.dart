@@ -48,6 +48,24 @@ void main() {
     ),
   );
 
+  test('Allows a goal date only on a savings category with a goal', () async {
+    Future<void> add(String type, int? goal, String? date) =>
+        database.customStatement(
+          'INSERT INTO categories (profile_id, category_id, name, type, '
+          'goal_minor, goal_date, created_at, updated_at) '
+          "VALUES ('a', 'goal', 'Goal', ?, ?, ?, 0, 0)",
+          [type, goal, date],
+        );
+    for (final (type, goal, date) in [
+      ('savings', 0, null),
+      ('expense', 100, null),
+      ('savings', null, '2027-01-01'),
+    ]) {
+      await expectLater(add(type, goal, date), constraintError('CHECK'));
+    }
+    await add('savings', 100, '2027-01-01');
+  });
+
   test('Enables foreign keys on every database connection', () async {
     final row = await database.customSelect('PRAGMA foreign_keys').getSingle();
     expect(row.read<int>('foreign_keys'), 1);

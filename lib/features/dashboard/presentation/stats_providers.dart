@@ -22,7 +22,11 @@ final statsCategoriesProvider = StreamProvider.autoDispose
     .family<Map<String, BigInt>, StatsQuery>(
       (ref, key) => ref
           .watch(transactionRepositoryProvider)
-          .watchExpenseCategoryTotals(key.profileId, key.filter),
+          .watchCategoryTotals(
+            key.profileId,
+            TransactionType.expense,
+            key.filter,
+          ),
     );
 
 final statsPeriodsProvider = StreamProvider.autoDispose

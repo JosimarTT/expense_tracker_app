@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:drift/drift.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../core/dates/calendar_date.dart';
 import '../core/money/minor_units.dart';
 import '../app/providers.dart';
 import '../core/database/app_database.dart'
@@ -127,6 +128,7 @@ class _Seeder {
     TransactionType type = TransactionType.expense,
     String? bucket,
     int? monthlyLimitMinor,
+    int? goalMinor,
   }) async {
     final id = _id('category');
     await _container
@@ -141,6 +143,7 @@ class _Seeder {
             colorArgb: colorArgb,
             defaultBudgetBucket: bucket,
             monthlyLimitMinor: monthlyLimitMinor,
+            goalMinor: goalMinor,
           ),
         );
     return id;
@@ -281,6 +284,39 @@ class _Seeder {
       colorArgb: 0xFFEBA9C4,
       bucket: 'wants',
     );
+    // One open goal with a date and, below, one reached goal without.
+    await _container
+        .read(categoryRepositoryProvider)
+        .save(
+          id,
+          TransactionCategory(
+            id: 'emergency_fund',
+            name: 'Emergency fund',
+            type: TransactionType.savings,
+            iconKey: 'health_and_safety',
+            colorArgb: 0xFF8CCFCB,
+            defaultBudgetBucket: null,
+            goalMinor: 1500000,
+            goalDate: calendarDate(_month(18)),
+          ),
+        );
+    final vacation = await _category(
+      id,
+      'Vacation',
+      type: TransactionType.savings,
+      iconKey: 'flight',
+      colorArgb: 0xFFEBA9C4,
+      goalMinor: 150000,
+    );
+    for (var offset = -3; offset < 0; offset++) {
+      _entry(
+        id,
+        _month(offset),
+        50000,
+        vacation,
+        type: TransactionType.savings,
+      );
+    }
     final climbing = await _category(
       id,
       'Climbing gym',

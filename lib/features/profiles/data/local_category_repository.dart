@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart';
 
+import '../../../core/dates/calendar_date.dart';
 import '../../../core/ids/require_id.dart';
 import '../../../core/database/app_database.dart';
 import '../../schedules/data/local_schedule_repository.dart'
@@ -31,6 +32,11 @@ class LocalCategoryRepository implements CategoryRepository {
             defaultBudgetBucket: row.defaultBudgetBucket,
             isArchived: row.deletedAt != null,
             monthlyLimitMinor: row.monthlyLimitMinor,
+            goalMinor: row.goalMinor,
+            goalDate: switch (row.goalDate) {
+              final date? => calendarDate(DateTime.parse(date)),
+              null => null,
+            },
           ),
       ],
     );
@@ -74,6 +80,18 @@ class LocalCategoryRepository implements CategoryRepository {
       throw ArgumentError(
         'A monthly limit must be above zero, on an expense category.',
       );
+    }
+
+    final goal = category.goalMinor;
+    if (goal != null &&
+        (goal <= 0 || category.type != TransactionType.savings)) {
+      throw ArgumentError(
+        'A savings goal must be above zero, on a savings category.',
+      );
+    }
+    final goalDate = category.goalDate;
+    if (goalDate != null && goal == null) {
+      throw ArgumentError('A target date needs a savings goal.');
     }
 
     await _database.transaction(() async {
@@ -130,6 +148,10 @@ class LocalCategoryRepository implements CategoryRepository {
               updatedAt: now,
               deletedAt: Value(existing?.deletedAt),
               monthlyLimitMinor: Value(limit),
+              goalMinor: Value(goal),
+              goalDate: Value(
+                goalDate == null ? null : calendarDateText(goalDate),
+              ),
               localRevision: Value((existing?.localRevision ?? 0) + 1),
               isSynced: const Value(0),
             ),

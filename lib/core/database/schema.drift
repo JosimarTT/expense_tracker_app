@@ -23,6 +23,9 @@ CREATE TABLE categories (
     default_budget_bucket TEXT CHECK (default_budget_bucket IN ('needs', 'wants')),
     monthly_limit_minor INTEGER
         CHECK (monthly_limit_minor IS NULL OR (monthly_limit_minor > 0 AND type = 'expense')),
+    goal_minor INTEGER
+        CHECK (goal_minor IS NULL OR (goal_minor > 0 AND type = 'savings')),
+    goal_date TEXT CHECK (goal_date IS NULL OR goal_minor IS NOT NULL),
     created_at INTEGER NOT NULL,
     updated_at INTEGER NOT NULL,
     deleted_at INTEGER,

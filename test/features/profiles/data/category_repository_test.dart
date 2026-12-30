@@ -678,6 +678,45 @@ void main() {
     expect(colors.toSet(), hasLength(12));
   });
 
+  test('saves and clears a goal on savings categories only', () async {
+    TransactionCategory goal({
+      int? amount,
+      DateTime? date,
+      TransactionType type = TransactionType.savings,
+    }) => TransactionCategory(
+      id: 'trip',
+      name: 'Trip',
+      type: type,
+      iconKey: 'flight',
+      colorArgb: 0xFFA3D3A8,
+      defaultBudgetBucket: null,
+      goalMinor: amount,
+      goalDate: date,
+    );
+    Future<(int?, DateTime?)> stored() async {
+      final row = (await repository.watchCategories('a').first).singleWhere(
+        (row) => row.id == 'trip',
+      );
+      return (row.goalMinor, row.goalDate);
+    }
+
+    final date = DateTime.utc(2027, 3, 5);
+    await repository.save('a', goal(amount: 5000, date: date));
+    expect(await stored(), (5000, date));
+    await repository.save('a', goal());
+    expect(await stored(), (null, null));
+
+    for (final invalid in [
+      goal(amount: 0),
+      goal(amount: -1),
+      goal(date: date),
+      goal(amount: 100, type: TransactionType.income),
+    ]) {
+      await expectLater(repository.save('a', invalid), throwsArgumentError);
+    }
+    expect(await stored(), (null, null));
+  });
+
   test('saves and clears a monthly limit on expense categories only', () async {
     Future<int?> stored() async => (await repository.watchCategories('a').first)
         .singleWhere((row) => row.id == 'custom')

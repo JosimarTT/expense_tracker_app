@@ -11,6 +11,8 @@ class TransactionCategory {
     required this.defaultBudgetBucket,
     this.isArchived = false,
     this.monthlyLimitMinor,
+    this.goalMinor,
+    this.goalDate,
   });
 
   final String id;
@@ -23,6 +25,12 @@ class TransactionCategory {
 
   /// The most to spend in a calendar month; only for expense categories.
   final int? monthlyLimitMinor;
+
+  /// The amount to save up to; only for savings categories.
+  final int? goalMinor;
+
+  /// The calendar date to reach [goalMinor] by; null without a goal or date.
+  final DateTime? goalDate;
   bool get isSystem => id == unusedMoneyId;
 }
 

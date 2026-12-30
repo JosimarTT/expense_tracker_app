@@ -1,9 +1,7 @@
+import '../../../core/dates/calendar_date.dart';
 import '../../transactions/domain/financial_transaction.dart';
 
 enum RepeatUnit { once, day, week, month, year }
-
-DateTime calendarDate(DateTime date) =>
-    DateTime.utc(date.year, date.month, date.day);
 
 class TransactionSchedule {
   TransactionSchedule({

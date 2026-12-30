@@ -26,6 +26,7 @@ import '../features/settings/data/local_settings_repository.dart';
 import '../features/settings/domain/settings_repository.dart';
 import '../features/transactions/data/local_transaction_import_repository.dart';
 import '../features/transactions/data/local_transaction_repository.dart';
+import '../features/transactions/domain/financial_transaction.dart';
 import '../features/transactions/domain/transaction_filter.dart';
 import '../features/transactions/domain/transaction_import.dart';
 import '../features/transactions/domain/transaction_repository.dart';
@@ -77,6 +78,18 @@ final savingsLeftProvider = StreamProvider.autoDispose.family<BigInt, String>(
       .watchTotals(profileId, TransactionFilter())
       .map((totals) => totals.savingsLeft),
 );
+
+/// Savings per category, over every date or only those before [before].
+final savingsByCategoryProvider = StreamProvider.autoDispose
+    .family<Map<String, BigInt>, ({String profileId, DateTime? before})>(
+      (ref, key) => ref
+          .watch(transactionRepositoryProvider)
+          .watchCategoryTotals(
+            key.profileId,
+            TransactionType.savings,
+            TransactionFilter(end: key.before),
+          ),
+    );
 
 final profileRepositoryProvider = Provider<ProfileRepository>(
   (ref) => LocalProfileRepository(ref.watch(databaseProvider)),
