@@ -21,8 +21,8 @@ The phone's own backups (Google or iCloud) may include the database.
   existing one.
 - **Search and filters:** search notes, categories, and amounts. Filter by month,
   year, or a custom range, and by type and category. Transactions and Stats
-  share the same filters. On Stats, each active type, category and search shows
-  as a removable chip.
+  share the same filters, and each active category and search shows as a
+  removable chip. Stats also shows the type as one.
 - **Home:** monthly totals, a category chart, and recent transactions.
 - **Stats:** spending compared with the previous month, a category pie chart, a
   running-total trend of spending, income, savings or all three, and a summary of

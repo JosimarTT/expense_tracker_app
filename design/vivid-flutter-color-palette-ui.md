@@ -716,6 +716,9 @@ user data.
   Transaction rows use 16px horizontal content padding with no additional
   vertical content padding: retain ListTile's intrinsic vertical spacing and
   touch targets rather than adding height around its existing layout.
+  Between the month control and the pills, Transactions shows the removable
+  filter chips and "Clear" described for Stats below, without the type chip (the
+  pills show the type). A type filter alone shows neither.
 - Stats shares Transactions' date range, single Type, category selection and
   search (including the inline search field and filter sheet). Its header has
   search and filter actions, the active-filter badge, and the same date/range

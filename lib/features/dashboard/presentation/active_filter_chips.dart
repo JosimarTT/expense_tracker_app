@@ -7,11 +7,12 @@ import '../../transactions/presentation/transaction_scope_provider.dart';
 import '../../transactions/presentation/transaction_type_icon.dart';
 
 /// One removable chip per active type, category and search, then "Clear".
-/// Takes no space without any of them.
+/// Takes no space without any chip to show.
 class ActiveFilterChips extends ConsumerWidget {
   const ActiveFilterChips({
     required this.profileId,
     required this.onSearchRemoved,
+    this.showType = true,
     super.key,
   });
 
@@ -20,12 +21,18 @@ class ActiveFilterChips extends ConsumerWidget {
   /// Closes the search field, which also clears the search text.
   final VoidCallback onSearchRemoved;
 
+  /// Off where type pills already show and change the type.
+  final bool showType;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final filter = ref.watch(
       transactionScopeProvider(profileId).select((scope) => scope.filter),
     );
-    if (filter.matchesAllEntries) return const SizedBox.shrink();
+    final type = showType ? filter.type : null;
+    if (type == null && filter.categoryIds.isEmpty && filter.query.isEmpty) {
+      return const SizedBox.shrink();
+    }
     final notifier = ref.read(transactionScopeProvider(profileId).notifier);
     final categories = [
       ...?ref
@@ -50,7 +57,7 @@ class ActiveFilterChips extends ConsumerWidget {
         spacing: 8,
         crossAxisAlignment: WrapCrossAlignment.center,
         children: [
-          if (filter.type case final type?)
+          if (type != null)
             chip(
               type.label,
               TransactionTypeIcon(type: type),

@@ -221,9 +221,10 @@ class DashboardHeader extends StatelessWidget {
               );
             },
           ),
-          if (tab == DashboardTab.stats)
+          if (_detailed)
             ActiveFilterChips(
               profileId: profile.id,
+              showType: tab == DashboardTab.stats,
               onSearchRemoved: onSearchClosed,
             ),
         ],

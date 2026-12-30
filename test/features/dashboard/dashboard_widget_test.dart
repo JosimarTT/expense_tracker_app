@@ -2137,6 +2137,43 @@ void main() {
     await close(tester);
   });
 
+  testWidgets('Transactions shows category and search chips but no type chip', (
+    tester,
+  ) async {
+    await open(tester);
+    await tester.tap(find.byKey(const Key('dashboard-tab-1')));
+    await settle(tester);
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(DashboardPage)),
+    );
+    TransactionScope scope() => container.read(transactionScopeProvider('a'));
+    final notifier = container.read(transactionScopeProvider('a').notifier);
+
+    notifier.setType(TransactionType.expense);
+    await settle(tester);
+    expect(find.byType(InputChip), findsNothing);
+    expect(find.text('Clear'), findsNothing);
+
+    notifier.setCategories(['dining']);
+    await tester.tap(find.byTooltip('Search transactions'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'Coffee');
+    await settle(tester);
+    expect(find.byType(InputChip), findsNWidgets(2));
+    expect(find.byTooltip('Remove Expense filter'), findsNothing);
+
+    await tester.tap(find.byTooltip('Remove “Coffee” filter'));
+    await settle(tester);
+    expect(scope().filter.query, isEmpty);
+    expect(find.byType(TextField), findsNothing);
+
+    await tester.tap(find.text('Clear'));
+    await settle(tester);
+    expect(scope().filter.matchesAllEntries, isTrue);
+    expect(find.byType(InputChip), findsNothing);
+    await close(tester);
+  });
+
   testWidgets(
     'Empty Stats uses honest placeholders and no fabricated charts or comparison',
     (tester) async {
