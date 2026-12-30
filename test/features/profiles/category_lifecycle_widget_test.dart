@@ -150,6 +150,46 @@ void main() {
           isTrue,
         );
       }
+
+      // One card per category: active ones tinted with readable text and
+      // icons, archived ones plain.
+      Finder cardOf(String id) => find.ancestor(
+        of: find.byKey(ValueKey('managed-category-$id')),
+        matching: find.byType(Card),
+      );
+      Color colorOf(String id, Finder finder) {
+        final text = find.descendant(
+          of: find.descendant(of: cardOf(id), matching: finder),
+          matching: find.byType(RichText),
+        );
+        return tester.widget<RichText>(text).text.style!.color!;
+      }
+
+      final theme = Theme.of(tester.element(cardOf('groceries')));
+      final body = theme.textTheme.bodyLarge!.color!;
+      final muted = theme.colorScheme.onSurfaceVariant;
+      expect(body, isNot(muted));
+      final groceries = tester.widget<CategoryAvatar>(
+        find.descendant(
+          of: cardOf('groceries'),
+          matching: find.byType(CategoryAvatar),
+        ),
+      );
+      expect(
+        tester.widget<Card>(cardOf('groceries')).color,
+        CategoryAvatar.rowTint(theme.colorScheme, groceries.colorArgb),
+      );
+      expect(tester.widget<Card>(cardOf('dining')).color, isNull);
+      expect(
+        tester.getRect(cardOf('housing')).top -
+            tester.getRect(cardOf('groceries')).bottom,
+        8,
+      );
+      expect(colorOf('groceries', find.text('Needs')), body);
+      expect(colorOf('groceries', find.byIcon(Icons.edit_outlined)), body);
+      expect(colorOf('groceries', find.byIcon(Icons.archive_outlined)), body);
+      expect(colorOf('dining', find.text('Wants')), muted);
+      expect(colorOf('dining', find.byIcon(Icons.unarchive_outlined)), muted);
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pumpAndSettle();
     },

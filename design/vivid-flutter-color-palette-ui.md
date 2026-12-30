@@ -149,12 +149,13 @@ the default for new and unknown categories.
 
 These color the tiles, charts, filters and row tints. The drawings have their own, stronger colors (3.7).
 
-Row tint: transaction rows and Home's due-entry rows are filled with the category
-color mixed into the card surface, 30% in light and 16% in dark mode
-(`CategoryAvatar.rowTint`), without an outline.
+Row tint: transaction rows, Home's due-entry rows and the active categories in
+Manage categories are filled with the category color mixed into the card surface,
+30% in light and 16% in dark mode (`CategoryAvatar.rowTint`), without an outline.
 Weaker light tints vanish into `scaffoldBg`. On this fill use `onSurface` or the
-body text color, and the `on...Container` colors for amounts: muted text and the
-plain accents fall below 4.5:1. No other card or list is tinted by category.
+body text color, also for icon buttons, and the `on...Container` colors for
+amounts: muted text and the plain accents fall below 4.5:1. Disabled icons keep
+the Material disabled color. No other card or list is tinted by category.
 
 ### 3.7 Category artwork colors
 
@@ -455,7 +456,8 @@ instruction that all current buttons already implement one.
   preselected.
 - Management lists (categories, schedules) are pages opened from Settings, never
   dialogs: app bar, 16px gutter, 760px maximum width, content in cards, and the
-  add button pinned at the bottom.
+  add button pinned at the bottom. Manage categories has one card per category,
+  8px apart: active ones tinted (3.6), archived ones on the plain card surface.
 - Confirm actions that remove data with `confirmDelete`: an error-colored filled
   button (`error` / `onError`). Reversible actions such as archiving keep the
   primary button. A deletion that offers Undo asks nothing.

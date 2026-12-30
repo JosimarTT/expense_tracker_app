@@ -260,74 +260,84 @@ class _CategoryManagerPageState extends ConsumerState<CategoryManagerPage> {
           style: Theme.of(context).textTheme.labelLarge,
         ),
       ),
-      Card(
-        margin: EdgeInsets.zero,
-        child: Column(
-          children: [
-            for (final (index, category) in categories.indexed) ...[
-              if (index > 0) const Divider(height: 1),
-              _tile(category),
-            ],
-          ],
-        ),
-      ),
+      for (final (index, category) in categories.indexed) ...[
+        if (index > 0) const SizedBox(height: 8),
+        _card(category),
+      ],
     ],
   ];
 
-  Widget _tile(TransactionCategory category) => ListTile(
-    key: ValueKey('managed-category-${category.id}'),
-    // The icon button's own padding completes the 16px inset.
-    contentPadding: const EdgeInsets.only(left: 16, right: 4),
-    leading: CategoryAvatar(
-      iconKey: category.iconKey,
-      colorArgb: category.colorArgb,
-    ),
-    title: Text(category.name),
-    subtitle: category.type == TransactionType.expense
-        ? Text(category.defaultBudgetBucket == 'needs' ? 'Needs' : 'Wants')
-        : null,
-    trailing: Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        IconButton(
-          tooltip: 'Edit ${category.name}',
-          onPressed: category.isArchived || category.isSystem
-              ? null
-              : () => _edit(category),
-          icon: const Icon(Icons.edit_outlined),
+  Widget _card(TransactionCategory category) {
+    final theme = Theme.of(context);
+    // Muted text and icons are too faint on the tint of an active category.
+    final onTint = category.isArchived
+        ? null
+        : theme.textTheme.bodyLarge?.color;
+    final buttonStyle = IconButton.styleFrom(foregroundColor: onTint);
+    return Card(
+      margin: EdgeInsets.zero,
+      color: category.isArchived
+          ? null
+          : CategoryAvatar.rowTint(theme.colorScheme, category.colorArgb),
+      child: ListTile(
+        key: ValueKey('managed-category-${category.id}'),
+        // The icon button's own padding completes the 16px inset.
+        contentPadding: const EdgeInsets.only(left: 16, right: 4),
+        subtitleTextStyle: theme.textTheme.bodyMedium?.copyWith(color: onTint),
+        leading: CategoryAvatar(
+          iconKey: category.iconKey,
+          colorArgb: category.colorArgb,
         ),
-        IconButton(
-          tooltip:
-              '${category.isArchived ? 'Restore' : 'Archive'} ${category.name}',
-          onPressed: category.isSystem ? null : () => _archive(category),
-          icon: Icon(
-            category.isArchived
-                ? Icons.unarchive_outlined
-                : Icons.archive_outlined,
-          ),
+        title: Text(category.name),
+        subtitle: category.type == TransactionType.expense
+            ? Text(category.defaultBudgetBucket == 'needs' ? 'Needs' : 'Wants')
+            : null,
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            IconButton(
+              tooltip: 'Edit ${category.name}',
+              style: buttonStyle,
+              onPressed: category.isArchived || category.isSystem
+                  ? null
+                  : () => _edit(category),
+              icon: const Icon(Icons.edit_outlined),
+            ),
+            IconButton(
+              tooltip:
+                  '${category.isArchived ? 'Restore' : 'Archive'} ${category.name}',
+              style: buttonStyle,
+              onPressed: category.isSystem ? null : () => _archive(category),
+              icon: Icon(
+                category.isArchived
+                    ? Icons.unarchive_outlined
+                    : Icons.archive_outlined,
+              ),
+            ),
+            if (category.isArchived)
+              FutureBuilder<bool>(
+                future: ref
+                    .read(categoryRepositoryProvider)
+                    .canDelete(profileId: profileId, categoryId: category.id),
+                builder: (context, snapshot) => snapshot.hasError
+                    ? Tooltip(
+                        message:
+                            'Could not check category references: ${errorMessage(snapshot.error!)}',
+                        child: const Icon(Icons.error_outline),
+                      )
+                    : IconButton(
+                        tooltip: snapshot.data == true
+                            ? 'Delete ${category.name} permanently'
+                            : 'Transactions or unfinished schedules prevent permanent deletion',
+                        onPressed: snapshot.data == true
+                            ? () => _delete(category)
+                            : null,
+                        icon: const Icon(Icons.delete_outline_rounded),
+                      ),
+              ),
+          ],
         ),
-        if (category.isArchived)
-          FutureBuilder<bool>(
-            future: ref
-                .read(categoryRepositoryProvider)
-                .canDelete(profileId: profileId, categoryId: category.id),
-            builder: (context, snapshot) => snapshot.hasError
-                ? Tooltip(
-                    message:
-                        'Could not check category references: ${errorMessage(snapshot.error!)}',
-                    child: const Icon(Icons.error_outline),
-                  )
-                : IconButton(
-                    tooltip: snapshot.data == true
-                        ? 'Delete ${category.name} permanently'
-                        : 'Transactions or unfinished schedules prevent permanent deletion',
-                    onPressed: snapshot.data == true
-                        ? () => _delete(category)
-                        : null,
-                    icon: const Icon(Icons.delete_outline_rounded),
-                  ),
-          ),
-      ],
-    ),
-  );
+      ),
+    );
+  }
 }
