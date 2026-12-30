@@ -2,7 +2,7 @@
 
 How Expense Tracker is built, and the contracts that code changes must keep. For
 features and setup, see the [README](../README.md). For visual rules, see the
-[design system](../design/stitch/vivid-flutter-color-palette-ui.md).
+[design system](../design/vivid-flutter-color-palette-ui.md).
 
 SQLite is the source of truth, not a temporary cache. A future premium
 subscription would add replication and collaboration; it would not make the UI

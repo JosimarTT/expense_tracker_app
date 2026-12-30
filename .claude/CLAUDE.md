@@ -40,7 +40,7 @@ Agent instructions for this Flutter app: local-first, Android and iOS, Riverpod 
 
 ## UI
 
-- Before adding or editing widgets, read the relevant sections of `design/stitch/vivid-flutter-color-palette-ui.md`
+- Before adding or editing widgets, read the relevant sections of `design/vivid-flutter-color-palette-ui.md`
   (list its headings first) and follow them.
 - If a design rule is missing, ambiguous or conflicts with the request, ask the user before deciding. Do not invent
   rules or change the design document to justify an implementation.

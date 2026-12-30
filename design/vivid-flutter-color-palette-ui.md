@@ -24,14 +24,14 @@ text scaling. Hex values are opaque RGB unless an opacity is explicitly stated.
 
 Implementation locations:
 
-- [Palettes](../../lib/app/theme/app_palette.dart)
-- [Shared colors and semantic extension](../../lib/app/theme/app_colors.dart)
-- [Light/dark themes and shared component defaults](../../lib/app/theme/app_theme.dart)
-- [Profile form](../../lib/features/profiles/presentation/profile_dialog.dart)
-- [Currency components](../../lib/features/profiles/presentation/currency_widgets.dart)
-- [Category artwork tile](../../lib/features/profiles/presentation/category_avatar.dart)
-- [Artwork](../../assets/images/)
-- [Approved profile composition reference](./create-profile.png)
+- [Palettes](../lib/app/theme/app_palette.dart)
+- [Shared colors and semantic extension](../lib/app/theme/app_colors.dart)
+- [Light/dark themes and shared component defaults](../lib/app/theme/app_theme.dart)
+- [Profile form](../lib/features/profiles/presentation/profile_dialog.dart)
+- [Currency components](../lib/features/profiles/presentation/currency_widgets.dart)
+- [Category artwork tile](../lib/features/profiles/presentation/category_avatar.dart)
+- [Artwork](../assets/images/)
+- [Approved profile composition reference](./stitch/create-profile.png)
 
 ## 2. Design principles
 
@@ -436,7 +436,7 @@ instruction that all current buttons already implement one.
 
 ### 7.6 Home, Transactions, and Stats composition
 
-The approved [look-and-feel reference](./look_and_feel.jpg) defines the
+The approved [look-and-feel reference](./references/look_and_feel.jpg) defines the
 composition of these three views and the soft pastel mood. Its sample amounts,
 exact colors, and fonts do not replace this document's tokens or imply seeded
 user data.

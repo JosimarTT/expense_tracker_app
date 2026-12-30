@@ -6,7 +6,7 @@ The phone's own backups (Google or iCloud) may include the database.
 
 - [Architecture](docs/architecture.md): code structure, schema, and the money,
   budget, savings, and schedule contracts.
-- [Design system](design/stitch/vivid-flutter-color-palette-ui.md): colors,
+- [Design system](design/vivid-flutter-color-palette-ui.md): colors,
   typography, spacing, and component rules.
 
 ## Features
