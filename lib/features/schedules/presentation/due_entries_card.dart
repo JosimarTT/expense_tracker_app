@@ -2,12 +2,12 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../../../core/widgets/amount_placement.dart';
 import '../../profiles/presentation/profile_money.dart';
 import '../../../core/widgets/section_header.dart';
 import '../../../app/providers.dart';
 import '../../../app/today_provider.dart';
 import '../../../app/theme/app_colors.dart';
-import '../../../app/theme/app_palette.dart';
 import '../../../core/widgets/adaptive_form.dart';
 import '../../profiles/domain/category_options.dart';
 import '../../profiles/domain/profile.dart';
@@ -30,6 +30,7 @@ class DueEntriesCard extends ConsumerWidget {
     BuildContext context,
     TransactionSchedule schedule,
     TransactionCategory? category,
+    DateTime today,
   ) {
     final theme = Theme.of(context);
     final semantic = theme.extension<AppSemanticColors>()!;
@@ -39,51 +40,55 @@ class DueEntriesCard extends ConsumerWidget {
       profile,
       schedule.amountMinor,
     );
+    final amountText = '${schedule.type.amountSign}$formattedAmount';
     final amount = Text(
-      '${schedule.type.amountSign}$formattedAmount',
+      amountText,
       style: theme.textTheme.titleMedium?.copyWith(color: color),
     );
-    void open() => showAdaptiveForm<void>(
-      context: context,
-      builder: (_) => ConfirmEntryDialog(profile: profile, schedule: schedule),
+    final due = schedule.nextDate!;
+    final format = due.year == today.year
+        ? DateFormat.MMMd()
+        : DateFormat.yMMMd();
+    final date = Text(
+      'Due ${format.format(due)}',
+      textAlign: TextAlign.right,
+      style: theme.textTheme.labelSmall,
     );
-    // Small and tonal on purpose: the whole card is the large touch target.
-    final confirm = FilledButton(
-      style: FilledButton.styleFrom(
-        // The dark primary container barely differs from the card.
-        backgroundColor: theme.brightness == Brightness.dark
-            ? theme.extension<AppPalette>()!.darkChipSelected
-            : theme.colorScheme.primaryContainer,
-        foregroundColor: theme.colorScheme.onPrimaryContainer,
-        minimumSize: const Size(64, 40),
-        padding: const EdgeInsets.symmetric(horizontal: 12),
-        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-        textStyle: theme.textTheme.labelLarge,
-      ),
-      onPressed: open,
-      child: Text('Confirm', semanticsLabel: 'Confirm ${schedule.name} entry'),
-    );
-    // Enlarged text leaves the name too little room beside the button.
-    final sideButton = MediaQuery.textScalerOf(context).scale(16) <= 20;
+    final sideAmount = fitsAmountBeside(context, amountText);
+    // Laid out as a transaction row; tapping it confirms the entry.
     return Card(
       margin: EdgeInsets.zero,
-      child: ListTile(
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16),
-        leading: CategoryAvatar(
-          colorArgb: category?.colorArgb ?? CategoryOptions.neutralColor,
-          iconKey: category?.iconKey ?? 'category',
+      child: MergeSemantics(
+        child: Semantics(
+          hint: 'Confirm ${schedule.name} entry',
+          child: ListTile(
+            contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+            minTileHeight: 72,
+            leading: CategoryAvatar(
+              colorArgb: category?.colorArgb ?? CategoryOptions.neutralColor,
+              iconKey: category?.iconKey ?? 'category',
+            ),
+            title: Text(schedule.name),
+            subtitle: sideAmount
+                ? null
+                : Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [amount, date],
+                  ),
+            trailing: sideAmount
+                ? Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [amount, date],
+                  )
+                : null,
+            onTap: () => showAdaptiveForm<void>(
+              context: context,
+              builder: (_) =>
+                  ConfirmEntryDialog(profile: profile, schedule: schedule),
+            ),
+          ),
         ),
-        title: Text(schedule.name),
-        subtitle: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            amount,
-            Text('Due ${DateFormat.yMMMd().format(schedule.nextDate!)}'),
-            if (!sideButton) confirm,
-          ],
-        ),
-        trailing: sideButton ? confirm : null,
-        onTap: open,
       ),
     );
   }
@@ -140,7 +145,7 @@ class DueEntriesCard extends ConsumerWidget {
           ),
           for (final (index, schedule) in due.take(_maxShown).indexed) ...[
             if (index > 0) const SizedBox(height: 8),
-            _entry(context, schedule, categories[schedule.categoryId]),
+            _entry(context, schedule, categories[schedule.categoryId], today),
           ],
           // The button's touch target supplies the space above it.
           if (entries > 1)

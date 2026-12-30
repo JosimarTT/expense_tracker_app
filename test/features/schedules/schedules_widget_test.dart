@@ -3,7 +3,6 @@ import 'package:expense_tracker_app/features/profiles/data/local_category_reposi
 import 'package:drift/native.dart';
 import 'package:expense_tracker_app/app/expense_tracker_app.dart';
 import 'package:expense_tracker_app/app/providers.dart';
-import 'package:expense_tracker_app/app/theme/app_palette.dart';
 import 'package:expense_tracker_app/app/theme/app_theme.dart';
 import 'package:expense_tracker_app/core/database/app_database.dart'
     hide TransactionSchedule;
@@ -445,18 +444,17 @@ void main() {
     expect(inCard('-\$100.00'), findsNWidgets(2));
     expect(
       find.descendant(of: card, matching: find.byType(FilledButton)),
-      findsNWidgets(2),
+      findsNothing,
     );
     expect(
       find.descendant(of: find.byType(Card), matching: find.byType(Card)),
       findsNothing,
     );
-    await tester.ensureVisible(inCard('Confirm').first);
-    await tester.tap(find.bySemanticsLabel('Confirm Rent entry'));
-    await tester.pumpAndSettle();
-    expect(find.text('Confirm entry'), findsOneWidget);
-    await tester.tap(find.text('Cancel'));
-    await tester.pumpAndSettle();
+    final row = find.ancestor(
+      of: inCard('Rent'),
+      matching: find.byType(ListTile),
+    );
+    expect(tester.getSemantics(row).hint, 'Confirm Rent entry');
     await tester.ensureVisible(inCard('Rent'));
     await tester.pumpAndSettle();
     await tester.tap(inCard('Rent'));
@@ -668,65 +666,33 @@ void main() {
     await settle(tester);
     expect(card, findsOneWidget);
     expect(
-      tester.getTopLeft(find.byType(FilledButton)).dy,
+      tester.getTopLeft(find.text('-\$100.00')).dy,
       greaterThanOrEqualTo(
-        tester.getBottomLeft(find.textContaining('Due ').last).dy,
+        tester.getBottomLeft(find.textContaining('A very long')).dy,
       ),
     );
     expect(tester.takeException(), isNull);
     await close(tester);
   });
 
-  for (final theme in [AppTheme.light, AppTheme.dark]) {
-    testWidgets(
-      'Home rows stack the amount under the name, ${theme.brightness.name}',
-      (tester) async {
-        tester.view.physicalSize = const Size(360, 800);
-        tester.view.devicePixelRatio = 1;
-        addTearDown(tester.view.reset);
-        await add(tester, 'Rent', days: 1);
-        await add(tester, 'Water');
-        await tester.pumpWidget(
-          ProviderScope(
-            overrides: [databaseProvider.overrideWithValue(db)],
-            child: MaterialApp(
-              theme: theme,
-              home: const Scaffold(body: DueEntriesCard(profile: personal)),
-            ),
-          ),
-        );
-        await settle(tester);
+  testWidgets('Home rows are laid out as transaction rows', (tester) async {
+    tester.view.physicalSize = const Size(411, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await add(tester, 'Rent');
+    await open(tester, dashboard: true);
 
-        final name = tester.getRect(find.text('Rent'));
-        final amount = tester.getRect(find.text('-\$100.00').first);
-        final date = tester.getRect(
-          find.text('Due ${DateFormat.yMMMd().format(daysAgo(1))}'),
-        );
-        expect(amount.left, name.left);
-        expect(amount.top, greaterThanOrEqualTo(name.bottom));
-        expect(date.top, greaterThanOrEqualTo(amount.bottom));
-
-        final button = find.byType(FilledButton).first;
-        final surface = find.descendant(
-          of: button,
-          matching: find.byType(Material),
-        );
-        expect(tester.getRect(button).left, greaterThan(date.right));
-        expect(tester.getSize(surface).height, 40);
-        expect(
-          tester.widget<Material>(surface).color,
-          theme.brightness == Brightness.dark
-              ? AppPalette.honey.darkChipSelected
-              : theme.colorScheme.primaryContainer,
-        );
-        expect(
-          find.widgetWithText(TextButton, 'Confirm or skip all'),
-          findsOneWidget,
-        );
-        await close(tester);
-      },
+    final name = tester.getRect(inCard('Rent'));
+    final amount = tester.getRect(inCard('-\$100.00'));
+    final date = tester.getRect(
+      inCard('Due ${DateFormat.MMMd().format(daysAgo(0))}'),
     );
-  }
+    expect(amount.left, greaterThan(name.right));
+    expect(date.top, greaterThanOrEqualTo(amount.bottom));
+    expect(date.right, amount.right);
+    expect(inCard('Confirm'), findsNothing);
+    await close(tester);
+  });
 
   for (final (automatic, choice, posted, nextIndex) in [
     (true, 'Post missed', 3, 3),

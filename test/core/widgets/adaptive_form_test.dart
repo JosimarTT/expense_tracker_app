@@ -94,10 +94,6 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  Finder inCard(String text) => find.descendant(
-    of: find.byType(DueEntriesCard),
-    matching: find.text(text),
-  );
   final dashboardForms = <String, (Type, List<Finder>)>{
     'Add transaction': (
       TransactionDialog,
@@ -114,7 +110,15 @@ void main() {
         find.text('Set monthly budget'),
       ],
     ),
-    'Confirm entry from Home': (ConfirmEntryDialog, [inCard('Confirm')]),
+    'Confirm entry from Home': (
+      ConfirmEntryDialog,
+      [
+        find.descendant(
+          of: find.byType(DueEntriesCard),
+          matching: find.byType(ListTile),
+        ),
+      ],
+    ),
   };
   final otherForms = <String, (Type, Widget, String)>{
     'Category': (

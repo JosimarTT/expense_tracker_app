@@ -39,8 +39,7 @@ Implementation locations:
   surfaces, with a slight tint: blue in Sky, golden in Honey, green in Sage.
 - Clear hierarchy: strong headings and values, restrained supporting text.
 - Soft geometry without making every control a pill.
-- One dominant primary action per view or modal. The Confirm button of each due
-  entry on Home is small and tonal, so that it does not compete with it.
+- One dominant primary action per view or modal.
 - Use color with text, icons, borders, or selection indicators, never alone.
 - Keep offline/privacy copy accurate. Do not advertise unimplemented features.
 - Reuse shared components before introducing a new visual variant.
@@ -76,7 +75,7 @@ different from the expense, income and savings containers, which sit directly on
 | darkSurface | #1F252B | #27241C | #20261F | Cards, modals, unselected avatar cards |
 | darkSurfaceWarm | #2A323A | #343027 | #2C332A | Inputs, chips, selected avatars, semantic containers |
 | darkBorder | #37414A | #433E32 | #384136 | Component borders and dividers |
-| darkChipSelected | #2F4C66 | #584826 | #3A5235 | Selected chip and due-entry Confirm fill |
+| darkChipSelected | #2F4C66 | #584826 | #3A5235 | Selected chip and tonal action fill |
 
 Shared accents:
 
@@ -305,7 +304,7 @@ implicitly restyled by this convention.
 | General filled/elevated action | 16 | Minimum height 54 |
 | Profile Create button | 16 | Minimum height 56; full available form width |
 | Text/outlined action | 16 | Minimum 48 x 48 |
-| Home due-entry Confirm | 16 | 40 high; `primaryContainer` fill, `darkChipSelected` in dark mode; `onPrimaryContainer` text |
+| Tonal action | 16 | 40 high; `primaryContainer` fill, `darkChipSelected` in dark mode; `onPrimaryContainer` text |
 | Avatar card | 16 | Minimum height 76; unselected border 1, selected 2 |
 | Currency badge | 16 | 48 x 48; padding 6; border 1 |
 | Quick-currency chip | 12 | Padding horizontal 8 / vertical 4; border 1 or selected 1.5 |
@@ -317,6 +316,10 @@ Flat surfaces are the default: zero card, app-bar, and chip elevation and no
 surface tint. Do not add shadows to quick-currency chips. Every action button has
 16px corners, set by the theme without per-button overrides; only filter chips are
 stadium pills.
+The tonal action is for a secondary action that must stand out without competing
+with the primary one; no screen uses it now. Set its colors with
+`FilledButton.styleFrom`: `FilledButton.tonal` takes `secondaryContainer`, which
+is the expense tint here.
 Default Material hover/pressed/focus feedback is retained unless specified;
 `primaryDark` is reserved for an explicit pressed-color override, not an
 instruction that all current buttons already implement one.
@@ -473,15 +476,14 @@ user data.
   shown only when schedules of the selected profile wait for confirmation,
   whatever month is viewed. The header shows "Due entries (N)", where N is the
   number of schedules with something due, and View all, which opens the Schedules
-  page. List at most three, oldest due date first, one card each, 8px apart, matching
-  Home's Recent transactions: category tile, then the name, the signed amount in
-  its transaction color and the due date, one under the other, and on the right a
-  tonal "Confirm" button (6.2), vertically centered. The button moves below the
-  date only when text is enlarged (16px text scaling above 20px), whatever the
-  screen width or amount length. Tapping the button or anywhere on the
-  card opens the Confirm entry form with the amount prefilled and Cancel, Skip
-  entry and Post entry actions. Names and amounts wrap and are never truncated. A loading
-  failure shows a retry action. Automatic entries that fail keep their banner.
+  page. List at most three, oldest due date first, one card each, 8px apart, laid
+  out as Home's Recent transactions: category tile and name, and on the right the
+  signed amount in its transaction color above "Due <date>", with the year only
+  when it is not the current one. Both move below the name under the same
+  conditions as in transaction rows. A row has no button: tapping the card opens
+  the Confirm entry form with the amount prefilled and Cancel, Skip entry and Post
+  entry actions, and screen readers hear that it confirms the entry. Names and
+  amounts wrap and are never truncated. A loading failure shows a retry action. Automatic entries that fail keep their banner.
 - Confirm or skip all: offered when at least two planned entries are due,
   counting every missed date. On Home it is a full-width text button below the
   due rows, with no extra gap, covering every due schedule, listed or not. On the
