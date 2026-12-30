@@ -81,7 +81,6 @@ class TransactionCard extends StatelessWidget {
         leading: CategoryAvatar(
           colorArgb: colorArgb,
           iconKey: category?.iconKey ?? 'category',
-          onTintedRow: true,
         ),
         title: Text(category?.name ?? transaction.categoryId),
         // Null, not empty, so that the category alone is centered.

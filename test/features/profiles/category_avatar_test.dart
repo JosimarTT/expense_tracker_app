@@ -129,7 +129,9 @@ void main() {
     }
   });
 
-  testWidgets('A category tile is tinted with its color', (tester) async {
+  testWidgets('A category tile has a deeper version of its color', (
+    tester,
+  ) async {
     for (final key in ['home', 'unknown']) {
       await tester.pumpWidget(
         MaterialApp(
@@ -141,7 +143,7 @@ void main() {
       final tile = tester.widget<Container>(find.byType(Container));
       expect(
         (tile.decoration! as BoxDecoration).color,
-        CategoryAvatar.tint(0xFF93B7E0),
+        Color.lerp(Colors.white, const Color(0xFF93B7E0), 0.7),
       );
       expect(
         tester.widget<CategoryIcon>(find.byType(CategoryIcon)).iconKey,
@@ -150,21 +152,5 @@ void main() {
       expect(tester.getSize(find.byType(CategoryAvatar)), const Size(40, 40));
     }
     expect(categoryIconAsset('unknown'), categoryIconAsset('category'));
-  });
-
-  testWidgets('A category tile is white on a tinted row', (tester) async {
-    await tester.pumpWidget(
-      const MaterialApp(
-        home: Center(
-          child: CategoryAvatar(
-            iconKey: 'home',
-            colorArgb: 0xFF93B7E0,
-            onTintedRow: true,
-          ),
-        ),
-      ),
-    );
-    final tile = tester.widget<Container>(find.byType(Container));
-    expect((tile.decoration! as BoxDecoration).color, Colors.white);
   });
 }

@@ -648,7 +648,6 @@ void main() {
         tester.widget<CategoryAvatar>(avatar).colorArgb,
       ),
     );
-    expect(tester.widget<CategoryAvatar>(avatar).onTintedRow, isTrue);
     expect(
       tester.widget<Text>(amount).style?.color,
       theme.extension<AppSemanticColors>()!.onExpenseContainer,
@@ -1785,10 +1784,7 @@ void main() {
       await open(tester);
       await tester.tap(find.byKey(const Key('dashboard-tab-2')));
       await tester.pumpAndSettle();
-      expect(
-        find.text('Down 50% vs previous month.'),
-        findsOneWidget,
-      );
+      expect(find.text('Down 50% vs previous month.'), findsOneWidget);
       await tester.scrollUntilVisible(find.byType(SpendingOverview), 200);
       final overview = tester.widget<SpendingOverview>(
         find.byType(SpendingOverview),

@@ -69,7 +69,6 @@ class DueEntriesCard extends ConsumerWidget {
             leading: CategoryAvatar(
               colorArgb: categoryColor,
               iconKey: category?.iconKey ?? 'category',
-              onTintedRow: true,
             ),
             title: Text(schedule.name),
             subtitle: sideAmount

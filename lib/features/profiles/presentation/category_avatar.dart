@@ -24,15 +24,14 @@ class CategoryIcon extends StatelessWidget {
   );
 }
 
-/// A category's artwork on a tile tinted with its color, or on a white one in a
-/// row that has the [rowTint]. The tile stays light in dark mode so that the
+/// A category's artwork on a tile of a deeper version of its color, which also
+/// stands out on a [rowTint] row. The tile stays light in dark mode so that the
 /// dark outlines remain visible.
 class CategoryAvatar extends StatelessWidget {
   const CategoryAvatar({
     required this.iconKey,
     required this.colorArgb,
     this.radius = 20,
-    this.onTintedRow = false,
     super.key,
   });
 
@@ -41,10 +40,9 @@ class CategoryAvatar extends StatelessWidget {
 
   /// Half the tile's width.
   final double radius;
-  final bool onTintedRow;
 
   static Color tint(int colorArgb) =>
-      Color.lerp(Colors.white, Color(colorArgb), 0.35)!;
+      Color.lerp(Colors.white, Color(colorArgb), 0.7)!;
 
   /// The fill of a transaction or due-entry row. Weaker light tints vanish into
   /// the page. Muted text and the plain amount colors are too faint on it.
@@ -60,7 +58,7 @@ class CategoryAvatar extends StatelessWidget {
     height: radius * 2,
     alignment: Alignment.center,
     decoration: BoxDecoration(
-      color: onTintedRow ? Colors.white : tint(colorArgb),
+      color: tint(colorArgb),
       borderRadius: BorderRadius.circular(radius * 0.6),
     ),
     child: CategoryIcon(iconKey: iconKey, size: radius * 1.5),

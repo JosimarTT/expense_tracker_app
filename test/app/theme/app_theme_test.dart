@@ -220,6 +220,17 @@ void main() {
           greaterThanOrEqualTo(15),
           reason: reason,
         );
+        expect(
+          _difference(row, CategoryAvatar.tint(color)),
+          greaterThanOrEqualTo(40),
+          reason: 'tile on $reason',
+        );
+        // The artwork's outline.
+        expect(
+          _contrast(const Color(0xFF4A3E36), CategoryAvatar.tint(color)),
+          greaterThanOrEqualTo(4.5),
+          reason: 'outline on $reason',
+        );
         for (final text in [
           theme.colorScheme.onSurface,
           theme.textTheme.bodyLarge!.color!,

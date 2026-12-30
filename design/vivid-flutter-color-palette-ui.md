@@ -151,7 +151,7 @@ These color the tiles, charts, filters and row tints. The drawings have their ow
 
 Row tint: transaction rows and Home's due-entry rows are filled with the category
 color mixed into the card surface, 30% in light and 16% in dark mode
-(`CategoryAvatar.rowTint`), without an outline, and their category tile is white.
+(`CategoryAvatar.rowTint`), without an outline.
 Weaker light tints vanish into `scaffoldBg`. On this fill use `onSurface` or the
 body text color, and the `on...Container` colors for amounts: muted text and the
 plain accents fall below 4.5:1. No other card or list is tinted by category.
@@ -851,8 +851,9 @@ user data.
   shapes one tone darker than the fill. The bottom-bar outline uses
   `currentColor`, and the selected icons' #FDC46A fill is replaced with the palette's primary. Other artwork keeps its
   colors in every palette.
-- Category artwork sits on a tile of the category color mixed 35% into white, or a
-  white tile in tinted rows (3.6), in both themes, so the dark outlines stay visible.
+- Category artwork sits on a tile of the category color mixed 70% into white
+  (`CategoryAvatar.tint`), the same everywhere, including tinted rows (3.6), and in
+  both themes, so the dark outlines stay visible.
 - Reuse existing navigation and modal helpers; do not stack duplicate create forms.
 - Keep existing Material route/interaction transitions. Dropdown menus open in
   100ms. Profile validation reveal

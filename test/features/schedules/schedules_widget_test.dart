@@ -705,7 +705,6 @@ void main() {
       tester.widget<Card>(row).color,
       CategoryAvatar.rowTint(theme.colorScheme, avatar.colorArgb),
     );
-    expect(avatar.onTintedRow, isTrue);
     expect(
       tester.widget<Text>(inCard('-\$100.00')).style?.color,
       theme.extension<AppSemanticColors>()!.onExpenseContainer,
