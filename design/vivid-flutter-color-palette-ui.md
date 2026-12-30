@@ -76,7 +76,7 @@ different from the expense, income and savings containers, which sit directly on
 | darkSurface | #1F252B | #27241C | #20261F | Cards, modals, unselected avatar cards |
 | darkSurfaceWarm | #2A323A | #343027 | #2C332A | Inputs, chips, selected avatars, semantic containers |
 | darkBorder | #37414A | #433E32 | #384136 | Component borders and dividers |
-| darkChipSelected | #2F4C66 | #584826 | #3A5235 | Selected chip fill |
+| darkChipSelected | #2F4C66 | #584826 | #3A5235 | Selected chip and due-entry Confirm fill |
 
 Shared accents:
 
@@ -305,7 +305,7 @@ implicitly restyled by this convention.
 | General filled/elevated action | 16 | Minimum height 54 |
 | Profile Create button | 16 | Minimum height 56; full available form width |
 | Text/outlined action | 16 | Minimum 48 x 48 |
-| Home due-entry Confirm | 16 | 40 high; `primaryContainer` fill, `onPrimaryContainer` text |
+| Home due-entry Confirm | 16 | 40 high; `primaryContainer` fill, `darkChipSelected` in dark mode; `onPrimaryContainer` text |
 | Avatar card | 16 | Minimum height 76; unselected border 1, selected 2 |
 | Currency badge | 16 | 48 x 48; padding 6; border 1 |
 | Quick-currency chip | 12 | Padding horizontal 8 / vertical 4; border 1 or selected 1.5 |

@@ -7,6 +7,7 @@ import '../../../core/widgets/section_header.dart';
 import '../../../app/providers.dart';
 import '../../../app/today_provider.dart';
 import '../../../app/theme/app_colors.dart';
+import '../../../app/theme/app_palette.dart';
 import '../../../core/widgets/adaptive_form.dart';
 import '../../profiles/domain/category_options.dart';
 import '../../profiles/domain/profile.dart';
@@ -49,7 +50,10 @@ class DueEntriesCard extends ConsumerWidget {
     // Small and tonal on purpose: the whole card is the large touch target.
     final confirm = FilledButton(
       style: FilledButton.styleFrom(
-        backgroundColor: theme.colorScheme.primaryContainer,
+        // The dark primary container barely differs from the card.
+        backgroundColor: theme.brightness == Brightness.dark
+            ? theme.extension<AppPalette>()!.darkChipSelected
+            : theme.colorScheme.primaryContainer,
         foregroundColor: theme.colorScheme.onPrimaryContainer,
         minimumSize: const Size(64, 40),
         padding: const EdgeInsets.symmetric(horizontal: 12),

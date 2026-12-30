@@ -3,6 +3,7 @@ import 'package:expense_tracker_app/features/profiles/data/local_category_reposi
 import 'package:drift/native.dart';
 import 'package:expense_tracker_app/app/expense_tracker_app.dart';
 import 'package:expense_tracker_app/app/providers.dart';
+import 'package:expense_tracker_app/app/theme/app_palette.dart';
 import 'package:expense_tracker_app/app/theme/app_theme.dart';
 import 'package:expense_tracker_app/core/database/app_database.dart'
     hide TransactionSchedule;
@@ -714,7 +715,9 @@ void main() {
         expect(tester.getSize(surface).height, 40);
         expect(
           tester.widget<Material>(surface).color,
-          theme.colorScheme.primaryContainer,
+          theme.brightness == Brightness.dark
+              ? AppPalette.honey.darkChipSelected
+              : theme.colorScheme.primaryContainer,
         );
         expect(
           find.widgetWithText(TextButton, 'Confirm or skip all'),
