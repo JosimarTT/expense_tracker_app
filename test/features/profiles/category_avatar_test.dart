@@ -161,4 +161,20 @@ void main() {
     }
     expect(categoryIconAsset('unknown'), categoryIconAsset('category'));
   });
+
+  testWidgets('A category tile is white on a tinted row', (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Center(
+          child: CategoryAvatar(
+            iconKey: 'home',
+            colorArgb: 0xFF93B7E0,
+            onTintedRow: true,
+          ),
+        ),
+      ),
+    );
+    final tile = tester.widget<Container>(find.byType(Container));
+    expect((tile.decoration! as BoxDecoration).color, Colors.white);
+  });
 }

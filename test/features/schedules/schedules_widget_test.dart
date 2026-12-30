@@ -3,6 +3,7 @@ import 'package:expense_tracker_app/features/profiles/data/local_category_reposi
 import 'package:drift/native.dart';
 import 'package:expense_tracker_app/app/expense_tracker_app.dart';
 import 'package:expense_tracker_app/app/providers.dart';
+import 'package:expense_tracker_app/app/theme/app_colors.dart';
 import 'package:expense_tracker_app/app/theme/app_theme.dart';
 import 'package:expense_tracker_app/core/database/app_database.dart'
     hide TransactionSchedule;
@@ -694,6 +695,21 @@ void main() {
     expect(date.top, greaterThanOrEqualTo(amount.bottom));
     expect(date.right, amount.right);
     expect(inCard('Confirm'), findsNothing);
+
+    final row = find.ancestor(of: inCard('Rent'), matching: find.byType(Card));
+    final avatar = tester.widget<CategoryAvatar>(
+      find.descendant(of: row, matching: find.byType(CategoryAvatar)),
+    );
+    final theme = Theme.of(tester.element(row));
+    expect(
+      tester.widget<Card>(row).color,
+      CategoryAvatar.rowTint(theme.colorScheme, avatar.colorArgb),
+    );
+    expect(avatar.onTintedRow, isTrue);
+    expect(
+      tester.widget<Text>(inCard('-\$100.00')).style?.color,
+      theme.extension<AppSemanticColors>()!.onExpenseContainer,
+    );
     await close(tester);
   });
 

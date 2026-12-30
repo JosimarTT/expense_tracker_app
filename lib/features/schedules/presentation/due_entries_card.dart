@@ -34,7 +34,8 @@ class DueEntriesCard extends ConsumerWidget {
   ) {
     final theme = Theme.of(context);
     final semantic = theme.extension<AppSemanticColors>()!;
-    final color = schedule.type.amountColor(semantic);
+    final color = schedule.type.foregroundColor(semantic);
+    final categoryColor = category?.colorArgb ?? CategoryOptions.neutralColor;
     final formattedAmount = formatProfileMoney(
       context,
       profile,
@@ -58,6 +59,7 @@ class DueEntriesCard extends ConsumerWidget {
     // Laid out as a transaction row; tapping it confirms the entry.
     return Card(
       margin: EdgeInsets.zero,
+      color: CategoryAvatar.rowTint(theme.colorScheme, categoryColor),
       child: MergeSemantics(
         child: Semantics(
           hint: 'Confirm ${schedule.name} entry',
@@ -65,8 +67,9 @@ class DueEntriesCard extends ConsumerWidget {
             contentPadding: const EdgeInsets.symmetric(horizontal: 16),
             minTileHeight: 72,
             leading: CategoryAvatar(
-              colorArgb: category?.colorArgb ?? CategoryOptions.neutralColor,
+              colorArgb: categoryColor,
               iconKey: category?.iconKey ?? 'category',
+              onTintedRow: true,
             ),
             title: Text(schedule.name),
             subtitle: sideAmount

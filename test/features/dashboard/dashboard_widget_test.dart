@@ -19,6 +19,7 @@ import 'package:expense_tracker_app/features/dashboard/presentation/spending_cha
 import 'package:fl_chart/fl_chart.dart';
 import 'package:expense_tracker_app/features/profiles/data/local_profile_repository.dart';
 import 'package:expense_tracker_app/features/profiles/domain/profile.dart';
+import 'package:expense_tracker_app/features/profiles/presentation/category_avatar.dart';
 import 'package:expense_tracker_app/features/profiles/presentation/category_manager_page.dart';
 import 'package:expense_tracker_app/features/profiles/presentation/profile_selector.dart';
 import 'package:expense_tracker_app/features/transactions/data/local_transaction_repository.dart';
@@ -622,6 +623,39 @@ void main() {
     expect(
       tester.getSize(card('bare')).height,
       tester.getSize(card('noted')).height,
+    );
+    await close(tester);
+  });
+
+  testWidgets('A transaction row has its category color and readable text', (
+    tester,
+  ) async {
+    await tester.runAsync(() => save('Fruit', TransactionType.expense, 500));
+    await open(tester);
+    await tester.tap(find.byKey(const Key('dashboard-tab-1')));
+    await settle(tester);
+    final amount = find.byKey(const ValueKey('transaction-amount-Fruit'));
+    final card = find.ancestor(of: amount, matching: find.byType(Card));
+    final avatar = find.descendant(
+      of: card,
+      matching: find.byType(CategoryAvatar),
+    );
+    final theme = Theme.of(tester.element(amount));
+    expect(
+      tester.widget<Card>(card).color,
+      CategoryAvatar.rowTint(
+        theme.colorScheme,
+        tester.widget<CategoryAvatar>(avatar).colorArgb,
+      ),
+    );
+    expect(tester.widget<CategoryAvatar>(avatar).onTintedRow, isTrue);
+    expect(
+      tester.widget<Text>(amount).style?.color,
+      theme.extension<AppSemanticColors>()!.onExpenseContainer,
+    );
+    expect(
+      DefaultTextStyle.of(tester.element(find.text('Fruit'))).style.color,
+      theme.textTheme.bodyLarge!.color,
     );
     await close(tester);
   });

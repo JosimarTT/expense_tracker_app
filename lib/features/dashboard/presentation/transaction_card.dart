@@ -38,6 +38,7 @@ class TransactionCard extends StatelessWidget {
     final category = categories
         .where((category) => category.id == transaction.categoryId)
         .firstOrNull;
+    final colorArgb = category?.colorArgb ?? CategoryOptions.neutralColor;
     final amountText =
         '${transaction.type.amountSign}'
         '${formatProfileMoney(context, profile, transaction.amountMinor)}';
@@ -45,7 +46,7 @@ class TransactionCard extends StatelessWidget {
       amountText,
       key: ValueKey('transaction-amount-${transaction.id}'),
       style: theme.textTheme.titleMedium?.copyWith(
-        color: transaction.type.amountColor(semantic),
+        color: transaction.type.foregroundColor(semantic),
       ),
     );
     final dateLabel = Tooltip(
@@ -69,13 +70,18 @@ class TransactionCard extends StatelessWidget {
     ];
     return Card(
       margin: EdgeInsets.zero,
+      color: CategoryAvatar.rowTint(theme.colorScheme, colorArgb),
       child: ListTile(
         contentPadding: const EdgeInsets.symmetric(horizontal: 16),
         // A row with only the category stays as tall as the others.
         minTileHeight: 72,
+        subtitleTextStyle: theme.textTheme.bodyMedium?.copyWith(
+          color: theme.textTheme.bodyLarge?.color,
+        ),
         leading: CategoryAvatar(
-          colorArgb: category?.colorArgb ?? CategoryOptions.neutralColor,
+          colorArgb: colorArgb,
           iconKey: category?.iconKey ?? 'category',
+          onTintedRow: true,
         ),
         title: Text(category?.name ?? transaction.categoryId),
         // Null, not empty, so that the category alone is centered.

@@ -36,7 +36,8 @@ Implementation locations:
 ## 2. Design principles
 
 - Warm, friendly, local-first: white cards on dimmed light surfaces, and dimmed dark
-  surfaces, with a slight tint: blue in Sky, golden in Honey, green in Sage.
+  surfaces, with a slight tint: blue in Sky, golden in Honey, green in Sage. Only
+  transaction and due-entry rows take their category's color (3.6).
 - Clear hierarchy: strong headings and values, restrained supporting text.
 - Soft geometry without making every control a pill.
 - One dominant primary action per view or modal.
@@ -146,7 +147,14 @@ the default for new and unknown categories.
 | lavender | #CFB3E6 | butter | #F8DC8C |
 | apricot | #F9BE85 | sand | #CDAE92 |
 
-These color the tiles, charts and filters. The drawings have their own, stronger colors (3.7).
+These color the tiles, charts, filters and row tints. The drawings have their own, stronger colors (3.7).
+
+Row tint: transaction rows and Home's due-entry rows are filled with the category
+color mixed into the card surface, 30% in light and 16% in dark mode
+(`CategoryAvatar.rowTint`), without an outline, and their category tile is white.
+Weaker light tints vanish into `scaffoldBg`. On this fill use `onSurface` or the
+body text color, and the `on...Container` colors for amounts: muted text and the
+plain accents fall below 4.5:1. No other card or list is tinted by category.
 
 ### 3.7 Category artwork colors
 
@@ -495,7 +503,7 @@ user data.
   whatever month is viewed. The header shows "Due entries (N)", where N is the
   number of schedules with something due, and View all, which opens the Schedules
   page. List at most three, oldest due date first, one card each, 8px apart, laid
-  out as Home's Recent transactions: category tile and name, and on the right the
+  out and tinted (3.6) as Home's Recent transactions: category tile and name, and on the right the
   signed amount in its transaction color above "Due <date>", with the year only
   when it is not the current one. Both move below the name under the same
   conditions as in transaction rows. A row has no button: tapping the card opens
@@ -607,7 +615,8 @@ user data.
   `onExpenseContainer`. These explicit foregrounds preserve semantic hues and
   provide at least 4.5:1 contrast against their containers in both themes
   (light income 6.22:1, light expense 5.82:1; dark 8.26:1 and 7.14:1).
-  Transaction colors are unchanged.
+  Amounts in tinted rows use them too (3.6); amounts on plain cards and forms
+  keep the income, expense and info accents.
 - Transaction amounts show + for income, - for expenses, and no sign for savings,
   which are set aside rather than earned or spent.
 - Dates use English month names: month first in the US region, day first elsewhere.
@@ -831,8 +840,8 @@ user data.
   shade with flat shapes one tone darker than the fill. The bottom-bar outline uses `currentColor`, and the selected
   icons' #FDC46A fill is replaced with the palette's primary. Other artwork keeps its
   colors in every palette.
-- Category artwork sits on a tile of the category color mixed 35% into white, in
-  both themes, so the dark outlines stay visible.
+- Category artwork sits on a tile of the category color mixed 35% into white, or a
+  white tile in tinted rows (3.6), in both themes, so the dark outlines stay visible.
 - Reuse existing navigation and modal helpers; do not stack duplicate create forms.
 - Keep existing Material route/interaction transitions. Dropdown menus open in
   100ms. Profile validation reveal

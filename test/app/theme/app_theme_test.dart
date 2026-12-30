@@ -3,7 +3,11 @@ import 'package:expense_tracker_app/app/providers.dart';
 import 'package:expense_tracker_app/app/theme/app_colors.dart';
 import 'package:expense_tracker_app/app/theme/app_palette.dart';
 import 'package:expense_tracker_app/app/theme/app_theme.dart';
+import 'package:expense_tracker_app/features/profiles/domain/category_options.dart';
+import 'package:expense_tracker_app/features/profiles/presentation/category_avatar.dart';
 import 'package:expense_tracker_app/features/settings/domain/settings_repository.dart';
+import 'package:expense_tracker_app/features/transactions/domain/financial_transaction.dart';
+import 'package:expense_tracker_app/features/transactions/presentation/transaction_type_icon.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -204,6 +208,32 @@ void main() {
         greaterThanOrEqualTo(3),
       );
     });
+
+    test('$name category rows stand out from the page and are readable', () {
+      final semantic = theme.extension<AppSemanticColors>()!;
+      final page = theme.scaffoldBackgroundColor;
+      for (final color in CategoryOptions.colors) {
+        final row = CategoryAvatar.rowTint(theme.colorScheme, color);
+        final reason = 'category ${Color(color)}';
+        expect(
+          _difference(page, row),
+          greaterThanOrEqualTo(15),
+          reason: reason,
+        );
+        for (final text in [
+          theme.colorScheme.onSurface,
+          theme.textTheme.bodyLarge!.color!,
+          for (final type in TransactionType.values)
+            type.foregroundColor(semantic),
+        ]) {
+          expect(
+            _contrast(text, row),
+            greaterThanOrEqualTo(4.5),
+            reason: '$text on $reason',
+          );
+        }
+      }
+    });
   }
 
   for (final brightness in Brightness.values) {
@@ -248,12 +278,8 @@ void main() {
         AppColors.mintLight,
         AppColors.skyLight,
       ]) {
-        final difference =
-            (page.r - tile.r).abs() +
-            (page.g - tile.g).abs() +
-            (page.b - tile.b).abs();
         expect(
-          difference * 255,
+          _difference(page, tile),
           greaterThanOrEqualTo(15),
           reason: '${choice.name} page $page and tile $tile',
         );
@@ -409,6 +435,10 @@ void main() {
     await loader.load();
   });
 }
+
+/// The sum of the channel differences, each from 0 to 255.
+double _difference(Color a, Color b) =>
+    ((a.r - b.r).abs() + (a.g - b.g).abs() + (a.b - b.b).abs()) * 255;
 
 double _contrast(Color a, Color b) {
   final x = a.computeLuminance();
