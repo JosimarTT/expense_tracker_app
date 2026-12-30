@@ -733,7 +733,7 @@ user data.
 - Category charts and legends use each category's own color, matching its icon.
   The trend uses the accent and container of its type: expense, income, or info
   for savings.
-  Category legends use three aligned columns: category left, amount centered,
+  Category legends use three aligned columns: category left, amount right,
   whole-number percentage right, or "<1%" for an amount that rounds to zero.
   Long category names wrap to two lines, then end in an ellipsis; a name with a
   word wider than its column stays on one line with an ellipsis, so no word

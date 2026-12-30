@@ -200,7 +200,7 @@ class SpendingOverview extends StatelessWidget {
                       horizontal: 4,
                       vertical: 6,
                     ),
-                    child: amountCell(index, TextAlign.center),
+                    child: amountCell(index, TextAlign.right),
                   ),
                   Padding(
                     padding: const EdgeInsets.symmetric(vertical: 6),

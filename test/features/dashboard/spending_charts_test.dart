@@ -115,16 +115,14 @@ void main() {
               tester.getSize(percentage).height,
             );
           } else {
-            expect(tester.widget<Text>(amount).textAlign, TextAlign.center);
+            expect(tester.widget<Text>(amount).textAlign, TextAlign.right);
             expect(tester.widget<Text>(percentage).textAlign, TextAlign.right);
             expect(
-              tester.getCenter(amount).dx,
+              tester.getRect(amount).right,
               closeTo(
                 tester
-                    .getCenter(
-                      find.byKey(const ValueKey('legend-amount-short')),
-                    )
-                    .dx,
+                    .getRect(find.byKey(const ValueKey('legend-amount-short')))
+                    .right,
                 0.1,
               ),
             );
