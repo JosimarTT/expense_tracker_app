@@ -5,7 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../app/providers.dart';
 import '../../../app/theme/app_colors.dart';
 import '../../../app/today_provider.dart';
-import '../../../core/widgets/card_header.dart';
+import '../../../core/widgets/section_header.dart';
 import '../../profiles/domain/profile.dart';
 import '../../profiles/presentation/category_manager_page.dart';
 import '../../profiles/presentation/profile_money.dart';
@@ -52,40 +52,48 @@ class SavingsGoalsCard extends ConsumerWidget {
       savedBefore: savedBefore.requireValue,
       today: today,
     );
-    return Card(
-      key: const Key('savings-goals'),
-      margin: EdgeInsets.zero,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            CardHeader(
-              title: 'Savings goals',
-              action: TextButton(
-                onPressed: () => Navigator.push<void>(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => CategoryManagerPage(
-                      profile: profile,
-                      scrollTo: TransactionType.savings,
-                    ),
+    // The top padding belongs here, so that no goals take no space.
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: Column(
+        key: const Key('savings-goals'),
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SectionHeader(
+            title: 'Savings goals',
+            action: TextButton(
+              onPressed: () => Navigator.push<void>(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => CategoryManagerPage(
+                    profile: profile,
+                    scrollTo: TransactionType.savings,
                   ),
                 ),
-                child: const Text(
-                  'Manage',
-                  semanticsLabel: 'Manage savings goals',
-                ),
+              ),
+              child: const Text(
+                'Manage',
+                semanticsLabel: 'Manage savings goals',
               ),
             ),
-            const SizedBox(height: 4),
-            const Text('All time, filters not applied.'),
-            for (final goal in goals) ...[
-              const SizedBox(height: 16),
-              _row(context, goal),
-            ],
-          ],
-        ),
+          ),
+          Card(
+            margin: EdgeInsets.zero,
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const Text('All time, filters not applied.'),
+                  for (final goal in goals) ...[
+                    const SizedBox(height: 16),
+                    _row(context, goal),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

@@ -436,17 +436,28 @@ void main() {
     await add(tester, 'Water', days: 1);
     await open(tester, dashboard: true);
     expect(inCard('Due entries (2)'), findsOneWidget);
+    // The title is above the entry cards, not inside one.
     expect(
-      tester.getTopLeft(inCard('Due entries (2)')).dy -
-          tester.getTopLeft(card).dy,
-      closeTo(16, 1),
+      find.ancestor(of: inCard('Due entries (2)'), matching: find.byType(Card)),
+      findsNothing,
     );
     expect(inCard('-\$100.00'), findsNWidgets(2));
     expect(
       find.descendant(of: card, matching: find.byType(FilledButton)),
+      findsNWidgets(2),
+    );
+    expect(
+      find.descendant(of: find.byType(Card), matching: find.byType(Card)),
       findsNothing,
     );
+    await tester.ensureVisible(inCard('Confirm').first);
+    await tester.tap(find.bySemanticsLabel('Confirm Rent entry'));
+    await tester.pumpAndSettle();
+    expect(find.text('Confirm entry'), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
     await tester.ensureVisible(inCard('Rent'));
+    await tester.pumpAndSettle();
     await tester.tap(inCard('Rent'));
     await tester.pumpAndSettle();
     final amount = find.widgetWithText(TextField, 'Amount (USD)');

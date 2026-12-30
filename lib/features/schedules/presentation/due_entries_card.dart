@@ -4,7 +4,7 @@ import 'package:intl/intl.dart';
 
 import '../../../core/widgets/amount_placement.dart';
 import '../../profiles/presentation/profile_money.dart';
-import '../../../core/widgets/card_header.dart';
+import '../../../core/widgets/section_header.dart';
 import '../../../app/providers.dart';
 import '../../../app/today_provider.dart';
 import '../../../app/theme/app_colors.dart';
@@ -44,11 +44,20 @@ class DueEntriesCard extends ConsumerWidget {
       amountText,
       style: theme.textTheme.titleMedium?.copyWith(color: color),
     );
-    final confirm = Text(
-      'Confirm',
-      style: theme.textTheme.labelLarge?.copyWith(
-        color: theme.textButtonTheme.style?.foregroundColor?.resolve({}),
+    void open() => showAdaptiveForm<void>(
+      context: context,
+      builder: (_) => ConfirmEntryDialog(profile: profile, schedule: schedule),
+    );
+    // Small on purpose: the whole card is the large touch target.
+    final confirm = FilledButton(
+      style: FilledButton.styleFrom(
+        minimumSize: const Size(64, 32),
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        textStyle: theme.textTheme.labelLarge,
       ),
+      onPressed: open,
+      child: Text('Confirm', semanticsLabel: 'Confirm ${schedule.name} entry'),
     );
     final sideAmount = fitsAmountBeside(context, amountText);
     return Card(
@@ -74,11 +83,7 @@ class DueEntriesCard extends ConsumerWidget {
                 children: [amount, confirm],
               )
             : null,
-        onTap: () => showAdaptiveForm<void>(
-          context: context,
-          builder: (_) =>
-              ConfirmEntryDialog(profile: profile, schedule: schedule),
-        ),
+        onTap: open,
       ),
     );
   }
@@ -88,7 +93,7 @@ class DueEntriesCard extends ConsumerWidget {
     final schedules = ref.watch(schedulesProvider(profile.id));
     if (schedules.hasError) {
       return Padding(
-        padding: const EdgeInsets.only(bottom: 16),
+        padding: const EdgeInsets.only(top: 12),
         child: TextButton(
           onPressed: () => ref.invalidate(schedulesProvider(profile.id)),
           child: const Text('Could not load due entries. Retry'),
@@ -111,46 +116,44 @@ class DueEntriesCard extends ConsumerWidget {
               const <TransactionCategory>[])
         category.id: category,
     };
-    return Card(
-      key: const Key('due-entries'),
-      margin: const EdgeInsets.only(bottom: 16),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            CardHeader(
-              title: 'Due entries (${due.length})',
-              action: TextButton(
-                onPressed: () => Navigator.push<void>(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => SchedulesPage(profile: profile),
-                  ),
+    // The top padding belongs here, so that no due entries take no space.
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: Column(
+        key: const Key('due-entries'),
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SectionHeader(
+            title: 'Due entries (${due.length})',
+            action: TextButton(
+              onPressed: () => Navigator.push<void>(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => SchedulesPage(profile: profile),
                 ),
-                child: const Text(
-                  'View all',
-                  semanticsLabel: 'View all schedules',
-                ),
+              ),
+              child: const Text(
+                'View all',
+                semanticsLabel: 'View all schedules',
               ),
             ),
-            for (final (index, schedule) in due.take(_maxShown).indexed) ...[
-              SizedBox(height: index == 0 ? 4 : 8),
-              _entry(context, schedule, categories[schedule.categoryId]),
-            ],
-            if (entries > 1) ...[
-              const SizedBox(height: 8),
-              OutlinedButton(
-                onPressed: () => showAdaptiveForm<void>(
-                  context: context,
-                  builder: (_) =>
-                      DueEntriesDialog(profile: profile, schedules: due),
-                ),
-                child: const Text('Confirm or skip all'),
-              ),
-            ],
+          ),
+          for (final (index, schedule) in due.take(_maxShown).indexed) ...[
+            if (index > 0) const SizedBox(height: 8),
+            _entry(context, schedule, categories[schedule.categoryId]),
           ],
-        ),
+          if (entries > 1) ...[
+            const SizedBox(height: 8),
+            OutlinedButton(
+              onPressed: () => showAdaptiveForm<void>(
+                context: context,
+                builder: (_) =>
+                    DueEntriesDialog(profile: profile, schedules: due),
+              ),
+              child: const Text('Confirm or skip all'),
+            ),
+          ],
+        ],
       ),
     );
   }

@@ -546,7 +546,8 @@ class _ProfileDashboardState extends ConsumerState<_ProfileDashboard> {
           categories: categories.requireValue,
           formatAmount: _formatTotal,
         ),
-        if (isMonthScope)
+        if (isMonthScope) ...[
+          const SizedBox(height: 12),
           MonthlyBudgetCard(
             rule: rule,
             summary: summary,
@@ -554,14 +555,14 @@ class _ProfileDashboardState extends ConsumerState<_ProfileDashboard> {
             onEdit: canEditBudget ? editBudget : null,
             onDelete: rule == null ? null : () => _deleteBudget(rule),
           ),
+        ],
         if (isMonthScope && categoryLimits.isNotEmpty) ...[
-          const SizedBox(height: 16),
+          const SizedBox(height: 12),
           CategoryLimitsCard(
             limits: categoryLimits,
             formatAmount: _formatTotal,
           ),
         ],
-        const SizedBox(height: 16),
         SavingsGoalsCard(profile: widget.profile),
       ],
       DashboardTab.profile => [

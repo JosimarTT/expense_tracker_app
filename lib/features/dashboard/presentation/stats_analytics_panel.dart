@@ -5,6 +5,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import '../../../core/money/minor_units.dart';
 import '../../../app/theme/app_colors.dart';
 import '../../../core/widgets/message_card.dart';
+import '../../../core/widgets/section_header.dart';
 import '../../profiles/domain/profile.dart';
 import '../../transactions/domain/transaction_filter.dart';
 import '../../transactions/presentation/transaction_scope_provider.dart';
@@ -147,14 +148,14 @@ class _StatsAnalyticsPanelState extends ConsumerState<StatsAnalyticsPanel> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         ExpenseStatsCard(analytics: analytics, formatAmount: formatAmount),
-        const SizedBox(height: 16),
+        const SizedBox(height: 12),
         SpendingOverview(
           title: 'Expenses by category',
           analytics: analytics,
           categories: categories,
           formatAmount: formatAmount,
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 12),
         // A type filter leaves the other trends empty, so it decides the type.
         SpendingTrendChart(
           analytics: analytics,
@@ -190,53 +191,60 @@ class _StatsAnalyticsPanelState extends ConsumerState<StatsAnalyticsPanel> {
             ),
           ),
         ),
-        const SizedBox(height: 24),
-        if (canShowSummary)
-          Card(
+        if (canShowSummary) ...[
+          const SizedBox(height: 12),
+          Column(
             key: const Key('monthly-summary'),
-            margin: EdgeInsets.zero,
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SectionHeader(
+                title:
                     '${isMonth ? 'Monthly' : 'Period'} summary (${profile.currencyCode})',
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
-                  const SizedBox(height: 12),
-                  Text('Income: ${formatAmount(rangeTotals.income)}'),
-                  Text('Expenses: ${formatAmount(rangeTotals.expense)}'),
-                  if (rangeTotals.expenseFromSavings > BigInt.zero)
-                    Text(
-                      'Paid from savings: ${formatAmount(rangeTotals.expenseFromSavings)}',
-                    ),
-                  Text('Savings: ${formatAmount(rangeTotals.savings)}'),
-                  const SizedBox(height: 8),
-                  // Filtered totals would give a wrong remainder.
-                  if (filter.matchesAllEntries) ...[
-                    const Text('Remaining to allocate'),
-                    Text(
-                      formatAmount(rangeTotals.remaining),
-                      key: const Key('remaining-amount'),
-                      style: Theme.of(context).textTheme.titleLarge,
-                    ),
-                  ] else
-                    Text(
-                      'Clear type, category and search filters to see what remains to allocate.',
-                      style: Theme.of(context).textTheme.bodySmall,
-                    ),
-                ],
               ),
-            ),
-          )
-        else if (!isMonth)
+              Card(
+                margin: EdgeInsets.zero,
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text('Income: ${formatAmount(rangeTotals.income)}'),
+                      Text('Expenses: ${formatAmount(rangeTotals.expense)}'),
+                      if (rangeTotals.expenseFromSavings > BigInt.zero)
+                        Text(
+                          'Paid from savings: ${formatAmount(rangeTotals.expenseFromSavings)}',
+                        ),
+                      Text('Savings: ${formatAmount(rangeTotals.savings)}'),
+                      const SizedBox(height: 8),
+                      // Filtered totals would give a wrong remainder.
+                      if (filter.matchesAllEntries) ...[
+                        const Text('Remaining to allocate'),
+                        Text(
+                          formatAmount(rangeTotals.remaining),
+                          key: const Key('remaining-amount'),
+                          style: Theme.of(context).textTheme.titleLarge,
+                        ),
+                      ] else
+                        Text(
+                          'Clear type, category and search filters to see what remains to allocate.',
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ] else if (!isMonth) ...[
+          const SizedBox(height: 16),
           const MessageCard(
             'Period totals exceed the supported range. Narrow your filters to calculate totals.',
           ),
-        const SizedBox(height: 24),
-        if (!isMonth)
+        ],
+        if (!isMonth) ...[
+          const SizedBox(height: 16),
           const MessageCard('Budget targets are available in Month view only.'),
+        ],
       ],
     );
   }

@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../../core/widgets/card_header.dart';
+import '../../../core/widgets/section_header.dart';
 import '../../budgets/domain/budget_calculator.dart';
 import '../../profiles/domain/profile.dart';
 import '../../profiles/presentation/profile_money.dart';
@@ -66,8 +66,8 @@ class HomeTab extends StatelessWidget {
               null => null,
             },
           ),
-        const SizedBox(height: 16),
         DueEntriesCard(profile: profile),
+        const SizedBox(height: 12),
         SpendingOverview(
           compact: true,
           onShowAll: onShowStats,
@@ -75,43 +75,36 @@ class HomeTab extends StatelessWidget {
           categories: categories,
           formatAmount: formatTotal,
         ),
-        const SizedBox(height: 16),
-        Card(
+        const SizedBox(height: 12),
+        Column(
           key: const Key('recent-transactions'),
-          margin: EdgeInsets.zero,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                CardHeader(
-                  title: 'Recent transactions',
-                  action: transactions.isEmpty
-                      ? null
-                      : TextButton(
-                          onPressed: onShowTransactions,
-                          child: const Text('View all'),
-                        ),
-                ),
-                const SizedBox(height: 4),
-                if (transactions.isEmpty)
-                  DashboardEmptyState(month: month, onAdd: onAdd),
-                for (var index = 0; index < recent.length; index++) ...[
-                  if (index > 0) const SizedBox(height: 8),
-                  TransactionCard(
-                    profile: profile,
-                    categories: categories,
-                    transaction: recent[index],
-                    dateText: homeTransactionDate(
-                      occurredAt: recent[index].occurredAt,
-                      selectedMonth: month,
-                      now: DateTime.now(),
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            SectionHeader(
+              title: 'Recent transactions',
+              action: transactions.isEmpty
+                  ? null
+                  : TextButton(
+                      onPressed: onShowTransactions,
+                      child: const Text('View all'),
                     ),
-                  ),
-                ],
-              ],
             ),
-          ),
+            if (transactions.isEmpty)
+              DashboardEmptyState(month: month, onAdd: onAdd),
+            for (var index = 0; index < recent.length; index++) ...[
+              if (index > 0) const SizedBox(height: 8),
+              TransactionCard(
+                profile: profile,
+                categories: categories,
+                transaction: recent[index],
+                dateText: homeTransactionDate(
+                  occurredAt: recent[index].occurredAt,
+                  selectedMonth: month,
+                  now: DateTime.now(),
+                ),
+              ),
+            ],
+          ],
         ),
       ],
     );

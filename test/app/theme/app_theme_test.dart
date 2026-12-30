@@ -40,6 +40,15 @@ void main() {
           BorderRadius.circular(24),
         ),
       );
+      // Cards have no outline; dialogs keep theirs.
+      expect(
+        (theme.cardTheme.shape! as RoundedRectangleBorder).side,
+        BorderSide.none,
+      );
+      expect(
+        (theme.dialogTheme.shape! as RoundedRectangleBorder).side.color,
+        theme.colorScheme.outlineVariant,
+      );
       expect(
         theme.bottomSheetTheme.shape,
         const RoundedRectangleBorder(

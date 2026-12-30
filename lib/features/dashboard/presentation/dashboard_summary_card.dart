@@ -38,11 +38,12 @@ class DashboardSummaryCard extends StatelessWidget {
           : null,
       // Spending from savings splits the total, so that the percentage is read
       // against the part that income paid for.
-      incomePart: summary.expenseFromSavingsMinor > 0
-          ? 'From income ${formatAmount(summary.expenseFromIncomeMinor)}'
-          : null,
+      // Non-breaking spaces keep each amount with its label, so that the line
+      // only wraps after the dot.
       note: summary.expenseFromSavingsMinor > 0
-          ? 'From savings ${formatAmount(summary.expenseFromSavingsMinor)}'
+          ? 'From\u00A0income\u00A0${formatAmount(summary.expenseFromIncomeMinor)}'
+                '\u00A0· From\u00A0savings\u00A0'
+                '${formatAmount(summary.expenseFromSavingsMinor)}'
           : null,
     );
     final income = _SummaryMetric(
@@ -79,13 +80,15 @@ class DashboardSummaryCard extends StatelessWidget {
                 children: [income, savings],
               );
             }
-            return Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              spacing: 12,
-              children: [
-                Expanded(child: income),
-                Expanded(child: savings),
-              ],
+            return IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: 12,
+                children: [
+                  Expanded(child: income),
+                  Expanded(child: savings),
+                ],
+              ),
             );
           },
         ),
@@ -103,7 +106,6 @@ class _SummaryMetric extends StatelessWidget {
     required this.background,
     required this.accent,
     this.incomeShare,
-    this.incomePart,
     this.note,
   });
   final String label;
@@ -115,9 +117,6 @@ class _SummaryMetric extends StatelessWidget {
 
   /// Expenses and a positive income, to compare them. Null hides the comparison.
   final (int, int)? incomeShare;
-
-  /// The part of the amount that income paid for, when it is not all of it.
-  final String? incomePart;
 
   /// A further line about the amount.
   final String? note;
@@ -141,85 +140,86 @@ class _SummaryMetric extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) => Card(
-    key: ValueKey('summary-${label.toLowerCase()}'),
-    margin: EdgeInsets.zero,
-    color: background,
-    child: Padding(
-      padding: const EdgeInsets.all(_padding),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              Icon(icon, color: accent, size: _iconSize),
-              const SizedBox(width: _iconGap),
-              Flexible(
-                child: Text(
-                  label,
-                  style: Theme.of(context).textTheme.titleMedium
-                      ?.copyWith(color: accent),
-                ),
-              ),
-            ],
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final detailStyle = theme.textTheme.bodyLarge?.copyWith(color: accent);
+    final heading = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, color: accent, size: _iconSize),
+        const SizedBox(width: _iconGap),
+        Flexible(
+          child: Text(
+            label,
+            style: theme.textTheme.titleMedium?.copyWith(color: accent),
           ),
-          const SizedBox(height: 4),
-          if (incomeShare case (final spent, final income)) ...[
-            if (incomePart case final part?) ...[
-              Text(amount, style: amountStyle?.copyWith(color: accent)),
-              const SizedBox(height: 4),
-              Text(
-                '$part · ${_percent(spent, income)}% of income',
-                style: Theme.of(context).textTheme.bodyLarge
-                    ?.copyWith(color: accent),
-              ),
-            ] else
-              // The percentage moves below the amount when both do not fit.
+        ),
+      ],
+    );
+    return Card(
+      key: ValueKey('summary-${label.toLowerCase()}'),
+      margin: EdgeInsets.zero,
+      color: background,
+      child: Padding(
+        padding: const EdgeInsets.all(_padding),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (incomeShare case (final spent, final income))
+              // The badge moves below the label when both do not fit.
               Wrap(
                 alignment: WrapAlignment.spaceBetween,
                 crossAxisAlignment: WrapCrossAlignment.center,
                 spacing: 8,
+                runSpacing: 4,
                 children: [
-                  Text(amount, style: amountStyle?.copyWith(color: accent)),
-                  Text(
-                    '${_percent(spent, income)}% of income',
-                    style: Theme.of(context).textTheme.bodyLarge
-                        ?.copyWith(color: accent),
+                  heading,
+                  Container(
+                    key: const Key('income-share'),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: theme.colorScheme.surface,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Text(
+                      '${_percent(spent, income)}% of income',
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: accent,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
                   ),
                 ],
-              ),
-            const SizedBox(height: 8),
-            // The text above already states the value.
-            ExcludeSemantics(
-              child: LinearProgressIndicator(
-                value: math.min(spent / income, 1),
-                minHeight: 8,
-                borderRadius: BorderRadius.circular(4),
-                color: accent,
-                backgroundColor: Theme.of(context).colorScheme.surface,
-              ),
-            ),
-          ] else ...[
+              )
+            else
+              heading,
+            const SizedBox(height: 4),
             Text(amount, style: amountStyle?.copyWith(color: accent)),
-            if (incomePart case final part?)
-              Text(
-                part,
-                style: Theme.of(context).textTheme.bodyLarge
-                    ?.copyWith(color: accent),
+            if (incomeShare case (final spent, final income)) ...[
+              const SizedBox(height: 8),
+              // The badge already states the value.
+              ExcludeSemantics(
+                child: LinearProgressIndicator(
+                  value: math.min(spent / income, 1),
+                  minHeight: 8,
+                  borderRadius: BorderRadius.circular(4),
+                  color: accent,
+                  backgroundColor: theme.colorScheme.surface,
+                ),
               ),
+            ],
+            if (note case final note?) ...[
+              if (incomeShare != null) const SizedBox(height: 8),
+              Text(note, style: detailStyle),
+            ],
           ],
-          if (note case final note?) ...[
-            if (incomeShare != null) const SizedBox(height: 8),
-            Text(
-              note,
-              style: Theme.of(context).textTheme.bodyLarge
-                  ?.copyWith(color: accent),
-            ),
-          ],
-        ],
+        ),
       ),
-    ),
-  );
+    );
+  }
 
   /// Rounded half up. BigInt prevents intermediate overflow.
   static BigInt _percent(int part, int whole) =>

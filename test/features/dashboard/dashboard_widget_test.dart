@@ -316,11 +316,25 @@ void main() {
           expect(savings.top, incomeCard.top);
           expect(savings.left, incomeCard.right + 12);
           expect(savings.width, incomeCard.width);
-          // Savings left adds one line under the amount.
-          expect(savings.height, greaterThan(incomeCard.height));
+          // Savings left adds a line; Income stretches to match.
+          expect(savings.height, incomeCard.height);
         } else {
           expect(savings.top, incomeCard.bottom + 12);
           expect(incomeCard.width, expenses.width);
+        }
+        final label = tester.getRect(
+          find.descendant(
+            of: find.byKey(const ValueKey('summary-expenses')),
+            matching: find.text('Expenses'),
+          ),
+        );
+        final badge = tester.getRect(find.byKey(const Key('income-share')));
+        if (scale == 1) {
+          // The badge sits at the top right, beside the label.
+          expect(badge.right, expenses.right - 16);
+          expect(badge.center.dy, closeTo(label.center.dy, 1));
+        } else {
+          expect(badge.top, greaterThan(label.bottom));
         }
         if (scale == 1) {
           for (final (key, size) in [
@@ -328,13 +342,13 @@ void main() {
             ('income', 20.0),
             ('savings', 20.0),
           ]) {
-            // The amount follows the label.
+            // The amount follows the label and, on Expenses, the badge.
             final amount = find
                 .descendant(
                   of: find.byKey(ValueKey('summary-$key')),
                   matching: find.byType(Text),
                 )
-                .at(1);
+                .at(key == 'expenses' ? 2 : 1);
             expect(tester.widget<Text>(amount).style?.fontSize, size);
             expect(tester.getSize(amount).height, lessThan(size * 2));
           }
@@ -889,80 +903,84 @@ void main() {
     await close(tester);
   });
 
-  testWidgets(
-    'Home groups three outlined preview rows inside the recent card',
-    (tester) async {
-      await tester.runAsync(() async {
-        for (var index = 0; index < 4; index++) {
-          await save(
-            'Entry $index',
-            TransactionType.expense,
-            1250,
-            day: index + 1,
-          );
-        }
-      });
-      await open(tester);
-      await tester.scrollUntilVisible(
-        find.byKey(const Key('recent-transactions')),
-        100,
-      );
-      final module = find.byKey(const Key('recent-transactions'));
-      final outer = tester.widget<Card>(module);
-      expect(outer.margin, EdgeInsets.zero);
-      // The title sits 16px down, despite the 48px button beside it.
-      expect(
-        tester.getTopLeft(find.text('Recent transactions')).dy -
-            tester.getTopLeft(module).dy,
-        closeTo(16, 1),
-      );
-      expect(
-        find.descendant(of: module, matching: find.text('Recent transactions')),
-        findsOneWidget,
-      );
-      expect(
-        find.descendant(of: module, matching: find.text('View all')),
-        findsOneWidget,
-      );
-      final rows = find.descendant(of: module, matching: find.byType(ListTile));
-      expect(rows, findsNWidgets(3));
-      final cards = find.descendant(of: module, matching: find.byType(Card));
-      expect(cards, findsNWidgets(3));
-      for (final card in tester.widgetList<Card>(cards)) {
-        expect(card.margin, EdgeInsets.zero);
-      }
-      // Row ripples follow the card's rounded corners.
-      final surface = find.descendant(
-        of: cards.first,
-        matching: find.byType(Material),
-      );
-      expect(
-        tester.widget<Material>(surface.first).clipBehavior,
-        Clip.antiAlias,
-      );
-      final viewAll = tester.getSize(
-        find.widgetWithText(TextButton, 'View all'),
-      );
-      expect(viewAll.width, greaterThanOrEqualTo(48));
-      expect(viewAll.height, greaterThanOrEqualTo(48));
-      final tiles = rows.evaluate().toList();
-      for (var index = 1; index < tiles.length; index++) {
-        expect(
-          tester.getRect(find.byWidget(tiles[index].widget)).top -
-              tester.getRect(find.byWidget(tiles[index - 1].widget)).bottom,
-          closeTo(8, 0.1),
+  testWidgets('Home lists three preview cards under the section title', (
+    tester,
+  ) async {
+    await tester.runAsync(() async {
+      for (var index = 0; index < 4; index++) {
+        await save(
+          'Entry $index',
+          TransactionType.expense,
+          1250,
+          day: index + 1,
         );
       }
-      await tester.ensureVisible(find.text('View all'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('View all'));
-      await tester.pumpAndSettle();
-      expect(find.byKey(const Key('recent-transactions')), findsNothing);
-      expect(find.text('Entry 3'), findsOneWidget);
-      expect(tester.takeException(), isNull);
-      await close(tester);
-    },
-  );
+    });
+    await open(tester);
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('recent-transactions')),
+      100,
+    );
+    final module = find.byKey(const Key('recent-transactions'));
+    // The title is outside any card, and no card is inside another.
+    expect(
+      find.ancestor(
+        of: find.text('Recent transactions'),
+        matching: find.byType(Card),
+      ),
+      findsNothing,
+    );
+    expect(
+      find.descendant(of: find.byType(Card), matching: find.byType(Card)),
+      findsNothing,
+    );
+    // 24px from the card above to the title.
+    expect(
+      tester.getTopLeft(find.text('Recent transactions')).dy -
+          tester.getBottomLeft(find.byKey(const Key('spending-overview'))).dy,
+      closeTo(24, 1),
+    );
+    expect(
+      find.descendant(of: module, matching: find.text('Recent transactions')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: module, matching: find.text('View all')),
+      findsOneWidget,
+    );
+    final rows = find.descendant(of: module, matching: find.byType(ListTile));
+    expect(rows, findsNWidgets(3));
+    final cards = find.descendant(of: module, matching: find.byType(Card));
+    expect(cards, findsNWidgets(3));
+    for (final card in tester.widgetList<Card>(cards)) {
+      expect(card.margin, EdgeInsets.zero);
+    }
+    // Row ripples follow the card's rounded corners.
+    final surface = find.descendant(
+      of: cards.first,
+      matching: find.byType(Material),
+    );
+    expect(tester.widget<Material>(surface.first).clipBehavior, Clip.antiAlias);
+    final viewAll = tester.getSize(find.widgetWithText(TextButton, 'View all'));
+    expect(viewAll.width, greaterThanOrEqualTo(48));
+    expect(viewAll.height, greaterThanOrEqualTo(48));
+    final tiles = rows.evaluate().toList();
+    for (var index = 1; index < tiles.length; index++) {
+      expect(
+        tester.getRect(find.byWidget(tiles[index].widget)).top -
+            tester.getRect(find.byWidget(tiles[index - 1].widget)).bottom,
+        closeTo(8, 0.1),
+      );
+    }
+    await tester.ensureVisible(find.text('View all'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('View all'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('recent-transactions')), findsNothing);
+    expect(find.text('Entry 3'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await close(tester);
+  });
 
   for (final populated in [false, true]) {
     testWidgets(
@@ -1014,11 +1032,6 @@ void main() {
               padding.padding,
               card.key == const Key('dashboard-empty')
                   ? const EdgeInsets.all(24)
-                  // CardHeader brings the rest of the top spacing.
-                  : card.key == const Key('recent-transactions')
-                  ? const EdgeInsets.fromLTRB(16, 4, 16, 16)
-                  : card.key == const Key('monthly-budget')
-                  ? const EdgeInsets.fromLTRB(16, 4, 4, 16)
                   : const EdgeInsets.all(16),
             );
           }
@@ -1056,8 +1069,11 @@ void main() {
         );
         // All buckets share the one budget card.
         expect(
-          tester.widget<Card>(cardFinder).key,
-          const Key('monthly-budget'),
+          find.ancestor(
+            of: cardFinder,
+            matching: find.byKey(const Key('monthly-budget')),
+          ),
+          findsOneWidget,
         );
         expect(tester.getRect(cardFinder).left, closeTo(16, 0.1));
         expect(

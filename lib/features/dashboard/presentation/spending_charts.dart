@@ -4,6 +4,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:intl/intl.dart';
 
 import '../../../app/theme/app_colors.dart';
+import '../../../core/widgets/section_header.dart';
 import '../../../core/widgets/text_width.dart';
 import '../../profiles/domain/category_options.dart';
 import '../../transactions/domain/financial_transaction.dart';
@@ -248,23 +249,19 @@ class SpendingOverview extends StatelessWidget {
         ),
       ),
     );
-    return Card(
-      key: const Key('spending-overview'),
+    // Stats states the total in its own card above.
+    final showTotal = compact && (!totalFits || entries.isEmpty);
+    final content = Card(
       margin: EdgeInsets.zero,
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(title, style: theme.textTheme.titleMedium),
-            if (!compact)
-              Text(
-                analytics.periodLabel ??
-                    DateFormat.yMMMM().format(analytics.month),
-              ),
-            if (!compact || !totalFits || entries.isEmpty)
+            if (showTotal) ...[
               Text('Total expenses: ${formatAmount(analytics.expenseMinor)}'),
-            const SizedBox(height: 16),
+              const SizedBox(height: 16),
+            ],
             if (entries.isEmpty)
               Padding(
                 padding: EdgeInsets.symmetric(vertical: 24),
@@ -309,6 +306,14 @@ class SpendingOverview extends StatelessWidget {
           ],
         ),
       ),
+    );
+    return Column(
+      key: const Key('spending-overview'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SectionHeader(title: title),
+        content,
+      ],
     );
   }
 }
@@ -441,20 +446,14 @@ class SpendingTrendChart extends StatelessWidget {
     final labelInterval = analytics.granularity == PeriodGranularity.day
         ? (count > 7 ? 7 : 1)
         : (count / 4).ceil().clamp(1, double.infinity).toInt();
-    return Card(
-      key: const Key('spending-trend'),
+    final content = Card(
       margin: EdgeInsets.zero,
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('$frequency trend', style: theme.textTheme.titleMedium),
-            Text(
-              '$frequency $noun - ${analytics.periodLabel ?? DateFormat.yMMMM().format(analytics.month)}',
-            ),
             if (onTypeSelected != null) ...[
-              const SizedBox(height: 8),
               Wrap(
                 spacing: 8,
                 runSpacing: 8,
@@ -471,8 +470,8 @@ class SpendingTrendChart extends StatelessWidget {
                     ),
                 ],
               ),
+              const SizedBox(height: 16),
             ],
-            const SizedBox(height: 16),
             if (max == BigInt.zero)
               Padding(
                 padding: EdgeInsets.symmetric(vertical: 24),
@@ -578,6 +577,14 @@ class SpendingTrendChart extends StatelessWidget {
           ],
         ),
       ),
+    );
+    return Column(
+      key: const Key('spending-trend'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SectionHeader(title: '$frequency trend'),
+        content,
+      ],
     );
   }
 }

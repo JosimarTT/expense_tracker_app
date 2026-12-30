@@ -82,10 +82,10 @@ abstract final class AppTheme {
       scaffoldBackgroundColor: background,
       extensions: [semantic, palette],
     );
-    final shape = RoundedRectangleBorder(
+    final cardShape = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(24),
-      side: BorderSide(color: border),
     );
+    final dialogShape = cardShape.copyWith(side: BorderSide(color: border));
     final buttonShape = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(16),
     );
@@ -137,13 +137,13 @@ abstract final class AppTheme {
       cardTheme: CardThemeData(
         color: surface,
         elevation: 0,
-        shape: shape,
+        shape: cardShape,
         clipBehavior: Clip.antiAlias,
         surfaceTintColor: Colors.transparent,
       ),
       dialogTheme: DialogThemeData(
         backgroundColor: isDark ? surface : AppColors.modalSurface,
-        shape: shape,
+        shape: dialogShape,
         surfaceTintColor: Colors.transparent,
       ),
       // Floats in line with the cards; the colors stay Material's inverse ones.

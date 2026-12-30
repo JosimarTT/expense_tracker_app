@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme/app_colors.dart';
-import '../../../core/widgets/card_header.dart';
+import '../../../core/widgets/section_header.dart';
 import '../../budgets/domain/budget_calculator.dart';
 import '../../budgets/domain/budget_rule.dart';
 
@@ -31,89 +31,84 @@ class MonthlyBudgetCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final summary = this.summary;
-    return Card(
+    return Column(
       key: const Key('monthly-budget'),
-      margin: EdgeInsets.zero,
-      child: Padding(
-        // The header buttons' own padding completes the 16px right inset.
-        padding: const EdgeInsets.fromLTRB(16, 4, 4, 16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            CardHeader(
-              title: 'Monthly budget',
-              action: rule == null
-                  ? null
-                  : Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        IconButton(
-                          tooltip: 'Edit monthly budget',
-                          onPressed: onEdit,
-                          icon: const Icon(Icons.edit_outlined),
-                        ),
-                        IconButton(
-                          tooltip: 'Delete budget',
-                          onPressed: onDelete,
-                          color: colors.error,
-                          icon: const Icon(Icons.delete_outline_rounded),
-                        ),
-                      ],
-                    ),
-            ),
-            const SizedBox(height: 4),
-            Padding(
-              padding: const EdgeInsets.only(right: 12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  if (rule == null) ...[
-                    const Text(
-                      'No budget saved for this month. Set your allocation to see progress.',
-                    ),
-                    const SizedBox(height: 16),
-                    FilledButton(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SectionHeader(
+          title: 'Monthly budget',
+          action: rule == null
+              ? null
+              : Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    IconButton(
+                      tooltip: 'Edit monthly budget',
                       onPressed: onEdit,
-                      child: const Text('Set monthly budget'),
+                      icon: const Icon(Icons.edit_outlined),
                     ),
-                  ] else ...[
+                    IconButton(
+                      tooltip: 'Delete budget',
+                      onPressed: onDelete,
+                      color: colors.error,
+                      icon: const Icon(Icons.delete_outline_rounded),
+                    ),
+                  ],
+                ),
+        ),
+        Card(
+          margin: EdgeInsets.zero,
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (rule == null) ...[
+                  const Text(
+                    'No budget saved for this month. Set your allocation to see progress.',
+                  ),
+                  const SizedBox(height: 16),
+                  FilledButton(
+                    onPressed: onEdit,
+                    child: const Text('Set monthly budget'),
+                  ),
+                ] else ...[
+                  const Text(
+                    'Budget progress — full month, filters not applied.',
+                  ),
+                  if (onEdit == null) ...[
+                    const SizedBox(height: 8),
                     const Text(
-                      'Budget progress — full month, filters not applied.',
+                      'This rule has custom buckets. The current editor supports Needs/Wants/Savings only and will not overwrite it.',
                     ),
-                    if (onEdit == null) ...[
+                  ],
+                  if (summary != null) ...[
+                    if (summary.incomeMinor == 0) ...[
                       const SizedBox(height: 8),
                       const Text(
-                        'This rule has custom buckets. The current editor supports Needs/Wants/Savings only and will not overwrite it.',
+                        'No income this month. Budget limits are zero until income is recorded.',
                       ),
                     ],
-                    if (summary != null) ...[
-                      if (summary.incomeMinor == 0) ...[
-                        const SizedBox(height: 8),
-                        const Text(
-                          'No income this month. Budget limits are zero until income is recorded.',
-                        ),
-                      ],
-                      for (final progress in summary.buckets) ...[
-                        const SizedBox(height: 16),
-                        if (progress.bucket.id == 'savings')
-                          _savings(summary, progress)
-                        else
-                          _spending(progress, colors),
-                      ],
-                      if (!summary.buckets.any(
-                        (b) => b.bucket.id == 'savings',
-                      )) ...[
-                        const SizedBox(height: 16),
-                        _savings(summary, null),
-                      ],
+                    for (final progress in summary.buckets) ...[
+                      const SizedBox(height: 16),
+                      if (progress.bucket.id == 'savings')
+                        _savings(summary, progress)
+                      else
+                        _spending(progress, colors),
+                    ],
+                    if (!summary.buckets.any(
+                      (b) => b.bucket.id == 'savings',
+                    )) ...[
+                      const SizedBox(height: 16),
+                      _savings(summary, null),
                     ],
                   ],
                 ],
-              ),
+              ],
             ),
-          ],
+          ),
         ),
-      ),
+      ],
     );
   }
 

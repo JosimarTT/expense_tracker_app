@@ -389,7 +389,9 @@ void main() {
       });
       expect(bar.color, line);
       expect(bar.belowBarData.color, fill);
-      expect(find.text('Monthly $noun - Range'), findsOneWidget);
+      expect(find.text('Monthly trend'), findsOneWidget);
+      // The header and the first card already give the period.
+      expect(find.textContaining('Range'), findsNothing);
       expect(find.text('Highest monthly $highest: \$400'), findsOneWidget);
       expect(
         find.bySemanticsLabel(RegExp('Monthly $noun\\. .*\\\$400')),

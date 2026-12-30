@@ -81,7 +81,7 @@ void main() {
   ) async {
     await open(tester);
     expect(find.text(r'$3,000.00 left'), findsOneWidget);
-    expect(find.textContaining('From savings'), findsNothing);
+    expect(find.textContaining('From\u00A0savings'), findsNothing);
 
     await tester.tap(find.byKey(const Key('add-transaction')));
     await settle(tester);
@@ -109,8 +109,13 @@ void main() {
       ),
       findsOneWidget,
     );
-    expect(find.text(r'From income $2,000.00 · 40% of income'), findsOneWidget);
-    expect(find.text(r'From savings $2,000.00'), findsOneWidget);
+    expect(find.text('40% of income'), findsOneWidget);
+    expect(
+      find.text(
+        'From\u00A0income\u00A0\$2,000.00\u00A0· From\u00A0savings\u00A0\$2,000.00',
+      ),
+      findsOneWidget,
+    );
     expect(find.text(r'$1,000.00 left'), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('dashboard-tab-1')));
@@ -155,7 +160,7 @@ void main() {
       ),
     );
     await open(tester);
-    expect(find.textContaining('From savings'), findsOneWidget);
+    expect(find.textContaining('From\u00A0savings'), findsOneWidget);
     expect(find.textContaining(' left'), findsOneWidget);
     expect(tester.takeException(), isNull);
 

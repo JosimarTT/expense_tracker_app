@@ -31,7 +31,7 @@ Implementation locations:
 - [Currency components](../lib/features/profiles/presentation/currency_widgets.dart)
 - [Category artwork tile](../lib/features/profiles/presentation/category_avatar.dart)
 - [Artwork](../assets/images/)
-- [Approved profile composition reference](./stitch/create-profile.png)
+
 
 ## 2. Design principles
 
@@ -39,7 +39,8 @@ Implementation locations:
   surfaces, with a slight tint: blue in Sky, golden in Honey, green in Sage.
 - Clear hierarchy: strong headings and values, restrained supporting text.
 - Soft geometry without making every control a pill.
-- One dominant primary action per view or modal.
+- One dominant primary action per view or modal. The small Confirm button of
+  each due entry on Home is an approved exception.
 - Use color with text, icons, borders, or selection indicators, never alone.
 - Keep offline/privacy copy accurate. Do not advertise unimplemented features.
 - Reuse shared components before introducing a new visual variant.
@@ -253,30 +254,33 @@ components with different intrinsic spacing:
 - Dashboard cards and section headers share a 16px page gutter, within the
   existing centered maximum-width layout. Do not add implicit horizontal card
   margins inside that gutter.
-- A card title keeps 16px above and below it even with an action beside it:
-  `CardHeader` pads the title 12px, so the card uses 4px top padding and a 4px
-  gap below. The action keeps its 48px touch target.
+- Section titles and their actions sit above the cards, never inside one, and
+  cards are never nested. `SectionHeader` insets the title 4px at the sides and
+  pads it 12px above and below: add 12px above it, so 24px separates it from the
+  card before, and nothing below, so 12px separates it from its own card. The
+  action keeps its 48px touch target.
 - A trailing icon button uses 4px right padding, so that its icon lines up
-  with the month selector's chevron (swipe hint, Monthly budget header). The
-  rest of the card content keeps the 16px inset.
+  with the month selector's chevron (swipe hint, Monthly budget title). Card
+  content keeps the 16px inset.
 - Related transaction rows have 8px separation. Standard dashboard cards have
-  16px separation; distinct sections use 24px. The Home summary is one group
+  16px separation; distinct sections, each with its own title, use 24px. The Home summary is one group
   with 12px gaps: Expenses spans the full width with a `headlineMedium`
   amount; Income and Savings share the row below with `titleLarge` amounts.
-  When the month has income, Expenses adds "N% of income" (`bodyLarge`) at the
-  end of the amount row, below the amount when both do not fit, and 8px under it
-  an 8px bar with 4px corners: expense accent on a `surface` track, full from
-  100% while the text keeps the real percentage.
+  When the month has income, Expenses adds an "N% of income" badge at the right
+  of the label row, below the label when both do not fit: bold `bodyMedium` in
+  the expense accent on a `surface` fill, 12px corners, 8px by 4px padding.
+  8px under the amount follows an 8px bar with 4px corners: expense accent on a
+  `surface` track, full from 100% while the badge keeps the real percentage.
   All three use 16px padding, a 24px icon and a `titleMedium` label (no
-  FittedBox). Income and Savings stack when a label or amount does not fit
-  on one line in half the width. Savings uses `skyForeground` (#2C5F93,
+  FittedBox). Income and Savings have equal height side by side, and stack when a label or
+  amount does not fit on one line in half the width. Savings uses `skyForeground` (#2C5F93,
   5.8:1) on `skyLight`, and `darkInfo` on the dark warm surface; it has no
   sign prefix. Savings adds the all-time "X left" (`bodyLarge`) under the amount;
   it counts toward the width that stacks the two cards. Expenses keeps the
-  whole month's spending. When some of it was paid from savings, the amount
-  stands alone, "From income X · N% of income" (`bodyLarge`) follows 4px under
-  it, then the bar for that part, and "From savings X" 8px under the bar.
-  Without income, omit the percentage and the bar.
+  whole month's spending. When some of it was paid from savings, the badge and bar cover the part paid
+  from income, and one wrapping line "From income X · From savings Y"
+  (`bodyLarge`) sits 8px under the bar. Without income, omit the badge and the
+  bar.
 - Prefer zero card margins and explicit parent gaps. Transaction cards retain
   their explicit 8px bottom margin to separate rows.
 - Preserve the 24px card radius, flat surfaces, touch targets, and text scaling.
@@ -291,7 +295,8 @@ implicitly restyled by this convention.
 
 | Component | Corner radius | Size/border |
 |---|---|---|
-| Card/dialog | 24 | Flat, standard border 1 |
+| Card | 24 | Flat, no border |
+| Dialog | 24 | Flat, standard border 1 |
 | Snackbar | 24 | Floating and flat; 16 side inset, 8 bottom |
 | Dropdown and action menu | 20 | Default menu surface and elevation |
 | Bottom sheet | 32 at top | Drag handle when draggable; form sheets have none |
@@ -457,27 +462,23 @@ user data.
   progress live in Stats), spending overview
   with category donut and legend, then the three latest transactions and View all.
   The Recent transactions header has no total-count badge.
-  Home's Recent transactions module encloses its heading, View all action,
-  and preview in one flat 24px-radius card with 16px padding. Individual
-  transactions retain their own subtle outlined surfaces, with zero margins
-  and explicit 8px gaps inside the module. This nested composition is an
-  approved grouping exception; do not add shadows or elevation. The full
-  Transactions view retains standalone row cards without an enclosing card.
+  On Home and Transactions each transaction has its own card, with zero margins
+  and explicit 8px gaps; no card encloses the list. Home's "Recent transactions"
+  title and View all sit above the cards.
   Home and Transactions end after their content without a generic motivational
   footer. Retain actionable empty-state guidance.
   Do not show a separate remaining-to-allocate card or budget action on Home.
-- Home due entries: a card between the summary cards and the spending overview,
+- Home due entries: a section between the summary cards and the spending overview,
   shown only when schedules of the selected profile wait for confirmation,
   whatever month is viewed. The header shows "Due entries (N)", where N is the
   number of schedules with something due, and View all, which opens the Schedules
-  page. List at most three, oldest due date first, as outlined rows that match
+  page. List at most three, oldest due date first, one card each, 8px apart, matching
   Home's Recent transactions: category tile, name, due date, and on the right the
-  signed amount in its transaction color above a "Confirm" label in the text
-  button color. The amount and label move below the date under the same
-  conditions as in transaction rows. Rows have no buttons: tapping one opens the
-  Confirm entry form with the amount prefilled and Cancel, Skip entry and Post
-  entry actions. Use a standard 24px flat card with 16px padding and 8px gaps;
-  names and amounts wrap and are never truncated. A loading
+  signed amount in its transaction color above a small filled primary "Confirm"
+  button, about 32px high. The amount and button move below the date under the
+  same conditions as in transaction rows. Tapping the button or anywhere on the
+  card opens the Confirm entry form with the amount prefilled and Cancel, Skip
+  entry and Post entry actions. Names and amounts wrap and are never truncated. A loading
   failure shows a retry action. Automatic entries that fail keep their banner.
 - Confirm or skip all: offered when at least two planned entries are due,
   counting every missed date. On Home it is a full-width outlined button 8px
@@ -555,12 +556,11 @@ user data.
   padding, level with the name. A due planned entry has an outlined "Confirm"
   button, its only button, at the end of the date line; it moves below the date
   when both do not fit.
-- Stats budget: one standard card with a `CardHeader` titled "Monthly budget". A
-  saved budget has edit and delete icon buttons there, with tooltips, delete in
+- Stats budget: a "Monthly budget" section title above one standard card. A
+  saved budget has edit and delete icon buttons beside the title, with tooltips, delete in
   the error color. Without a budget the card explains it and shows a full-width
   "Set monthly budget" button.
-- Stats budget rows: Needs, Wants, Savings, in that order, 16px apart inside that
-  card, share one recipe: the bucket name and whole percentage, written
+- Stats budget rows: Needs, Wants, Savings, in that order, 16px apart inside that card, share one recipe: the bucket name and whole percentage, written
   "Needs · 55%", in `bodyLarge`, with a bold status on
   the right; 8px; an 8px rounded progress bar; 8px; the detail line. When the
   title and status do not fit on one row, the status wraps below. Needs, Wants
@@ -672,7 +672,7 @@ user data.
   filtered summary totals and a truthful empty donut.
   The trend card shows one of expenses, income or savings (the amount saved in
   each period, not a balance), each scaled to its own highest period. Single-select
-  Expense, Income and Savings type pills sit under its subtitle, wrapping with
+  Expense, Income and Savings type pills sit at the top of its card, wrapping with
   8px gaps; Expense is the start. The choice affects only this card, per profile,
   until the app closes. A shared Type filter decides the card's type and hides the
   pills.
@@ -685,7 +685,8 @@ user data.
   date labels/tooltips, year labels for monthly and yearly ticks, and exact monetary totals.
   Keep the last loaded chart content while a new scope loads, without replacing
   the whole screen with a spinner. Aggregate errors have an explicit retry action.
-  A compact monthly/period summary below the analytics shows income, expenses,
+  A compact "Monthly summary" or "Period summary" section below the analytics
+  shows income, expenses,
   savings, and remaining to allocate (income minus expenses not paid from
   savings, minus savings). With a type, category or search filter, replace the
   remaining amount and its label with the bodySmall note "Clear type, category
@@ -702,15 +703,13 @@ user data.
   save." above the percentages. "Delete budget" shows only when a budget exists and asks to confirm.
   Budget filtering remains deferred. Hide the summary and show the
   existing explicit error when totals exceed the supported range.
-- Stats category limits: a standard card titled "Category limits", 16px below
-  Monthly budget, in Month mode only and hidden when no category qualifies. It
+- Stats category limits: a "Category limits" section below Monthly budget, in Month mode only and hidden when no category qualifies. It
   says "Full month, filters not applied." Rows are sorted by name and use the
   budget row recipe: category name, bold "left" or "over", primary bar (error
   when over), "X of Y".
-- Stats savings goals: a standard card titled "Savings goals", last on Stats,
-  16px below what precedes it, shown in every date view and hidden when no
+- Stats savings goals: a "Savings goals" section, last on Stats, shown in every date view and hidden when no
   active savings category has a goal. It says "All time, filters not applied."
-  The header has a "Manage" text button that opens Manage categories at the
+  The title has a "Manage" text button that opens Manage categories at the
   Savings group. Rows are sorted by name, 16px apart, and use the budget row
   recipe: category name, bold "to go", "Reached" or "extra", an onInfoContainer
   bar clamped at completion, and "X of Y". With a target date and the goal not
@@ -743,7 +742,9 @@ user data.
   donut and legend, exact summed minor units, and a neutral textMuted /
   darkTextMuted segment for Other. Its tooltip and semantics identify the
   grouped categories, and tapping opens Stats, which retains the full breakdown.
-  Omit Home's repeated month and show its total only once: inside the donut if
+  Stats repeats neither the period nor the total under "Expenses by category" or
+  the trend title: the header and the Total expenses card give them.
+  Show Home's total only once: inside the donut if
   it fits, otherwise above it. Large text or long amounts can still stack the
   legend below the chart. Never shrink text or clip money to force two columns.
   The donut's "Total" caption shows only with the amount inside it. When the
