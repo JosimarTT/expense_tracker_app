@@ -11,6 +11,7 @@ import 'package:expense_tracker_app/features/backup/domain/backup_repository.dar
 import 'package:expense_tracker_app/features/profiles/data/local_profile_repository.dart';
 import 'package:expense_tracker_app/features/profiles/domain/profile.dart';
 import 'package:expense_tracker_app/features/profiles/presentation/profile_selector.dart';
+import 'package:expense_tracker_app/features/transactions/data/local_transaction_repository.dart';
 import 'package:expense_tracker_app/features/profiles/presentation/welcome_view.dart';
 import 'package:expense_tracker_app/features/schedules/data/local_schedule_repository.dart';
 import 'package:expense_tracker_app/features/schedules/domain/transaction_schedule.dart';
@@ -230,6 +231,44 @@ void main() {
       await close(tester);
     },
   );
+
+  testWidgets('a restore drops the Undo of an earlier deletion', (
+    tester,
+  ) async {
+    files.picked = await tester.runAsync(travelBackup);
+    await tester.runAsync(() async {
+      await createProfile(db, 'Personal');
+      await LocalTransactionRepository(db).save(
+        FinancialTransaction(
+          id: 'coffee',
+          profileId: 'a',
+          notes: 'Coffee',
+          amountMinor: 100,
+          type: TransactionType.expense,
+          categoryId: 'groceries',
+          occurredAt: DateTime.now(),
+        ),
+      );
+    });
+    await open(tester);
+    await tester.tap(find.byKey(const Key('dashboard-tab-1')));
+    await settle(tester);
+    await tester.scrollUntilVisible(find.text('Coffee'), 100);
+    await tester.drag(find.text('Coffee'), const Offset(-500, 0));
+    await settle(tester);
+    expect(find.text('Undo'), findsOneWidget);
+
+    await tapProfileRow(tester, 'restore-backup');
+    await tester.tap(find.widgetWithText(FilledButton, 'Restore'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Replace'));
+    await settle(tester);
+    await settle(tester);
+
+    expect(await names(tester), ['Travel']);
+    expect(find.text('Undo'), findsNothing);
+    await close(tester);
+  });
 
   testWidgets('adding a profile keeps the current one and asks nothing more', (
     tester,

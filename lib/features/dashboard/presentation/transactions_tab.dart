@@ -20,14 +20,13 @@ List<Widget> transactionsTabItems(
   required ValueChanged<TransactionType?> onTypeSelected,
   required bool showSwipeHint,
   required VoidCallback onDismissSwipeHint,
-  required Set<String> deletingIds,
   required Future<void> Function(FinancialTransaction) onDelete,
   required Widget? emptyState,
   required VoidCallback? onLoadMore,
 }) {
   final theme = Theme.of(context);
   bool isDeletable(FinancialTransaction transaction) =>
-      !deletingIds.contains(transaction.id) && transaction.savingsMonth == null;
+      transaction.savingsMonth == null;
 
   Widget row(FinancialTransaction transaction) {
     final card = TransactionCard(
@@ -35,7 +34,6 @@ List<Widget> transactionsTabItems(
       categories: categories,
       transaction: transaction,
       dateText: DateFormat.jm().format(transaction.occurredAt.toLocal()),
-      enabled: !deletingIds.contains(transaction.id),
     );
     final category = categories
         .where((category) => category.id == transaction.categoryId)
@@ -52,6 +50,8 @@ List<Widget> transactionsTabItems(
                     onDelete(transaction),
               },
               child: SwipeToDelete(
+                // Keeps a removed row's swipe from passing to the next one.
+                key: ValueKey(transaction.id),
                 dismissibleKey: ValueKey('swipe-${transaction.id}'),
                 onDelete: () => onDelete(transaction),
                 child: card,

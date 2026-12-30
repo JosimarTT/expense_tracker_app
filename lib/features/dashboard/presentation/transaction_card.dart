@@ -21,7 +21,6 @@ class TransactionCard extends StatelessWidget {
     required this.categories,
     required this.transaction,
     required this.dateText,
-    this.enabled = true,
     super.key,
   });
 
@@ -31,9 +30,6 @@ class TransactionCard extends StatelessWidget {
 
   /// The short date or time shown with the amount.
   final String dateText;
-
-  /// False while the transaction is being deleted.
-  final bool enabled;
 
   @override
   Widget build(BuildContext context) {
@@ -89,7 +85,7 @@ class TransactionCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: details,
               ),
-        onTap: !enabled || transaction.savingsMonth != null
+        onTap: transaction.savingsMonth != null
             ? null
             : () => showAdaptiveForm<void>(
                 context: context,

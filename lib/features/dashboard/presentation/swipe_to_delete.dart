@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Swipes [child] left to ask for deletion, over a rounded error background.
+/// Swipes [child] left to delete it, over a rounded error background. The row
+/// snaps back unless [onDelete] removes it.
 ///
 /// The background is drawn here because [Dismissible] clips its own to a
 /// straight edge, which leaves gaps beside the child's rounded corners.

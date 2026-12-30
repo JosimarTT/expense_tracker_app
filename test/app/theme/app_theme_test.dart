@@ -89,6 +89,17 @@ void main() {
       );
     });
 
+    test('$name floats rounded snackbars in line with the cards', () {
+      final snackBar = theme.snackBarTheme;
+      expect(snackBar.behavior, SnackBarBehavior.floating);
+      expect(snackBar.insetPadding, const EdgeInsets.fromLTRB(16, 0, 16, 8));
+      expect(snackBar.elevation, 0);
+      expect(
+        snackBar.shape,
+        RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+      );
+    });
+
     test('$name follows the exact Stitch palette tokens', () {
       final isDark = brightness == Brightness.dark;
       final scheme = theme.colorScheme;

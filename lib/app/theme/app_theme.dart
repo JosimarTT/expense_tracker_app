@@ -146,6 +146,13 @@ abstract final class AppTheme {
         shape: shape,
         surfaceTintColor: Colors.transparent,
       ),
+      // Floats in line with the cards; the colors stay Material's inverse ones.
+      snackBarTheme: SnackBarThemeData(
+        behavior: SnackBarBehavior.floating,
+        insetPadding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+        elevation: 0,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+      ),
       popupMenuTheme: PopupMenuThemeData(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       ),

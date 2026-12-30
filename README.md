@@ -16,8 +16,9 @@ The phone's own backups (Google or iCloud) may include the database.
   app opens on the last selected profile. Deleting a profile requires typing
   `DELETE` and permanently removes all its data.
 - **Transactions:** income, expenses, and savings with a category, date, and
-  optional notes. Tap to edit; swipe left to delete. A new entry starts in the
-  viewed month with your recent category, and Duplicate copies an existing one.
+  optional notes. Tap to edit; swipe left to delete, with Undo. A new entry
+  starts in the viewed month with your recent category, and Duplicate copies an
+  existing one.
 - **Search and filters:** search notes, categories, and amounts. Filter by month,
   all time, or a custom range, and by type and category. Transactions and Stats
   share the same filters.

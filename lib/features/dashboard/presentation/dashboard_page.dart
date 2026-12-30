@@ -67,6 +67,8 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
 
   Future<void> _restoreBackup({required bool everything}) async {
     if (_restoring) return;
+    // A leftover Undo must not add an old entry to the restored data.
+    ScaffoldMessenger.of(context).clearSnackBars();
     setState(() => _restoring = true);
     try {
       final restored = await restoreBackup(
@@ -106,52 +108,56 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
   Widget build(BuildContext context) {
     final profiles = ref.watch(profilesProvider);
     final savedId = ref.watch(activeProfileIdProvider);
-    return Scaffold(
-      body: profiles.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, stack) => _LoadError(
+    // Each state has its own Scaffold: messages show in the outermost one, and
+    // only the dashboard's places them above its bottom bar.
+    return profiles.when(
+      loading: () => const _Loading(),
+      error: (error, stack) => Scaffold(
+        body: _LoadError(
           message:
               'Could not load local profiles. Your data has not been reset.',
           onRetry: () => ref.invalidate(profilesProvider),
         ),
-        data: (items) {
-          if (items.isEmpty) {
-            return WelcomeView(
+      ),
+      data: (items) {
+        if (items.isEmpty) {
+          return Scaffold(
+            body: WelcomeView(
               onCreateProfile: _restoring ? null : _createProfile,
               onRestoreBackup: _creatingProfile || _restoring
                   ? null
                   : () => _restoreBackup(everything: true),
               restoring: _restoring,
-            );
-          }
-          // Wait for the saved choice, so another profile never shows first.
-          if (_selectedProfileId == null && savedId.isLoading) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          final wantedId = _selectedProfileId ?? savedId.value;
-          final selected =
-              items.where((profile) => profile.id == wantedId).firstOrNull ??
-              items.first;
-          return ScheduleProcessor(
-            key: ValueKey(_restores),
-            profiles: items,
-            child: _ProfileDashboard(
-              key: ValueKey(selected.id),
-              profile: selected,
-              profiles: items,
-              onSelected: _selectProfile,
-              onCreateProfile: _creatingProfile ? null : _createProfile,
-              onRestoreBackup: _restoring
-                  ? null
-                  : () async {
-                      // Added profiles must not take the shown one's place.
-                      await _selectProfile(selected.id);
-                      if (mounted) await _restoreBackup(everything: false);
-                    },
             ),
           );
-        },
-      ),
+        }
+        // Wait for the saved choice, so another profile never shows first.
+        if (_selectedProfileId == null && savedId.isLoading) {
+          return const _Loading();
+        }
+        final wantedId = _selectedProfileId ?? savedId.value;
+        final selected =
+            items.where((profile) => profile.id == wantedId).firstOrNull ??
+            items.first;
+        return ScheduleProcessor(
+          key: ValueKey(_restores),
+          profiles: items,
+          child: _ProfileDashboard(
+            key: ValueKey(selected.id),
+            profile: selected,
+            profiles: items,
+            onSelected: _selectProfile,
+            onCreateProfile: _creatingProfile ? null : _createProfile,
+            onRestoreBackup: _restoring
+                ? null
+                : () async {
+                    // Added profiles must not take the shown one's place.
+                    await _selectProfile(selected.id);
+                    if (mounted) await _restoreBackup(everything: false);
+                  },
+          ),
+        );
+      },
     );
   }
 }
@@ -179,7 +185,9 @@ class _ProfileDashboardState extends ConsumerState<_ProfileDashboard> {
   /// Home's month, also used by Stats outside the month view.
   DateScope _home = DateScope.month(clock.now());
   DateTime get _homeMonth => _home.month!;
-  final _deletingIds = <String>{};
+
+  /// Deleted rows, hidden before the list reloads without them.
+  final _hiddenIds = <String>{};
   DashboardTab _tab = DashboardTab.home;
   bool _searching = false;
   // Shown while the next month's window loads, so month navigation never
@@ -228,29 +236,48 @@ class _ProfileDashboardState extends ConsumerState<_ProfileDashboard> {
     setState(() => _tab = tab);
   }
 
+  /// Deletes at once; the message's Undo saves the entry again.
   Future<void> _deleteTransaction(FinancialTransaction transaction) async {
-    final confirmed = await confirmDelete(
-      context,
-      title: 'Delete transaction?',
-      message: 'The entry will be removed from your totals.',
-    );
-    if (!confirmed || !mounted) return;
-    setState(() => _deletingIds.add(transaction.id));
-    try {
-      await ref
-          .read(transactionRepositoryProvider)
-          .delete(profileId: widget.profile.id, transactionId: transaction.id);
-    } on Object catch (error) {
-      if (mounted) {
-        showErrorSnackBar(
-          ScaffoldMessenger.of(context),
-          'delete transaction',
-          error,
-        );
-      }
-    } finally {
-      if (mounted) setState(() => _deletingIds.remove(transaction.id));
+    // Read now: Undo may be tapped after this dashboard is gone.
+    final repository = ref.read(transactionRepositoryProvider);
+    final messenger = ScaffoldMessenger.of(context);
+    // A screen reader needs longer than the message would stay.
+    final persist = MediaQuery.accessibleNavigationOf(context);
+    setState(() => _hiddenIds.add(transaction.id));
+    void show() {
+      if (mounted) setState(() => _hiddenIds.remove(transaction.id));
     }
+
+    Future<void> undo() async {
+      try {
+        await repository.save(transaction);
+        show();
+      } on Object catch (error) {
+        showErrorSnackBar(messenger, 'restore transaction', error);
+      }
+    }
+
+    try {
+      await repository.delete(
+        profileId: transaction.profileId,
+        transactionId: transaction.id,
+      );
+    } on Object catch (error) {
+      show();
+      showErrorSnackBar(messenger, 'delete transaction', error);
+      return;
+    }
+    // Only the latest deletion can be undone.
+    messenger
+      ..clearSnackBars()
+      ..showSnackBar(
+        SnackBar(
+          content: const Text('Transaction deleted.'),
+          duration: const Duration(seconds: 6),
+          persist: persist,
+          action: SnackBarAction(label: 'Undo', onPressed: undo),
+        ),
+      );
   }
 
   Future<void> _deleteBudget(BudgetRule budget) async {
@@ -295,19 +322,21 @@ class _ProfileDashboardState extends ConsumerState<_ProfileDashboard> {
     final recentCategoryIds =
         ref.watch(recentCategoryIdsProvider(id)).value ?? const {};
     if (categories.hasError || transactions.hasError || budgets.hasError) {
-      return _LoadError(
-        message: 'Could not load this profile. Try again.',
-        onRetry: () {
-          ref.invalidate(categoriesProvider(id));
-          ref.invalidate(monthWindowTransactionsProvider(window));
-          ref.invalidate(budgetsProvider(id));
-        },
+      return Scaffold(
+        body: _LoadError(
+          message: 'Could not load this profile. Try again.',
+          onRetry: () {
+            ref.invalidate(categoriesProvider(id));
+            ref.invalidate(monthWindowTransactionsProvider(window));
+            ref.invalidate(budgetsProvider(id));
+          },
+        ),
       );
     }
     if (transactions.hasValue) _lastTransactions = transactions.requireValue;
     final loaded = _lastTransactions;
     if (!categories.hasValue || loaded == null || !budgets.hasValue) {
-      return const Center(child: CircularProgressIndicator());
+      return const _Loading();
     }
     final start = budgetMonth.toUtc();
     final end = DateTime(budgetMonth.year, budgetMonth.month + 1).toUtc();
@@ -424,9 +453,13 @@ class _ProfileDashboardState extends ConsumerState<_ProfileDashboard> {
       );
       if (result.hasValue) _lastFiltered = result.requireValue;
       final filtered = _lastFiltered;
-      final visible = filtered?.items ?? const <FinancialTransaction>[];
+      final visible = [
+        for (final row in filtered?.items ?? const <FinancialTransaction>[])
+          if (!_hiddenIds.contains(row.id)) row,
+      ];
       Widget? emptyState;
-      if (filtered != null && visible.isEmpty) {
+      // Not [visible], so hiding the last row does not flash the empty state.
+      if (filtered != null && filtered.items.isEmpty) {
         final monthIsEmpty =
             isMonthScope &&
             ref
@@ -460,7 +493,6 @@ class _ProfileDashboardState extends ConsumerState<_ProfileDashboard> {
         onTypeSelected: _scopeNotifier.setType,
         showSwipeHint: !_swipeHintDismissed,
         onDismissSwipeHint: () => setState(() => _swipeHintDismissed = true),
-        deletingIds: _deletingIds,
         onDelete: _deleteTransaction,
         emptyState: emptyState,
         onLoadMore: filtered?.hasMore ?? false
@@ -585,6 +617,14 @@ class _ProfileDashboardState extends ConsumerState<_ProfileDashboard> {
       ),
     );
   }
+}
+
+class _Loading extends StatelessWidget {
+  const _Loading();
+
+  @override
+  Widget build(BuildContext context) =>
+      const Scaffold(body: Center(child: CircularProgressIndicator()));
 }
 
 class _LoadError extends StatelessWidget {

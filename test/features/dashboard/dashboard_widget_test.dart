@@ -11,6 +11,7 @@ import 'package:expense_tracker_app/core/database/app_database.dart'
 import 'package:expense_tracker_app/features/budgets/data/local_budget_repository.dart';
 import 'package:expense_tracker_app/features/budgets/domain/budget_rule.dart';
 import 'package:expense_tracker_app/features/dashboard/presentation/dashboard_page.dart';
+import 'package:expense_tracker_app/features/dashboard/presentation/dashboard_bottom_bar.dart';
 import 'package:expense_tracker_app/features/dashboard/presentation/dashboard_empty_state.dart';
 import 'package:expense_tracker_app/features/dashboard/presentation/dashboard_summary_card.dart';
 import 'package:expense_tracker_app/features/dashboard/presentation/monthly_budget_card.dart';
@@ -688,7 +689,7 @@ void main() {
   });
 
   testWidgets(
-    'Home keeps tap-to-edit without delete; Transactions confirms deletion',
+    'Home keeps tap-to-edit without delete; Transactions deletes by swipe',
     (tester) async {
       await tester.runAsync(
         () => save('Coffee', TransactionType.expense, 1250),
@@ -731,18 +732,10 @@ void main() {
       await tester.pumpAndSettle();
       expect(background, findsNothing);
       await tester.drag(find.text('Coffee'), const Offset(-500, 0));
-      await tester.pumpAndSettle();
-      expect(find.text('Delete transaction?'), findsOneWidget);
-      // The row stays swiped until the dialog is answered.
-      expect(background, findsOneWidget);
-      await tester.tap(find.text('Cancel'));
-      await tester.pumpAndSettle();
-      expect(find.text('Coffee'), findsOneWidget);
-      await tester.drag(find.text('Coffee'), const Offset(-500, 0));
-      await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(FilledButton, 'Delete'));
       await settle(tester);
+      expect(find.byType(AlertDialog), findsNothing);
       expect(find.text('Coffee'), findsNothing);
+      expect(find.text('Transaction deleted.'), findsOneWidget);
       final rows = await tester.runAsync(
         () => LocalTransactionRepository(db).watchAll('a').first,
       );
@@ -750,6 +743,151 @@ void main() {
       await close(tester);
     },
   );
+
+  Future<void> addOtherProfile(WidgetTester tester) => tester.runAsync(
+    () => LocalProfileRepository(db).create(
+      const LocalProfile(
+        id: 'b',
+        name: 'Other',
+        currencyCode: 'EUR',
+        currencyScale: 2,
+      ),
+    ),
+  );
+
+  /// Opens Transactions and swipes each of [ids] away in turn.
+  Future<void> swipeAway(WidgetTester tester, List<String> ids) async {
+    await tester.tap(find.byKey(const Key('dashboard-tab-1')));
+    await settle(tester);
+    for (final id in ids) {
+      await tester.scrollUntilVisible(find.text(id), 100);
+      await tester.ensureVisible(find.text(id));
+      await tester.pumpAndSettle();
+      await tester.drag(find.text(id), const Offset(-500, 0));
+      await settle(tester);
+    }
+  }
+
+  Future<List<FinancialTransaction>> stored(
+    WidgetTester tester, [
+    String profileId = 'a',
+  ]) async => (await tester.runAsync(
+    () => LocalTransactionRepository(db).watchAll(profileId).first,
+  ))!;
+
+  testWidgets('Undo brings a swiped entry back as it was', (tester) async {
+    await tester.runAsync(
+      () => save('Coffee', TransactionType.expense, 1250, day: 2),
+    );
+    await open(tester);
+    final before = (await stored(tester)).single;
+    await swipeAway(tester, ['Coffee']);
+    expect(await stored(tester), isEmpty);
+    await tester.tap(find.text('Undo'));
+    await settle(tester);
+    expect(find.text('Coffee'), findsOneWidget);
+    final after = (await stored(tester)).single;
+    expect(after.id, before.id);
+    expect(after.notes, before.notes);
+    expect(after.amountMinor, before.amountMinor);
+    expect(after.categoryId, before.categoryId);
+    expect(after.occurredAt, before.occurredAt);
+    await close(tester);
+  });
+
+  testWidgets('Undo restores only the latest of two deletions', (tester) async {
+    await tester.runAsync(() async {
+      await save('Coffee', TransactionType.expense, 100, day: 2);
+      await save('Lunch', TransactionType.expense, 200);
+    });
+    await open(tester);
+    await swipeAway(tester, ['Coffee']);
+    // The next row does not take over the removed row's swipe.
+    expect(find.byKey(const Key('swipe-delete-background')), findsNothing);
+    await tester.drag(find.text('Lunch'), const Offset(-500, 0));
+    await settle(tester);
+    await tester.tap(find.text('Undo'));
+    await settle(tester);
+    expect((await stored(tester)).map((row) => row.id), ['Lunch']);
+    expect(find.text('Undo'), findsNothing);
+    await close(tester);
+  });
+
+  for (final accessible in [false, true]) {
+    testWidgets(
+      'The Undo message ${accessible ? 'stays for a screen reader' : 'leaves'}',
+      (tester) async {
+        tester.platformDispatcher.accessibilityFeaturesTestValue =
+            FakeAccessibilityFeatures(accessibleNavigation: accessible);
+        addTearDown(
+          tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+        );
+        await tester.runAsync(
+          () => save('Coffee', TransactionType.expense, 100),
+        );
+        await open(tester);
+        await swipeAway(tester, ['Coffee']);
+        await tester.pump(const Duration(seconds: 5));
+        expect(find.text('Undo'), findsOneWidget);
+        await tester.pump(const Duration(seconds: 2));
+        await tester.pumpAndSettle();
+        expect(find.text('Undo'), accessible ? findsOneWidget : findsNothing);
+        await close(tester);
+      },
+    );
+  }
+
+  testWidgets('A failed deletion brings the row back', (tester) async {
+    await tester.runAsync(() async {
+      await save('Coffee', TransactionType.expense, 100);
+      await db.customStatement(
+        'CREATE TRIGGER reject_delete BEFORE UPDATE ON transactions '
+        "BEGIN SELECT RAISE(ABORT, 'rejected'); END",
+      );
+    });
+    await open(tester);
+    await swipeAway(tester, ['Coffee']);
+    expect(find.text('Coffee'), findsOneWidget);
+    expect(find.textContaining('Could not delete transaction'), findsOneWidget);
+    expect(find.text('Undo'), findsNothing);
+    await close(tester);
+  });
+
+  testWidgets('Undo after switching profile restores to the original one', (
+    tester,
+  ) async {
+    await addOtherProfile(tester);
+    await tester.runAsync(() => save('Coffee', TransactionType.expense, 100));
+    await open(tester);
+    await swipeAway(tester, ['Coffee']);
+    await tester.tap(find.byKey(const Key('dashboard-tab-0')));
+    await settle(tester);
+    await tester.drag(find.byType(ListView), const Offset(0, 1000));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(ProfileSelector));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Other (EUR)').last);
+    await settle(tester);
+    await tester.tap(find.text('Undo'));
+    await settle(tester);
+    expect((await stored(tester)).single.id, 'Coffee');
+    expect(await stored(tester, 'b'), isEmpty);
+    await close(tester);
+  });
+
+  testWidgets('The Undo message leaves the bottom bar usable', (tester) async {
+    await tester.runAsync(() => save('Coffee', TransactionType.expense, 100));
+    await open(tester);
+    await swipeAway(tester, ['Coffee']);
+    expect(
+      tester.getRect(find.byType(SnackBar)).bottom,
+      lessThanOrEqualTo(tester.getRect(find.byType(DashboardBottomBar)).top),
+    );
+    await tester.tap(find.byKey(const Key('add-transaction')));
+    await tester.pumpAndSettle();
+    expect(find.text('Add transaction'), findsOneWidget);
+    await close(tester);
+  });
 
   testWidgets(
     'Home groups three outlined preview rows inside the recent card',
@@ -1973,17 +2111,6 @@ void main() {
   Finder selected(String label) => find.descendant(
     of: find.byType(ProfileSelector),
     matching: find.text(label),
-  );
-
-  Future<void> addOtherProfile(WidgetTester tester) => tester.runAsync(
-    () => LocalProfileRepository(db).create(
-      const LocalProfile(
-        id: 'b',
-        name: 'Other',
-        currencyCode: 'EUR',
-        currencyScale: 2,
-      ),
-    ),
   );
 
   testWidgets('Only Home leaves the currency out of the closed selector', (

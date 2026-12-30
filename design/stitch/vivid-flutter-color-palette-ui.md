@@ -292,6 +292,7 @@ implicitly restyled by this convention.
 | Component | Corner radius | Size/border |
 |---|---|---|
 | Card/dialog | 24 | Flat, standard border 1 |
+| Snackbar | 24 | Floating and flat; 16 side inset, 8 bottom |
 | Dropdown and action menu | 20 | Default menu surface and elevation |
 | Bottom sheet | 32 at top | Drag handle when draggable; form sheets have none |
 | Input/currency selector/date field | 20 | Input resting border 1.2 light / 1 dark; focus 2 |
@@ -407,7 +408,13 @@ instruction that all current buttons already implement one.
   add button pinned at the bottom.
 - Confirm actions that remove data with `confirmDelete`: an error-colored filled
   button (`error` / `onError`). Reversible actions such as archiving keep the
-  primary button.
+  primary button. A deletion that offers Undo asks nothing.
+- Undo message: after swiping a transaction away, a snackbar says "Transaction
+  deleted." with an Undo action for 6 seconds, or until dismissed with a screen
+  reader. Only the latest deletion can be undone; restoring a backup drops it.
+- Every snackbar floats with the recipe in 6.2 and keeps the inverse surface
+  colors, set by the theme without per-message overrides. Dashboard snackbars sit
+  above the bottom bar, which stays usable.
 - Every delete icon is `Icons.delete_outline_rounded`, including the swipe
   background.
 - Show notices and empty messages without artwork in a `MessageCard` (standard
@@ -566,7 +573,7 @@ user data.
   and Transactions for editable entries; saving requires explicit confirmation.
   Home has no inline delete icons. Transactions has none either: delete is a
   swipe-left gesture (error-container background, delete icon, 24px radius)
-  that opens the confirmation dialog and snaps back until confirmed. Each
+  that deletes at once and offers Undo (7.5). Each
   deletable row also exposes a "Delete <title>" semantic action for assistive
   tech. A dismissible info hint ("Swipe left to delete. Tap to edit.") on the
   primary container, with onPrimaryContainer icons and text, shows
