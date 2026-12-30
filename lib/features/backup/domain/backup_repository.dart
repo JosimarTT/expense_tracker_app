@@ -52,10 +52,14 @@ abstract interface class BackupRepository {
   Future<void> restore(String contents, {Set<String>? profileIds});
 }
 
-/// The system's file dialogs for backup files.
+/// The system's file dialogs, for backup and exported files.
 abstract interface class BackupFiles {
   /// False if the user cancels.
-  Future<bool> save(String fileName, String contents);
+  Future<bool> save(
+    String fileName,
+    String contents, {
+    required String mimeType,
+  });
 
   /// The chosen file's text, or null if the user cancels. Throws a
   /// [FormatException] for a file that cannot be a backup.

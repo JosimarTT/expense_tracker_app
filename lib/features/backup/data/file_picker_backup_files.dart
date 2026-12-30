@@ -9,11 +9,15 @@ const _maxBytes = 50 * 1024 * 1024;
 
 class FilePickerBackupFiles implements BackupFiles {
   @override
-  Future<bool> save(String fileName, String contents) async =>
+  Future<bool> save(
+    String fileName,
+    String contents, {
+    required String mimeType,
+  }) async =>
       await FilePicker.saveFile(
         fileName: fileName,
         bytes: utf8.encode(contents),
-        mimeType: 'application/json',
+        mimeType: mimeType,
       ) !=
       null;
 

@@ -262,6 +262,25 @@ Drift's generated JSON. Amounts stay integers.
 - After a restore the dashboard starts over: it drops transaction filters, opens
   Home, and posts due schedules.
 
+## CSV export
+
+The Profile tab exports every transaction of the selected profile, newest first,
+as one CSV file
+(`lib/features/transactions/domain/transaction_csv.dart`). CSV is for
+spreadsheets and a later import; it is not a backup.
+
+`Date, Time, Type, Category, Amount, Currency, Paid from savings, Notes, ID`
+
+- Date and time are `YYYY-MM-DD` and `HH:MM`, the local clock time shown in the
+  app. Type is Income, Expense or Savings, and "Paid from savings" is Yes or No.
+- Category is its current name. ID is the transaction ID, so an import can
+  recognize rows already on the device.
+- Amounts are positive, without a symbol or grouping.
+- UTF-8 with a byte order mark and CRLF line ends. Where the device writes
+  decimals with a comma, so do the amounts, and `;` separates the columns.
+- Notes are written unchanged, so a spreadsheet may read one starting with `=`,
+  `+` or `-` as a formula.
+
 ## Reporting
 
 - Transactions and Stats share one `TransactionScope` per profile: dates (month,

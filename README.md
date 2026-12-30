@@ -44,13 +44,17 @@ The phone's own backups (Google or iCloud) may include the database.
 
 Savings are records only: the app has no accounts or balances and moves no money.
 
+CSV export: "Export CSV" in the Profile tab saves all transactions of the selected
+profile to a file for a spreadsheet. It is not a backup and cannot be imported
+yet.
+
 Backup: the Profile tab exports all profiles and settings to one unencrypted JSON
 file. Restoring there lets you choose profiles: each one replaces its copy on the
 device or is added, and other profiles stay. The welcome screen restores the whole
 backup. A damaged profile is left out, and the others still restore. A backup
 from a different data format version is rejected.
 
-Not implemented: CSV export and import, cloud sync, authentication,
+Not implemented: CSV import, cloud sync, authentication,
 subscriptions, shared editing, receipt scanning, bank integrations, account
 transfers, and currency conversion.
 
@@ -127,7 +131,7 @@ Before public release:
 
 Ideas for later:
 
-- **Local and free:** validated CSV import and export, budget reminders, and
+- **Local and free:** validated CSV import, budget reminders, and
   accessibility improvements.
 - **Premium:** encrypted cloud backup and sync, shared households with roles, audit
   history, multiple budget scenarios, and richer trend reports.

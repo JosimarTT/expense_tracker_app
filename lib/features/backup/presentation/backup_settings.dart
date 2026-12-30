@@ -3,9 +3,14 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/providers.dart';
+import '../../../core/money/money_format.dart';
 import '../../../core/widgets/adaptive_form.dart';
 import '../../../core/widgets/confirm_delete.dart';
+import '../../../core/widgets/device_locale.dart';
 import '../../../core/widgets/error_snack_bar.dart';
+import '../../profiles/domain/profile.dart';
+import '../../transactions/domain/transaction_csv.dart';
+import '../../transactions/domain/transaction_filter.dart';
 import 'restore_dialog.dart';
 
 /// Picks a backup file and restores it. With [everything] it replaces all data;
@@ -70,9 +75,16 @@ Future<bool> restoreBackup(
   }
 }
 
-/// The Profile tab's export and restore rows.
+/// The Profile tab's file rows: backup, restore and CSV export.
 class BackupSettings extends ConsumerStatefulWidget {
-  const BackupSettings({required this.onRestore, super.key});
+  const BackupSettings({
+    required this.profile,
+    required this.onRestore,
+    super.key,
+  });
+
+  /// The profile whose transactions the CSV export saves.
+  final LocalProfile profile;
 
   /// Null while a restore cannot start. Completes when the restore ends.
   final Future<void> Function()? onRestore;
@@ -84,6 +96,7 @@ class BackupSettings extends ConsumerStatefulWidget {
 class _BackupSettingsState extends ConsumerState<BackupSettings> {
   bool _exporting = false;
   bool _restoring = false;
+  bool _exportingCsv = false;
 
   Future<void> _export() async {
     setState(() => _exporting = true);
@@ -96,6 +109,7 @@ class _BackupSettingsState extends ConsumerState<BackupSettings> {
           .save(
             'expense-tracker-backup-${DateFormat('yyyy-MM-dd').format(now)}.json',
             contents,
+            mimeType: 'application/json',
           );
       if (saved) {
         messenger.showSnackBar(const SnackBar(content: Text('Backup saved.')));
@@ -104,6 +118,62 @@ class _BackupSettingsState extends ConsumerState<BackupSettings> {
       showErrorSnackBar(messenger, 'export the backup', error);
     } finally {
       if (mounted) setState(() => _exporting = false);
+    }
+  }
+
+  Future<void> _exportCsv() async {
+    setState(() => _exportingCsv = true);
+    // Read everything first: the tab may close while the export runs.
+    final profile = widget.profile;
+    final transactions = ref.read(transactionRepositoryProvider);
+    final categories = ref.read(categoryRepositoryProvider);
+    final files = ref.read(backupFilesProvider);
+    final separator = inputDecimalSeparator(deviceLocale(context));
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final page = await transactions
+          .watchPage(profile.id, TransactionFilter())
+          .first;
+      if (page.items.isEmpty) {
+        messenger.showSnackBar(
+          const SnackBar(content: Text('No transactions to export.')),
+        );
+        return;
+      }
+      // Without characters that file names cannot hold, and short enough for
+      // one: a profile name has no limit, a file name 255 bytes.
+      final name = String.fromCharCodes(
+        profile.name
+            .replaceAll(RegExp(r'[\\/:*?"<>|\x00-\x1F]'), '-')
+            .runes
+            .take(50),
+      ).trim();
+      final saved = await files.save(
+        'expense-tracker-$name-'
+        '${DateFormat('yyyy-MM-dd', 'en_US').format(DateTime.now())}.csv',
+        transactionsCsv(
+          page.items,
+          categories: await categories.watchCategories(profile.id).first,
+          currencyCode: profile.currencyCode,
+          currencyScale: profile.currencyScale,
+          decimalSeparator: separator,
+        ),
+        mimeType: 'text/csv',
+      );
+      if (saved) {
+        final count = page.items.length;
+        messenger.showSnackBar(
+          SnackBar(
+            content: Text(
+              'Exported $count transaction${count == 1 ? '' : 's'}.',
+            ),
+          ),
+        );
+      }
+    } on Object catch (error) {
+      showErrorSnackBar(messenger, 'export the CSV', error);
+    } finally {
+      if (mounted) setState(() => _exportingCsv = false);
     }
   }
 
@@ -118,7 +188,7 @@ class _BackupSettingsState extends ConsumerState<BackupSettings> {
 
   @override
   Widget build(BuildContext context) {
-    final busy = _exporting || _restoring;
+    final busy = _exporting || _restoring || _exportingCsv;
     return Card(
       margin: EdgeInsets.zero,
       child: Column(
@@ -149,6 +219,21 @@ class _BackupSettingsState extends ConsumerState<BackupSettings> {
             ),
             enabled: !busy && widget.onRestore != null,
             onTap: _restore,
+          ),
+          const Divider(height: 1),
+          ListTile(
+            key: const Key('export-csv'),
+            contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+            leading: const Icon(Icons.table_chart_outlined),
+            title: const Text('Export CSV'),
+            subtitle: Text(
+              _exportingCsv
+                  ? 'Exporting…'
+                  : 'Every transaction of "${widget.profile.name}", '
+                        'for a spreadsheet.',
+            ),
+            enabled: !busy,
+            onTap: _exportCsv,
           ),
         ],
       ),

@@ -12,6 +12,7 @@ import 'package:expense_tracker_app/features/profiles/data/local_profile_reposit
 import 'package:expense_tracker_app/features/profiles/domain/profile.dart';
 import 'package:expense_tracker_app/features/profiles/presentation/profile_selector.dart';
 import 'package:expense_tracker_app/features/transactions/data/local_transaction_repository.dart';
+import 'package:expense_tracker_app/features/settings/data/local_settings_repository.dart';
 import 'package:expense_tracker_app/features/profiles/presentation/welcome_view.dart';
 import 'package:expense_tracker_app/features/schedules/data/local_schedule_repository.dart';
 import 'package:expense_tracker_app/features/schedules/domain/transaction_schedule.dart';
@@ -25,13 +26,21 @@ class FakeFiles implements BackupFiles {
   String? picked;
   Object? pickError;
   bool saves = true;
+  Object? saveError;
   String? savedName;
   String? savedContents;
+  String? savedMimeType;
 
   @override
-  Future<bool> save(String fileName, String contents) async {
+  Future<bool> save(
+    String fileName,
+    String contents, {
+    required String mimeType,
+  }) async {
+    if (saveError case final error?) throw error;
     savedName = fileName;
     savedContents = contents;
+    savedMimeType = mimeType;
     return saves;
   }
 
@@ -156,6 +165,7 @@ void main() {
     files.saves = true;
     await tapProfileRow(tester, 'export-backup');
     expect(find.text('Backup saved.'), findsOneWidget);
+    expect(files.savedMimeType, 'application/json');
     expect(
       files.savedName,
       matches(r'^expense-tracker-backup-\d{4}-\d{2}-\d{2}\.json$'),
@@ -352,6 +362,112 @@ void main() {
     await settle(tester);
     expect(await names(tester), unorderedEquals(['Personal', 'Travel']));
     expect(find.text('Backup restored.'), findsOneWidget);
+    await close(tester);
+  });
+
+  Future<void> addTransactions(
+    int count, {
+    String profileId = 'a',
+    String prefix = 'row',
+  }) async {
+    for (var i = 0; i < count; i++) {
+      await LocalTransactionRepository(db).save(
+        FinancialTransaction(
+          id: '$prefix $i',
+          profileId: profileId,
+          notes: '$prefix $i',
+          amountMinor: 100,
+          type: TransactionType.expense,
+          categoryId: 'groceries',
+          // A day apart, so the rows span several months.
+          occurredAt: DateTime(2025, 1, 1 + i),
+        ),
+      );
+    }
+  }
+
+  Future<void> openOnProfileTab(WidgetTester tester) async {
+    await open(tester);
+    await tester.tap(find.text('Profile'));
+    await settle(tester);
+  }
+
+  testWidgets('CSV export saves all of the selected profile', (tester) async {
+    await createProfile(db, 'Home/Work');
+    await createProfile(db, 'Other', id: 'b');
+    await LocalSettingsRepository(db).setActiveProfileId('a');
+    await addTransactions(101);
+    await addTransactions(1, profileId: 'b', prefix: 'other');
+    await openOnProfileTab(tester);
+    await tapProfileRow(tester, 'export-csv');
+
+    expect(
+      files.savedName,
+      matches(r'^expense-tracker-Home-Work-\d{4}-\d{2}-\d{2}\.csv$'),
+    );
+    expect(files.savedMimeType, 'text/csv');
+    final rows = files.savedContents!.trimRight().split('\r\n').skip(1);
+    expect(
+      [for (final row in rows) row.split(',')[7]],
+      [for (var i = 100; i >= 0; i--) 'row $i'],
+    );
+    expect(rows.first, contains(',Groceries,1.00,USD,No,'));
+    expect(find.text('Exported 101 transactions.'), findsOneWidget);
+    await close(tester);
+  });
+
+  testWidgets('CSV export shortens a long profile name in the file name', (
+    tester,
+  ) async {
+    await createProfile(db, '${'a' * 49}\u{1F9FE}${'b' * 200}');
+    await addTransactions(1);
+    await openOnProfileTab(tester);
+    await tapProfileRow(tester, 'export-csv');
+
+    expect(
+      files.savedName,
+      startsWith('expense-tracker-${'a' * 49}\u{1F9FE}-'),
+    );
+    expect(files.savedName, isNot(contains('b')));
+    await close(tester);
+  });
+
+  testWidgets('CSV export can be canceled, fail and be retried', (
+    tester,
+  ) async {
+    await createProfile(db, 'Personal');
+    await addTransactions(1);
+    await openOnProfileTab(tester);
+    files.saves = false;
+    await tapProfileRow(tester, 'export-csv');
+    expect(files.savedContents, isNotNull);
+    expect(find.byType(SnackBar), findsNothing);
+
+    files.saveError = StateError('No space left.');
+    await tapProfileRow(tester, 'export-csv');
+    expect(
+      find.text('Could not export the CSV: No space left.'),
+      findsOneWidget,
+    );
+    ScaffoldMessenger.of(tester.element(find.byType(SnackBar)))
+        .removeCurrentSnackBar();
+    await tester.pumpAndSettle();
+
+    files
+      ..saveError = null
+      ..saves = true;
+    await tapProfileRow(tester, 'export-csv');
+    expect(find.text('Exported 1 transaction.'), findsOneWidget);
+    await close(tester);
+  });
+
+  testWidgets('CSV export of an empty profile opens no dialog', (tester) async {
+    await createProfile(db, 'Personal');
+    await openOnProfileTab(tester);
+    await tapProfileRow(tester, 'export-csv');
+
+    expect(find.text('No transactions to export.'), findsOneWidget);
+    expect(files.savedName, isNull);
     await close(tester);
   });
 

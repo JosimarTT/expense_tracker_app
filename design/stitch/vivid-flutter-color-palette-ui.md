@@ -490,10 +490,13 @@ user data.
 - Profile settings: three standard cards of divided rows, 16px apart. The first has
   Edit profile, Create profile, Manage categories and Scheduled transactions, each
   with a leading icon and a chevron. The second has the automatic savings switch and the
-  appearance rows, each with a leading icon. The third has Export backup and
-  Restore backup, each with a leading icon and a one-line explanation that says
-  "Exporting…" or "Restoring…" while it runs; both rows are disabled meanwhile.
-  Delete profile follows as an error-colored outlined button.
+  appearance rows, each with a leading icon. The third has Export backup,
+  Restore backup and Export CSV, each with a leading icon and a short
+  explanation that says "Exporting…" or "Restoring…" while it runs; all three
+  rows are disabled meanwhile. Export CSV saves every transaction of the selected
+  profile, newest first, and shows "Exported N transactions.", or "No
+  transactions to export." without opening a dialog. Delete profile follows as
+  an error-colored outlined button.
 - Restoring from the Profile tab opens a "Restore backup" form with the backup's
   date and one checkbox row per profile in it, all ticked, the box leading. Each
   row says whether it replaces a profile on this device, with both transaction

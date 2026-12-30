@@ -165,7 +165,7 @@ class _ProfileTabState extends ConsumerState<ProfileTab> {
           ),
         ),
         const SizedBox(height: 16),
-        BackupSettings(onRestore: widget.onRestoreBackup),
+        BackupSettings(profile: profile, onRestore: widget.onRestoreBackup),
         const SizedBox(height: 16),
         OutlinedButton.icon(
           key: const Key('delete-profile'),
