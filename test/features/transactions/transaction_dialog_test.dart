@@ -11,6 +11,7 @@ import 'package:expense_tracker_app/features/profiles/domain/category.dart';
 import 'package:expense_tracker_app/features/profiles/domain/profile.dart';
 import 'package:expense_tracker_app/features/transactions/data/local_transaction_repository.dart';
 import 'package:expense_tracker_app/features/transactions/domain/financial_transaction.dart';
+import 'package:expense_tracker_app/features/transactions/presentation/category_grid.dart';
 import 'package:expense_tracker_app/features/transactions/presentation/transaction_dialog.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -80,9 +81,8 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  String selectedCategory(WidgetTester tester) => tester
-      .widget<AppDropdown<String>>(find.byType(AppDropdown<String>))
-      .value!;
+  String selectedCategory(WidgetTester tester) =>
+      tester.widget<CategoryGrid>(find.byType(CategoryGrid)).selectedId;
   DateTime date(WidgetTester tester) =>
       tester.widget<DateField>(find.byType(DateField)).value!;
 
@@ -131,6 +131,39 @@ void main() {
     );
     expect(selectedCategory(tester), 'food');
     expect(find.text('Duplicate'), findsNothing);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('The grid offers active categories of the type and saves one', (
+    tester,
+  ) async {
+    await open(
+      tester,
+      TransactionDialog(
+        profile: profile,
+        categories: [
+          category('dining'),
+          category('groceries'),
+          category('old', isArchived: true),
+          category('salary', type: TransactionType.income),
+        ],
+      ),
+    );
+    expect(find.text('dining'), findsOneWidget);
+    expect(find.text('old'), findsNothing);
+    expect(find.text('salary'), findsNothing);
+
+    await tester.enterText(find.byType(TextField).first, '12.50');
+    await tester.tap(find.text('groceries'));
+    await tester.pumpAndSettle();
+    expect(selectedCategory(tester), 'groceries');
+    await tester.tap(find.text('Save'));
+    await settle(tester);
+    final rows = (await tester.runAsync(
+      () => LocalTransactionRepository(db).watchAll('a').first,
+    ))!;
+    expect(rows.single.categoryId, 'groceries');
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pumpAndSettle();
   });

@@ -60,6 +60,7 @@ void main() {
         ),
         findsOneWidget,
       );
+      await tester.ensureVisible(find.byType(DateField));
       await tester.tap(find.byType(DateField));
       await tester.pumpAndSettle();
       final picker = tester.element(find.byType(DatePickerDialog));

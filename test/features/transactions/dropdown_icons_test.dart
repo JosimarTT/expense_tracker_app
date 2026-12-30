@@ -49,14 +49,10 @@ void main() {
   final typeField = find.byType(AppDropdown<TransactionType>);
   Finder inType(IconData icon) =>
       find.descendant(of: typeField, matching: find.byIcon(icon));
-  String categoryIcon(WidgetTester tester) => tester
-      .widget<CategoryAvatar>(
-        find.descendant(
-          of: find.byType(AppDropdown<String>),
-          matching: find.byType(CategoryAvatar),
-        ),
-      )
-      .iconKey;
+  // The only category of the type, in the transaction form's grid or the
+  // schedule form's closed dropdown.
+  String categoryIcon(WidgetTester tester) =>
+      tester.widget<CategoryAvatar>(find.byType(CategoryAvatar)).iconKey;
 
   for (final (name, form) in [
     (

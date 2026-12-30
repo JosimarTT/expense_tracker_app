@@ -88,14 +88,17 @@ void main() {
     await tester.tap(find.byKey(const Key('add-transaction')));
     await settle(tester);
     expect(find.text(r'Savings left: $3,000.00'), findsOneWidget);
+    await tester.ensureVisible(paidSwitch);
     await tester.tap(paidSwitch);
     await tester.pumpAndSettle();
+    expect(tester.widget<SwitchListTile>(paidSwitch).value, isTrue);
 
     // Another type hides the switch and drops the mark.
     await chooseType(tester, 'Expense', 'Income');
     expect(paidSwitch, findsNothing);
     await chooseType(tester, 'Income', 'Expense');
     expect(tester.widget<SwitchListTile>(paidSwitch).value, isFalse);
+    await tester.ensureVisible(paidSwitch);
     await tester.tap(paidSwitch);
     await tester.enterText(
       find.widgetWithText(TextField, 'Amount (USD)'),

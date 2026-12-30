@@ -435,6 +435,16 @@ instruction that all current buttons already implement one.
   the Home cards' icons in their `onIncomeContainer`, `onExpenseContainer` and
   `onInfoContainer` colors (`TransactionTypeIcon`). Categories use their 32px
   artwork tile, profiles their avatar. Other options have no icon.
+- Category grid (`CategoryGrid`), in the transaction form only: a "Category"
+  `labelLarge` label, 4px, then every offered category at once, by name. A tile has
+  no card or border: 8px vertical and 4px side padding, the 40px artwork tile, 4px and
+  the centered name in `bodyMedium`, in the body text color. The selected tile has the
+  picker's selected fill, 16px corners and, 4px inside its top-right corner, the 20px
+  avatar selection badge (6.2). Tiles are equally wide, at least 80px, with 4px gaps.
+  A name with a longer word lowers the number of columns, never below two, so that no
+  word breaks. Names wrap to two lines, then end in an ellipsis; a word that still
+  does not fit stays on one line with an ellipsis. A long press shows the full name.
+  Tapping a tile closes the keyboard.
 - Pick dates with `DateField`: an input with a label, the date and a calendar
   icon, tappable as a whole. An optional date has a clear button. Do not use a
   text button for a date.

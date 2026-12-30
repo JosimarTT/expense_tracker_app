@@ -11,10 +11,10 @@ import '../../../core/widgets/adaptive_form.dart';
 import '../../../core/widgets/app_dropdown.dart';
 import '../../../core/widgets/date_field.dart';
 import '../../profiles/domain/profile.dart';
-import '../../profiles/presentation/category_avatar.dart';
 import '../../profiles/presentation/profile_money.dart';
 import '../domain/financial_transaction.dart';
 import '../domain/transaction_filter.dart';
+import 'category_grid.dart';
 import 'transaction_type_icon.dart';
 import '../../profiles/domain/category.dart';
 
@@ -224,6 +224,7 @@ class _TransactionDialogState extends ConsumerState<TransactionDialog> {
   @override
   Widget build(BuildContext context) => AdaptiveForm(
     saving: _saving,
+    dialogWidth: 440,
     title: _existing == null ? 'Add transaction' : 'Edit transaction',
     content: Column(
       mainAxisSize: MainAxisSize.min,
@@ -269,27 +270,22 @@ class _TransactionDialogState extends ConsumerState<TransactionDialog> {
                   _categoryId = _defaultCategoryId(_type);
                 }),
         ),
-        AppDropdown<String>(
-          key: ValueKey(_type),
-          value: _categoryId,
-          decoration: const InputDecoration(labelText: 'Category'),
-          options: [
-            for (final category in _selectableCategories.where(
-              (category) => category.type == _type,
-            ))
-              DropdownOption(
-                value: category.id,
-                label: category.name,
-                leading: CategoryAvatar(
-                  iconKey: category.iconKey,
-                  colorArgb: category.colorArgb,
-                  radius: 16,
-                ),
-              ),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: 4,
+          children: [
+            Text('Category', style: Theme.of(context).textTheme.labelLarge),
+            CategoryGrid(
+              categories: [
+                for (final category in _selectableCategories)
+                  if (category.type == _type) category,
+              ],
+              selectedId: _categoryId,
+              onSelected: _saving
+                  ? null
+                  : (id) => setState(() => _categoryId = id),
+            ),
           ],
-          onChanged: _saving
-              ? null
-              : (value) => setState(() => _categoryId = value!),
         ),
         if (_type == TransactionType.expense) _paidFromSavingsSwitch(),
         DateField(
