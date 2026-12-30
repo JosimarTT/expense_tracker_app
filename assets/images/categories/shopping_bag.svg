@@ -2,8 +2,6 @@
   <g stroke="#4A3E36" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
     <path d="M17 18v-4a7 7 0 0 1 14 0v4" fill="none"/>
     <path d="M11 16h26l3 22a4 4 0 0 1-4 4H12a4 4 0 0 1-4-4z" fill="#EC85B0"/>
-    <path d="M8.300 35.500h31.400L40 38a4 4 0 0 1-4 4H12a4 4 0 0 1-4-4z" fill="#D66897" stroke="none"/>
-    <path d="M11 16h26l3 22a4 4 0 0 1-4 4H12a4 4 0 0 1-4-4z" fill="none"/>
     <circle cx="18" cy="22" r="1.5" fill="#4A3E36" stroke="none"/>
     <circle cx="30" cy="22" r="1.5" fill="#4A3E36" stroke="none"/>
     <path d="M24 36s-7-4-7-8.500c0-4 5-5 7-1.500 2-3.500 7-2.500 7 1.500 0 4.500-7 8.500-7 8.500z" fill="#FFFFFF"/>

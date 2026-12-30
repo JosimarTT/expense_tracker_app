@@ -4,8 +4,6 @@
     <rect x="31" y="33" width="7" height="9" rx="3" fill="#C8996B"/>
     <path d="M12 23l3-10a4 4 0 0 1 4-3h10a4 4 0 0 1 4 3l3 10" fill="#B5DCF5"/>
     <rect x="7" y="22" width="34" height="15" rx="6" fill="#6FA3E0"/>
-    <path d="M7.1 32h33.8a6 6 0 0 1-5.9 5H13a6 6 0 0 1-5.9-5z" fill="#4F86C9" stroke="none"/>
-    <rect x="7" y="22" width="34" height="15" rx="6" fill="none"/>
     <path d="M7 24H4M41 24h3" fill="none"/>
     <circle cx="14" cy="29" r="3" fill="#FACF57"/>
     <circle cx="34" cy="29" r="3" fill="#FACF57"/>
