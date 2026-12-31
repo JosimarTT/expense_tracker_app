@@ -22,6 +22,7 @@ import 'package:expense_tracker_app/features/profiles/domain/profile.dart';
 import 'package:expense_tracker_app/features/profiles/presentation/category_avatar.dart';
 import 'package:expense_tracker_app/features/profiles/presentation/category_manager_page.dart';
 import 'package:expense_tracker_app/features/profiles/presentation/profile_selector.dart';
+import 'package:expense_tracker_app/features/savings/domain/savings_repository.dart';
 import 'package:expense_tracker_app/features/transactions/data/local_transaction_repository.dart';
 import 'package:expense_tracker_app/features/transactions/domain/financial_transaction.dart';
 import 'package:expense_tracker_app/features/transactions/domain/new_transaction_date.dart';
@@ -52,6 +53,36 @@ void expectDestructive(WidgetTester tester, String label) {
     tester.widget<FilledButton>(button).style?.backgroundColor?.resolve({}),
     colors.error,
   );
+}
+
+/// The list's query, the only one with a limit, fails while [failing].
+class FailingListRepository extends LocalTransactionRepository {
+  FailingListRepository(super.database);
+
+  bool failing = true;
+
+  @override
+  Stream<TransactionPage> watchPage(
+    String profileId,
+    TransactionFilter filter, {
+    TransactionSort sort = TransactionSort.newestFirst,
+    int? limit,
+  }) => failing && limit != null
+      ? Stream.error(StateError('Broken.'))
+      : super.watchPage(profileId, filter, sort: sort, limit: limit);
+}
+
+class FailingSavingsRepository implements SavingsRepository {
+  @override
+  Future<void> setAutoSavings(String profileId, bool enabled, DateTime now) =>
+      throw UnimplementedError();
+
+  @override
+  Future<void> recalculateUnusedMoney(
+    String profileId,
+    DateTime now, {
+    Set<String>? changedMonths,
+  }) async => throw StateError('Too much money.');
 }
 
 void main() {
@@ -2769,6 +2800,53 @@ void main() {
       tester.getTopLeft(find.text('b-second')).dy,
       lessThan(tester.getTopLeft(find.text('a-first')).dy),
     );
+    await close(tester);
+  });
+
+  testWidgets('A failed list query shows a retry instead of an empty list', (
+    tester,
+  ) async {
+    await tester.runAsync(() => save('Lunch', TransactionType.expense, 100));
+    final repository = FailingListRepository(db);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          databaseProvider.overrideWithValue(db),
+          transactionRepositoryProvider.overrideWithValue(repository),
+        ],
+        child: const ExpenseTrackerApp(),
+      ),
+    );
+    await settle(tester);
+    await tester.tap(find.byKey(const Key('dashboard-tab-1')));
+    await settle(tester);
+    const message = 'Could not load transactions. Try again.';
+    expect(find.text(message), findsOneWidget);
+    expect(find.byType(DashboardEmptyState), findsNothing);
+
+    repository.failing = false;
+    await tester.ensureVisible(find.text('Retry'));
+    await tester.tap(find.text('Retry'));
+    await settle(tester);
+    expect(find.text(message), findsNothing);
+    expect(find.text('Lunch'), findsOneWidget);
+    await close(tester);
+  });
+
+  testWidgets('The unused money banner gives the reason', (tester) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          databaseProvider.overrideWithValue(db),
+          savingsRepositoryProvider.overrideWithValue(
+            FailingSavingsRepository(),
+          ),
+        ],
+        child: const ExpenseTrackerApp(),
+      ),
+    );
+    await settle(tester);
+    expect(find.textContaining('Too much money.'), findsOneWidget);
     await close(tester);
   });
 }

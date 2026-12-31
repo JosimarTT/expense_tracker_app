@@ -40,6 +40,10 @@ class _ScheduleEditorDialogState extends ConsumerState<ScheduleEditorDialog> {
   late final _name = TextEditingController(text: widget.existing?.name);
   late final _notes = TextEditingController(text: widget.existing?.notes);
   late final _decimalSeparator = inputDecimalSeparator(deviceLocale(context));
+  late final _amountFormatter = AmountInputFormatter(
+    widget.profile.currencyScale,
+    decimalSeparator: _decimalSeparator,
+  );
   late final _amount = TextEditingController(
     text: widget.existing == null
         ? ''
@@ -289,12 +293,7 @@ class _ScheduleEditorDialogState extends ConsumerState<ScheduleEditorDialog> {
         ),
         TextField(
           controller: _amount,
-          inputFormatters: [
-            AmountInputFormatter(
-              widget.profile.currencyScale,
-              decimalSeparator: _decimalSeparator,
-            ),
-          ],
+          inputFormatters: [_amountFormatter],
           enabled: !_saving,
           keyboardType: TextInputType.numberWithOptions(
             decimal: widget.profile.currencyScale > 0,

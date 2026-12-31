@@ -47,6 +47,10 @@ class _TransactionDialogState extends ConsumerState<TransactionDialog> {
   late FinancialTransaction? _existing = widget.existing;
   late final _notes = TextEditingController(text: widget.existing?.notes);
   late final _decimalSeparator = inputDecimalSeparator(deviceLocale(context));
+  late final _amountFormatter = AmountInputFormatter(
+    widget.profile.currencyScale,
+    decimalSeparator: _decimalSeparator,
+  );
   late final _amount = TextEditingController(
     text: widget.existing == null
         ? ''
@@ -232,12 +236,7 @@ class _TransactionDialogState extends ConsumerState<TransactionDialog> {
       children: [
         TextField(
           controller: _amount,
-          inputFormatters: [
-            AmountInputFormatter(
-              widget.profile.currencyScale,
-              decimalSeparator: _decimalSeparator,
-            ),
-          ],
+          inputFormatters: [_amountFormatter],
           enabled: !_saving,
           keyboardType: TextInputType.numberWithOptions(
             decimal: widget.profile.currencyScale > 0,

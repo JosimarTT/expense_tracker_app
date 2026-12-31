@@ -38,6 +38,14 @@ class _CategoryEditorDialogState extends ConsumerState<CategoryEditorDialog> {
   late String _icon = widget.category?.iconKey ?? 'category';
   late int _color = widget.category?.colorArgb ?? CategoryOptions.colors.first;
   late final _decimalSeparator = inputDecimalSeparator(deviceLocale(context));
+  late final _goalFormatter = AmountInputFormatter(
+    widget.profile.currencyScale,
+    decimalSeparator: _decimalSeparator,
+  );
+  late final _limitFormatter = AmountInputFormatter(
+    widget.profile.currencyScale,
+    decimalSeparator: _decimalSeparator,
+  );
   late final _limit = _amountController(widget.category?.monthlyLimitMinor);
   late final _goal = _amountController(widget.category?.goalMinor);
   late DateTime? _goalDate = widget.category?.goalDate;
@@ -284,12 +292,7 @@ class _CategoryEditorDialogState extends ConsumerState<CategoryEditorDialog> {
             controller: _goal,
             enabled: !_saving,
             onChanged: (_) => setState(() => _goalError = null),
-            inputFormatters: [
-              AmountInputFormatter(
-                widget.profile.currencyScale,
-                decimalSeparator: _decimalSeparator,
-              ),
-            ],
+            inputFormatters: [_goalFormatter],
             keyboardType: TextInputType.numberWithOptions(
               decimal: widget.profile.currencyScale > 0,
             ),
@@ -331,12 +334,7 @@ class _CategoryEditorDialogState extends ConsumerState<CategoryEditorDialog> {
             key: _limitKey,
             controller: _limit,
             enabled: !_saving,
-            inputFormatters: [
-              AmountInputFormatter(
-                widget.profile.currencyScale,
-                decimalSeparator: _decimalSeparator,
-              ),
-            ],
+            inputFormatters: [_limitFormatter],
             keyboardType: TextInputType.numberWithOptions(
               decimal: widget.profile.currencyScale > 0,
             ),

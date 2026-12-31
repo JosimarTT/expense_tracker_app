@@ -29,6 +29,10 @@ class ConfirmEntryDialog extends ConsumerStatefulWidget {
 
 class _ConfirmEntryDialogState extends ConsumerState<ConfirmEntryDialog> {
   late final _decimalSeparator = inputDecimalSeparator(deviceLocale(context));
+  late final _amountFormatter = AmountInputFormatter(
+    widget.profile.currencyScale,
+    decimalSeparator: _decimalSeparator,
+  );
   late final _amount = TextEditingController(
     text: formatScaledDecimal(
       widget.schedule.amountMinor,
@@ -97,12 +101,7 @@ class _ConfirmEntryDialogState extends ConsumerState<ConfirmEntryDialog> {
         const SizedBox(height: 16),
         TextField(
           controller: _amount,
-          inputFormatters: [
-            AmountInputFormatter(
-              widget.profile.currencyScale,
-              decimalSeparator: _decimalSeparator,
-            ),
-          ],
+          inputFormatters: [_amountFormatter],
           enabled: !_busy,
           keyboardType: TextInputType.numberWithOptions(
             decimal: widget.profile.currencyScale > 0,

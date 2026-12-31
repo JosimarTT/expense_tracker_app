@@ -468,14 +468,26 @@ class _ProfileDashboardState extends ConsumerState<_ProfileDashboard> {
         )),
       );
       if (result.hasValue) _lastFiltered = result.requireValue;
-      final filtered = _lastFiltered;
+      // A failed query shows no earlier rows as if they were its result.
+      final filtered = result.hasError ? null : _lastFiltered;
       final visible = [
         for (final row in filtered?.items ?? const <FinancialTransaction>[])
           if (!_hiddenIds.contains(row.id)) row,
       ];
       Widget? emptyState;
-      // Not [visible], so hiding the last row does not flash the empty state.
-      if (filtered != null && filtered.items.isEmpty) {
+      if (result.hasError) {
+        emptyState = Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const MessageCard('Could not load transactions. Try again.'),
+            TextButton(
+              onPressed: () => ref.invalidate(filteredTransactionsProvider),
+              child: const Text('Retry'),
+            ),
+          ],
+        );
+        // Not [visible], so hiding the last row does not flash the empty state.
+      } else if (filtered != null && filtered.items.isEmpty) {
         final monthIsEmpty =
             isMonthScope &&
             ref

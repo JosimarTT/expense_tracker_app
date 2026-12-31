@@ -2,15 +2,24 @@ import 'package:flutter/services.dart';
 
 /// Limits input to a decimal with at most `scale` places. A typed comma or dot
 /// becomes [decimalSeparator], because a keypad may only offer the other one.
+/// If the one typed is the region's grouping character and more digits follow
+/// than `scale` allows, it was meant as grouping and is dropped, so "1,000" is
+/// a thousand rather than 1.00.
+///
+/// It remembers what was typed, so a field must keep one instance.
 class AmountInputFormatter extends TextInputFormatter {
-  AmountInputFormatter(int scale, {required this.decimalSeparator})
+  AmountInputFormatter(this.scale, {required this.decimalSeparator})
     : assert(scale >= 0 && scale <= 4),
       _pattern = RegExp(
         scale == 0 ? r'^[0-9]*$' : '^[0-9]*(\\.[0-9]{0,$scale})?\$',
       );
 
+  final int scale;
   final String decimalSeparator;
   final RegExp _pattern;
+
+  /// Whether the separator in the field was typed as the grouping character.
+  bool _typedGrouping = false;
 
   @override
   TextEditingValue formatEditUpdate(
@@ -18,7 +27,37 @@ class AmountInputFormatter extends TextInputFormatter {
     TextEditingValue newValue,
   ) {
     final text = newValue.text.replaceAll(',', '.');
-    if (!_pattern.hasMatch(text)) return oldValue;
+    if (!text.contains('.')) {
+      _typedGrouping = false;
+    } else if (!oldValue.text.contains(decimalSeparator)) {
+      _typedGrouping = newValue.text.contains(
+        decimalSeparator == ',' ? '.' : ',',
+      );
+    }
+    if (!_pattern.hasMatch(text)) return _ungrouped(newValue, text) ?? oldValue;
     return newValue.copyWith(text: text.replaceAll('.', decimalSeparator));
+  }
+
+  /// [text] without its separator, or null unless that separator was grouping.
+  TextEditingValue? _ungrouped(TextEditingValue newValue, String text) {
+    final parts = text.split('.');
+    // Without decimals the separator is never taken, so the digits just follow.
+    // Nothing is grouped after a leading zero.
+    if (!_typedGrouping ||
+        scale == 0 ||
+        parts.length != 2 ||
+        parts.first.startsWith('0')) {
+      return null;
+    }
+    final joined = parts.join();
+    if (!_pattern.hasMatch(joined)) return null;
+    _typedGrouping = false;
+    final cursor = newValue.selection.baseOffset;
+    return TextEditingValue(
+      text: joined,
+      selection: TextSelection.collapsed(
+        offset: cursor > parts.first.length ? cursor - 1 : joined.length,
+      ),
+    );
   }
 }

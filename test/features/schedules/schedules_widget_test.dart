@@ -357,6 +357,12 @@ void main() {
         await open(tester, dashboard: true);
         expect(find.textContaining('need attention.'), findsOneWidget);
         expect(
+          find.textContaining(
+            'Rent: The selected category is no longer active.',
+          ),
+          findsOneWidget,
+        );
+        expect(
           await tester.runAsync(() => db.select(db.transactions).get()),
           isEmpty,
         );

@@ -20,6 +20,55 @@ void main() {
       defaultBudgetBucket: 'needs',
     ),
   ];
+  for (final scheduled in [false, true]) {
+    testWidgets(
+      '${scheduled ? 'Schedule' : 'Transaction'} amount reads a typed '
+      'thousands separator across rebuilds',
+      (tester) async {
+        const profile = LocalProfile(
+          id: 'a',
+          name: 'Personal',
+          currencyCode: 'USD',
+          currencyScale: 2,
+        );
+        await tester.pumpWidget(
+          ProviderScope(
+            child: MaterialApp(
+              theme: AppTheme.light,
+              home: Scaffold(
+                body: scheduled
+                    ? const ScheduleEditorDialog(
+                        profile: profile,
+                        categories: categories,
+                      )
+                    : const TransactionDialog(
+                        profile: profile,
+                        categories: categories,
+                      ),
+              ),
+            ),
+          ),
+        );
+        final field = find.widgetWithText(TextField, 'Amount (USD)');
+        String text() => tester.widget<TextField>(field).controller!.text;
+        // Changing a switch rebuilds the form between two keystrokes.
+        Future<void> rebuild() async {
+          final toggle = find.byType(SwitchListTile);
+          await tester.ensureVisible(toggle);
+          await tester.tap(toggle);
+          await tester.pumpAndSettle();
+        }
+
+        await tester.enterText(field, '1,');
+        for (final key in ['0', '0', '0']) {
+          await rebuild();
+          await tester.enterText(field, '${text()}$key');
+        }
+        expect(text(), '1000');
+      },
+    );
+  }
+
   for (final (code, scale, valid) in [
     ('JPY', 0, '125'),
     ('USD', 2, '12.50'),

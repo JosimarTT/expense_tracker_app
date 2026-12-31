@@ -2,7 +2,57 @@ import 'package:expense_tracker_app/core/money/amount_input_formatter.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+/// The text after typing [keys] one at a time.
+String type(String keys, {int scale = 2, String separator = '.'}) {
+  final formatter = AmountInputFormatter(scale, decimalSeparator: separator);
+  var value = TextEditingValue.empty;
+  for (final key in keys.split('')) {
+    final text = '${value.text}$key';
+    value = formatter.formatEditUpdate(
+      value,
+      TextEditingValue(
+        text: text,
+        selection: TextSelection.collapsed(offset: text.length),
+      ),
+    );
+  }
+  return value.text;
+}
+
 void main() {
+  for (final (keys, separator, result) in [
+    ('1,000', '.', '1000'),
+    ('12,500', '.', '12500'),
+    ('1,000,000', '.', '1000000'),
+    ('1,000.50', '.', '1000.50'),
+    ('1.000', ',', '1000'),
+    ('1.000,50', ',', '1000,50'),
+    // The decimal key, and either key up to the currency's decimals.
+    ('1.000', '.', '1.00'),
+    ('1,000', ',', '1,00'),
+    ('12,50', '.', '12.50'),
+    ('12.50', ',', '12,50'),
+    ('0,500', '.', '0.50'),
+  ]) {
+    test('Typing $keys with a "$separator" decimal gives $result', () {
+      expect(type(keys, separator: separator), result);
+    });
+  }
+
+  test('Grouping is dropped without decimals and kept apart with three', () {
+    expect(type('1,000', scale: 0), '1000');
+    expect(type('1,000', scale: 3), '1.000');
+  });
+
+  test('Pasted grouping is read, but not with a decimal part', () {
+    TextEditingValue paste(String text) => AmountInputFormatter(
+      2,
+      decimalSeparator: '.',
+    ).formatEditUpdate(TextEditingValue.empty, TextEditingValue(text: text));
+    expect(paste('1,000').text, '1000');
+    expect(paste('1,234.56').text, '');
+  });
+
   for (final scale in [0, 2, 3]) {
     group('Amount input with $scale decimal places', () {
       late AmountInputFormatter formatter;

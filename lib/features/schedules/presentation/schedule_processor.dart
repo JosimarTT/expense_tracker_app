@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/providers.dart';
 import '../../../app/today_provider.dart';
+import '../../../core/errors/error_message.dart';
 import '../../profiles/domain/profile.dart';
 import 'schedules_page.dart';
 
@@ -24,8 +25,10 @@ class _ScheduleProcessorState extends ConsumerState<ScheduleProcessor>
     with WidgetsBindingObserver {
   bool _running = false;
   bool _again = false;
-  List<LocalProfile> _failedProfiles = [];
-  List<LocalProfile> _failedSavings = [];
+
+  /// The reason for each failure, by profile ID.
+  Map<String, String> _failedPosting = {};
+  Map<String, String> _failedSavings = {};
 
   Future<void> _review(LocalProfile profile) async {
     await Navigator.of(context).push<void>(
@@ -74,31 +77,31 @@ class _ScheduleProcessorState extends ConsumerState<ScheduleProcessor>
     }
     setState(() {
       _running = true;
-      _failedProfiles = [];
-      _failedSavings = [];
+      _failedPosting = {};
+      _failedSavings = {};
     });
     do {
       _again = false;
-      final failures = <LocalProfile>[];
-      final savingsFailures = <LocalProfile>[];
+      final failures = <String, String>{};
+      final savingsFailures = <String, String>{};
       final repository = ref.read(scheduleRepositoryProvider);
       for (final profile in [...widget.profiles]) {
         try {
           await repository.postDueAutomatic(profile.id, clock.now());
-        } on Object {
-          failures.add(profile);
+        } on Object catch (error) {
+          failures[profile.id] = errorMessage(error);
         }
         try {
           await ref
               .read(savingsRepositoryProvider)
               .recalculateUnusedMoney(profile.id, clock.now());
-        } on Object {
-          savingsFailures.add(profile);
+        } on Object catch (error) {
+          savingsFailures[profile.id] = errorMessage(error);
         }
       }
       if (!mounted) return;
       setState(() {
-        _failedProfiles = failures;
+        _failedPosting = failures;
         _failedSavings = savingsFailures;
       });
     } while (_again && mounted);
@@ -109,35 +112,35 @@ class _ScheduleProcessorState extends ConsumerState<ScheduleProcessor>
   Widget build(BuildContext context) => Column(
     children: [
       if (_running) const LinearProgressIndicator(),
-      for (final profile in _failedSavings.where(
-        (failed) => widget.profiles.any((profile) => profile.id == failed.id),
-      ))
-        MaterialBanner(
-          content: Text(
-            'Unused money savings for "${profile.name}" could not be updated. Check transaction amounts and try again.',
-          ),
-          actions: [
-            TextButton(
-              onPressed: _running ? null : _process,
-              child: const Text('Retry savings'),
+      for (final profile in widget.profiles)
+        if (_failedSavings[profile.id] case final reason?)
+          MaterialBanner(
+            content: Text(
+              'Unused money savings for "${profile.name}" could not be updated. '
+              'Check transaction amounts and try again.\n$reason',
             ),
-          ],
-        ),
-      for (final profile in _failedProfiles.where(
-        (failed) => widget.profiles.any((profile) => profile.id == failed.id),
-      ))
-        MaterialBanner(
-          content: Text(
-            'Automatic transactions in "${profile.name}" need attention. '
-            'Review your schedules to check categories and resolve posting issues.',
+            actions: [
+              TextButton(
+                onPressed: _running ? null : _process,
+                child: const Text('Retry savings'),
+              ),
+            ],
           ),
-          actions: [
-            TextButton(
-              onPressed: _running ? null : () => _review(profile),
-              child: const Text('Review schedules'),
+      for (final profile in widget.profiles)
+        if (_failedPosting[profile.id] case final reason?)
+          MaterialBanner(
+            content: Text(
+              'Automatic transactions in "${profile.name}" need attention. '
+              'Review your schedules to check categories and resolve posting '
+              'issues.\n$reason',
             ),
-          ],
-        ),
+            actions: [
+              TextButton(
+                onPressed: _running ? null : () => _review(profile),
+                child: const Text('Review schedules'),
+              ),
+            ],
+          ),
       Expanded(child: widget.child),
     ],
   );

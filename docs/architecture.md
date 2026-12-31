@@ -19,7 +19,7 @@ read a remote database.
 | Images | `flutter_svg` | Renders the bundled category, avatar, navigation and mascot artwork. |
 | Due reminders | `flutter_local_notifications` + `timezone` | Scheduled by the operating system, so nothing runs in the background. Times are passed as UTC instants. |
 | Backup files | `file_picker` | The system's save and open dialogs, with no storage permission. |
-| Formatting | `intl` + `material_ui` localizations | Amounts follow the device locale, or `en_US` when `intl` has no number data for its language; input accepts a comma or dot and shows the locale's. The app is in English only: dates and pickers use US order in the US region and day-first (`en_GB`) elsewhere, set in `lib/app/expense_tracker_app.dart`. |
+| Formatting | `intl` + `material_ui` localizations | Amounts follow the device locale, or `en_US` when `intl` has no number data for its language; input accepts a comma or dot as the decimal and shows the locale's; if the locale's grouping character is followed by more digits than the currency has decimals, it is dropped as grouping. The app is in English only: dates and pickers use US order in the US region and day-first (`en_GB`) elsewhere, set in `lib/app/expense_tracker_app.dart`. |
 | Code generation | `drift_dev` + `build_runner` | Generates and statically checks database bindings. |
 
 Do not add `sqflite` alongside Drift. The default `drift_flutter` opener manages
