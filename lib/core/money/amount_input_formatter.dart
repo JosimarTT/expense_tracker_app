@@ -4,7 +4,8 @@ import 'package:flutter/services.dart';
 /// becomes [decimalSeparator], because a keypad may only offer the other one.
 /// If the one typed is the region's grouping character and more digits follow
 /// than `scale` allows, it was meant as grouping and is dropped, so "1,000" is
-/// a thousand rather than 1.00.
+/// a thousand rather than 1.00. With three decimals the digits cannot tell, so
+/// the region decides: its grouping character is never a decimal.
 ///
 /// It remembers what was typed, so a field must keep one instance.
 class AmountInputFormatter extends TextInputFormatter {
@@ -26,16 +27,39 @@ class AmountInputFormatter extends TextInputFormatter {
     TextEditingValue oldValue,
     TextEditingValue newValue,
   ) {
+    final grouping = decimalSeparator == ',' ? '.' : ',';
+    if (scale >= 3 && newValue.text.contains(grouping)) {
+      return _withoutGrouping(oldValue, newValue, grouping);
+    }
     final text = newValue.text.replaceAll(',', '.');
     if (!text.contains('.')) {
       _typedGrouping = false;
     } else if (!oldValue.text.contains(decimalSeparator)) {
-      _typedGrouping = newValue.text.contains(
-        decimalSeparator == ',' ? '.' : ',',
-      );
+      _typedGrouping = newValue.text.contains(grouping);
     }
     if (!_pattern.hasMatch(text)) return _ungrouped(newValue, text) ?? oldValue;
     return newValue.copyWith(text: text.replaceAll('.', decimalSeparator));
+  }
+
+  /// Ignores a typed [grouping] character, and drops it from pasted text that
+  /// is grouped in threes.
+  TextEditingValue _withoutGrouping(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+    String grouping,
+  ) {
+    final typed = newValue.text.length == oldValue.text.length + 1;
+    final mark = RegExp.escape(grouping);
+    final decimal = RegExp.escape(decimalSeparator);
+    final grouped = RegExp(
+      '^[0-9]{1,3}($mark[0-9]{3})+($decimal[0-9]{0,$scale})?\$',
+    );
+    if (typed || !grouped.hasMatch(newValue.text)) return oldValue;
+    final text = newValue.text.replaceAll(grouping, '');
+    return TextEditingValue(
+      text: text,
+      selection: TextSelection.collapsed(offset: text.length),
+    );
   }
 
   /// [text] without its separator, or null unless that separator was grouping.

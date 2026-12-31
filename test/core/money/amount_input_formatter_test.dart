@@ -39,9 +39,21 @@ void main() {
     });
   }
 
-  test('Grouping is dropped without decimals and kept apart with three', () {
+  test('Grouping is dropped without decimals', () {
     expect(type('1,000', scale: 0), '1000');
-    expect(type('1,000', scale: 3), '1.000');
+  });
+
+  test('With three decimals the region tells grouping from decimals', () {
+    expect(type('1,000', scale: 3), '1000');
+    expect(type('1.500', scale: 3), '1.500');
+    expect(type('1.000', scale: 3, separator: ','), '1000');
+    expect(type('1,500', scale: 3, separator: ','), '1,500');
+    TextEditingValue paste(String text) => AmountInputFormatter(
+      3,
+      decimalSeparator: '.',
+    ).formatEditUpdate(TextEditingValue.empty, TextEditingValue(text: text));
+    expect(paste('1,234.567').text, '1234.567');
+    expect(paste('1,25').text, '');
   });
 
   test('Pasted grouping is read, but not with a decimal part', () {
@@ -125,7 +137,8 @@ void main() {
               previous,
               TextEditingValue(text: input, selection: selection),
             ),
-            scale == 0
+            // With three decimals a dot is this region's grouping.
+            scale == 0 || (scale == 3 && input == '1.25')
                 ? previous
                 : const TextEditingValue(text: '1,25', selection: selection),
           );
@@ -140,9 +153,9 @@ void main() {
             previous,
             const TextEditingValue(text: '1,25', selection: selection),
           ),
-          scale == 0
-              ? previous
-              : const TextEditingValue(text: '1.25', selection: selection),
+          scale == 2
+              ? const TextEditingValue(text: '1.25', selection: selection)
+              : previous,
         );
       });
 

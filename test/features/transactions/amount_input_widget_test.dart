@@ -118,7 +118,7 @@ void main() {
             await tester.enterText(field, invalid);
             expect(tester.widget<TextField>(field).controller!.text, valid);
           }
-          if (scale > 0) {
+          if (scale == 2) {
             await tester.enterText(field, '1,25');
             expect(tester.widget<TextField>(field).controller!.text, '1.25');
           }
