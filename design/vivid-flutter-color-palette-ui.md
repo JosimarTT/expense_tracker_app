@@ -392,8 +392,8 @@ instruction that all current buttons already implement one.
   `onSurface` symbol. It carries no accent color, so it suits every palette.
 - The badge is decorative; the selector's textual code/name carries its meaning.
 - Currency picker dialog: max width 480 and 85% of available height; padding 20.
-- Picker rows show the ISO code, currency name and formatted example on three
-  lines. The example wraps and is never truncated.
+- Picker rows show the ISO code and currency name on two lines, with no
+  formatted example.
 - Picker rows center the badge, text and check vertically. The selected row
   has a trailing check and its own fill: `primaryContainer` in light mode, and
   in dark mode 20% `primary` blended over the unselected row color.
