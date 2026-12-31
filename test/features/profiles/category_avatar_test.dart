@@ -112,6 +112,14 @@ void main() {
     );
     final option = find.byKey(const ValueKey('category-icon-insurance'));
     await tester.ensureVisible(option);
+    // The default tile size, as in lists, in a button that stays 48px.
+    expect(
+      tester.getSize(
+        find.descendant(of: option, matching: find.byType(CategoryAvatar)),
+      ),
+      const Size(40, 40),
+    );
+    expect(tester.getSize(option), const Size(48, 48));
     await tester.tap(option);
     await tester.pumpAndSettle();
     expect(tester.getSemantics(option), isSemantics(isSelected: true));
@@ -167,9 +175,23 @@ void main() {
     }
   });
 
-  test('Category artwork uses only the artwork colors, without shades', () {
+  test('Category artwork uses only the colors of its style', () {
     // The fills listed in the design document, the outline and white.
-    const allowed = {
+    const redrawn = {'lunch_box'};
+    const current = {
+      '#46C97D',
+      '#20B866',
+      '#2CA1FA',
+      '#188CE6',
+      '#EB5264',
+      '#D93B4E',
+      '#FDD5B1',
+      '#F9B584',
+      '#E6F3FF',
+      '#080A0D',
+      '#FFFFFF',
+    };
+    const previous = {
       '#F47C68',
       '#6FA3E0',
       '#7CC686',
@@ -192,6 +214,7 @@ void main() {
           .allMatches(File(asset).readAsStringSync())
           .map((match) => match[0]!)
           .toSet();
+      final allowed = redrawn.contains(key) ? current : previous;
       expect(colors.difference(allowed), isEmpty, reason: asset);
     }
   });

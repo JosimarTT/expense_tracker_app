@@ -235,11 +235,12 @@ class _CategoryEditorDialogState extends ConsumerState<CategoryEditorDialog> {
     isSelected: _icon == key,
     onPressed: _saving ? null : () => setState(() => _icon = key),
     style: IconButton.styleFrom(
+      padding: const EdgeInsets.all(4),
       backgroundColor: _icon == key
           ? Theme.of(context).colorScheme.secondaryContainer
           : null,
     ),
-    icon: CategoryAvatar(iconKey: key, colorArgb: _color, radius: 16),
+    icon: CategoryAvatar(iconKey: key, colorArgb: _color),
   );
 
   @override
