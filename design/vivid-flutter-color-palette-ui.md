@@ -172,6 +172,7 @@ follow the category's color or the palette.
 | butter | #FACF57 | teal | #5FC2BC |
 | honey | #FFB23E | sky | #B5DCF5 |
 | apricot | #F9A352 | cream | #FFF6EA |
+| pink | #FDC9BD | | |
 
 White details stay #FFFFFF.
 

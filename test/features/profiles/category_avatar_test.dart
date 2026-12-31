@@ -182,6 +182,7 @@ void main() {
       '#5FC2BC',
       '#B5DCF5',
       '#FFF6EA',
+      '#FDC9BD',
       '#4A3E36',
       '#FFFFFF',
     };
