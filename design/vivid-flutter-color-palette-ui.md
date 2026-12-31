@@ -386,10 +386,14 @@ instruction that all current buttons already implement one.
 
 - Selector row: warm fill, input border, 20px radius; show symbol, ISO code,
   currency name, a formatted example, and the search affordance.
+- Every formatted example is `12,345` plus the currency's decimals, written as
+  the device region writes it.
 - Symbol badge, in both modes: `surface` fill, `outlineVariant` border and
   `onSurface` symbol. It carries no accent color, so it suits every palette.
 - The badge is decorative; the selector's textual code/name carries its meaning.
 - Currency picker dialog: max width 480 and 85% of available height; padding 20.
+- Picker rows show the ISO code, currency name and formatted example on three
+  lines. The example wraps and is never truncated.
 - Picker rows center the badge, text and check vertically. The selected row
   has a trailing check and its own fill: `primaryContainer` in light mode, and
   in dark mode 20% `primary` blended over the unselected row color.

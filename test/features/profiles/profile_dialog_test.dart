@@ -338,6 +338,15 @@ void main() {
     }
   }
 
+  testWidgets('the example shows the chosen currency with its decimals', (
+    tester,
+  ) async {
+    await _openForm(tester, _RecordingRepository());
+    expect(find.text(r'Example: $12,345.67'), findsOneWidget);
+    await tapVisible(tester, find.byKey(const ValueKey('quick-currency-JPY')));
+    expect(find.text('Example: ¥12,345'), findsOneWidget);
+  });
+
   testWidgets('blank names validate inline without saving', (tester) async {
     final repository = _RecordingRepository();
     await _openForm(tester, repository);

@@ -164,6 +164,17 @@ class _CurrencyPickerDialogState extends State<CurrencyPickerDialog> {
                                                   : colors.onSurfaceVariant,
                                             ),
                                       ),
+                                      Text(
+                                        currencyExample(context, currency),
+                                        style: theme.textTheme.bodyMedium
+                                            ?.copyWith(
+                                              color:
+                                                  currency.code ==
+                                                      widget.selectedCode
+                                                  ? colors.onPrimaryContainer
+                                                  : colors.onSurface,
+                                            ),
+                                      ),
                                     ],
                                   ),
                                 ),

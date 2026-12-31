@@ -1,13 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/widgets/device_locale.dart';
 import '../../../app/providers.dart';
 import '../../../app/theme/app_colors.dart';
 import '../../../app/theme/app_palette.dart';
 import '../../../core/errors/error_message.dart';
 import '../../../core/money/currency.dart';
-import '../../../core/money/money_format.dart';
 import '../../../core/widgets/adaptive_form.dart';
 import '../../../core/widgets/selection_badge.dart';
 import '../domain/profile.dart';
@@ -164,7 +162,6 @@ class _ProfileDialogState extends ConsumerState<ProfileDialog> {
     final nameError = _validateName(_name.text, profiles);
     final nameIsValid = profilesState.asData != null && nameError == null;
     final currency = Currency.fromCode(_currency);
-    final locale = deviceLocale(context);
     final content = ConstrainedBox(
       constraints: BoxConstraints(
         maxWidth: 520,
@@ -299,7 +296,7 @@ class _ProfileDialogState extends ConsumerState<ProfileDialog> {
                     leading: CurrencyBadge(code: _currency),
                     title: Text('$_currency - ${currency.name}'),
                     subtitle: Text(
-                      'Example: ${formatMoney(1250, _currency, currency.scale, locale: locale)}',
+                      'Example: ${currencyExample(context, currency)}',
                     ),
                     trailing: const Icon(Icons.search),
                     onTap: _saving ? null : _chooseCurrency,

@@ -3,10 +3,21 @@ import 'package:intl/intl.dart';
 
 import '../../../app/theme/app_colors.dart';
 import '../../../core/money/currency.dart';
+import '../../../core/money/money_format.dart';
+import '../../../core/widgets/device_locale.dart';
 
 // Simple currency symbols don't vary by locale, and intl throws for some.
 String _currencySymbol(String code) =>
     NumberFormat.simpleCurrency(locale: 'en_US', name: code).currencySymbol;
+
+/// A sample amount as the profile will show it: five whole digits, enough for
+/// grouping, and every decimal place of [currency].
+String currencyExample(BuildContext context, Currency currency) => formatMoney(
+  int.parse('123456789'.substring(0, 5 + currency.scale)),
+  currency.code,
+  currency.scale,
+  locale: deviceLocale(context),
+);
 
 class CurrencyBadge extends StatelessWidget {
   const CurrencyBadge({required this.code, super.key});

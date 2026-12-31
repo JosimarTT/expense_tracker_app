@@ -45,6 +45,28 @@ Future<void> _openPicker(
 }
 
 void main() {
+  testWidgets('every row shows the currency formatted with its decimals', (
+    tester,
+  ) async {
+    await _openPicker(tester);
+    final search = find.widgetWithText(TextField, 'Search currencies');
+    for (final currency in Currency.supported) {
+      await tester.enterText(search, currency.code);
+      await tester.pumpAndSettle();
+      final row = find.byKey(ValueKey('currency-${currency.code}'));
+      final digits = switch (currency.scale) {
+        0 => '12,345',
+        3 => '12,345.678',
+        _ => '12,345.67',
+      };
+      expect(
+        find.descendant(of: row, matching: find.textContaining(digits)),
+        findsOneWidget,
+        reason: currency.code,
+      );
+    }
+  });
+
   testWidgets('search keeps codes, names, badges and selection clear', (
     tester,
   ) async {
