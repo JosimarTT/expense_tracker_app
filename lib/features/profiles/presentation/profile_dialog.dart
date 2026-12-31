@@ -177,24 +177,11 @@ class _ProfileDialogState extends ConsumerState<ProfileDialog> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          editing ? 'Edit profile' : 'Create local profile',
-                          style: theme.textTheme.titleLarge,
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          'Make it yours.',
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            color: colors.onSurfaceVariant,
-                          ),
-                        ),
-                      ],
+                    child: Text(
+                      editing ? 'Edit profile' : 'Create local profile',
+                      style: theme.textTheme.titleLarge,
                     ),
                   ),
                   IconButton(

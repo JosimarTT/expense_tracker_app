@@ -114,6 +114,13 @@ void main() {
     expect(find.textContaining('this device'), findsNothing);
   });
 
+  testWidgets('the header has no subtitle', (tester) async {
+    await _openForm(tester, _RecordingRepository());
+
+    expect(find.text('Create local profile'), findsOneWidget);
+    expect(find.text('Make it yours.'), findsNothing);
+  });
+
   for (final brightness in Brightness.values) {
     for (final (size, scale, palette) in [
       (const Size(320, 568), 2.0, AppPalette.honey),
