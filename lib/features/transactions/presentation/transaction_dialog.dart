@@ -8,14 +8,13 @@ import '../../../core/money/amount_input_formatter.dart';
 import '../../../core/money/decimal_input.dart';
 import '../../../core/money/money_format.dart';
 import '../../../core/widgets/adaptive_form.dart';
-import '../../../core/widgets/app_dropdown.dart';
 import '../../../core/widgets/date_field.dart';
 import '../../profiles/domain/profile.dart';
 import '../../profiles/presentation/profile_money.dart';
 import '../domain/financial_transaction.dart';
 import '../domain/transaction_filter.dart';
 import 'category_grid.dart';
-import 'transaction_type_icon.dart';
+import 'transaction_type_switch.dart';
 import '../../profiles/domain/category.dart';
 
 class TransactionDialog extends ConsumerStatefulWidget {
@@ -234,6 +233,20 @@ class _TransactionDialogState extends ConsumerState<TransactionDialog> {
       mainAxisSize: MainAxisSize.min,
       spacing: 12,
       children: [
+        TransactionTypeSwitch(
+          types: [
+            for (final type in TransactionType.values)
+              if (_activeCategories(type).isNotEmpty || type == _type) type,
+          ],
+          selected: _type,
+          onChanged: _saving
+              ? null
+              : (type) => setState(() {
+                  _type = type;
+                  _paidFromSavings = false;
+                  _categoryId = _defaultCategoryId(_type);
+                }),
+        ),
         TextField(
           controller: _amount,
           inputFormatters: [_amountFormatter],
@@ -244,30 +257,6 @@ class _TransactionDialogState extends ConsumerState<TransactionDialog> {
           decoration: InputDecoration(
             labelText: 'Amount (${widget.profile.currencyCode})',
           ),
-        ),
-        AppDropdown<TransactionType>(
-          value: _type,
-          decoration: const InputDecoration(labelText: 'Type'),
-          options: [
-            for (final type in TransactionType.values)
-              if (_selectableCategories.any(
-                    (category) => category.type == type && !category.isArchived,
-                  ) ||
-                  type == _type)
-                DropdownOption(
-                  value: type,
-                  label: type.label,
-                  leading: TransactionTypeIcon(type: type),
-                ),
-          ],
-          onChanged: _saving
-              ? null
-              : (value) => setState(() {
-                  if (value == _type) return;
-                  _type = value!;
-                  _paidFromSavings = false;
-                  _categoryId = _defaultCategoryId(_type);
-                }),
         ),
         Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,

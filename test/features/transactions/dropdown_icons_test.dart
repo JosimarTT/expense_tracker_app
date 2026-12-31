@@ -54,31 +54,44 @@ void main() {
   String categoryIcon(WidgetTester tester) =>
       tester.widget<CategoryAvatar>(find.byType(CategoryAvatar)).iconKey;
 
-  for (final (name, form) in [
-    (
-      'Transaction',
+  testWidgets('Transaction form shows the icon of the chosen type', (
+    tester,
+  ) async {
+    await show(
+      tester,
       const TransactionDialog(profile: profile, categories: categories),
-    ),
-    (
-      'Schedule',
-      const ScheduleEditorDialog(profile: profile, categories: categories),
-    ),
-  ]) {
-    testWidgets('$name form shows type and category icons', (tester) async {
-      await show(tester, form);
-      expect(inType(Icons.call_made_rounded), findsOneWidget);
-      expect(categoryIcon(tester), 'food');
+    );
+    final types = find.byType(SegmentedButton<TransactionType>);
+    Finder inSwitch(IconData icon) =>
+        find.descendant(of: types, matching: find.byIcon(icon));
+    expect(inSwitch(Icons.call_made_rounded), findsOneWidget);
+    expect(inSwitch(Icons.call_received_rounded), findsNothing);
+    expect(categoryIcon(tester), 'food');
 
-      await tester.ensureVisible(typeField);
-      await tester.tap(typeField);
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Income').last);
-      await tester.pumpAndSettle();
-      expect(inType(Icons.call_received_rounded), findsOneWidget);
-      expect(inType(Icons.call_made_rounded), findsNothing);
-      expect(categoryIcon(tester), 'salary');
-    });
-  }
+    await tester.tap(find.text('Income'));
+    await tester.pumpAndSettle();
+    expect(inSwitch(Icons.call_received_rounded), findsOneWidget);
+    expect(inSwitch(Icons.call_made_rounded), findsNothing);
+    expect(categoryIcon(tester), 'salary');
+  });
+
+  testWidgets('Schedule form shows type and category icons', (tester) async {
+    await show(
+      tester,
+      const ScheduleEditorDialog(profile: profile, categories: categories),
+    );
+    expect(inType(Icons.call_made_rounded), findsOneWidget);
+    expect(categoryIcon(tester), 'food');
+
+    await tester.ensureVisible(typeField);
+    await tester.tap(typeField);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Income').last);
+    await tester.pumpAndSettle();
+    expect(inType(Icons.call_received_rounded), findsOneWidget);
+    expect(inType(Icons.call_made_rounded), findsNothing);
+    expect(categoryIcon(tester), 'salary');
+  });
 
   testWidgets('Category editor shows the type icons', (tester) async {
     await show(tester, const CategoryEditorDialog(profile: profile));

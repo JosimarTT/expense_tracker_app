@@ -135,7 +135,7 @@ White foregrounds are `#FFFFFF`; transparent surface tint is intentional.
 
 ### 3.6 Category colors
 
-Users choose from these twelve, in `CategoryPresentationOptions.colors`. Stone is
+Users choose from these twelve, in `CategoryOptions.colors`. Stone is
 the default for new and unknown categories.
 
 | Name | Hex | Name | Hex |
@@ -150,7 +150,8 @@ the default for new and unknown categories.
 These color the tiles, charts, filters and row tints. The drawings have their own, stronger colors (3.7).
 
 Row tint: transaction rows, Home's due-entry rows, the active categories in
-Manage categories and the Due and Upcoming cards of the Schedules page are filled
+Manage categories, the Due and Upcoming cards of the Schedules page and the tiles
+of the category grid (7.5) are filled
 with the category color mixed into the card surface, 30% in light and 16% in dark
 mode (`CategoryAvatar.rowTint`), without an outline. Weaker light tints vanish into
 `scaffoldBg`. On this fill use `onSurface` or the body text color, also for icon
@@ -445,16 +446,28 @@ instruction that all current buttons already implement one.
   artwork tile, profiles their avatar. Other options have no icon.
 - Category grid (`CategoryGrid`), in the transaction form only: a "Category"
   `labelLarge` label, 4px, then every offered category at once, by name. A tile has
-  no card or border: 8px vertical and 4px side padding, the 40px artwork tile, 4px and
-  the centered name in `bodyMedium`, in the body text color. The selected tile has the
-  picker's selected fill, 16px corners, a 2px `primary` border and the selection badge
-  (6.2), which overlaps the top-right corner by 5px as on avatar cards (7.1). Selecting
-  moves no content. Tiles are equally wide, at least 76px, with 8px gaps, so the badge
-  touches no neighbor; in the last column it extends into the form's side padding.
-  A name with a longer word lowers the number of columns, never below two, so that no
-  word breaks. Names wrap to two lines, then end in an ellipsis; a word that still
-  does not fit stays on one line with an ellipsis. A long press shows the full name.
-  Tapping a tile closes the keyboard.
+  the 32px artwork tile on the left and the name beside it in `bodyMedium`, in the
+  body text color, centered vertically. It has 4px side and 6px vertical padding, a
+  6px icon gap, 16px corners, a minimum height of 48 and the category's row tint
+  (3.6). The selected tile keeps its tint and adds a 2px `primary` border and the
+  selection badge (6.2), which overlaps the top-right corner by 5px as on avatar
+  cards (7.1). Selecting moves no content. There are three equally wide columns,
+  with 8px gaps, so the badge touches no neighbor; in the last column it extends
+  into the form's side padding. There are two columns when a tile would be narrower
+  than 46px plus 50px grown with the name's text scale. Tiles in a row are equally
+  high. Names wrap to two lines, then end in an ellipsis; a word that does not fit
+  stays on one line with an ellipsis rather than lowering the number of columns. A
+  long press shows the full name. Tapping a tile closes the keyboard.
+- The transaction form chooses its type with a switch (`TransactionTypeSwitch`, a
+  Material `SegmentedButton`), the first field, at the form's width: Income,
+  Expense and Savings in `bodyLarge`, without the types that have no active
+  category. The selected segment has the picker's selected fill and the type's icon
+  (`TransactionTypeIcon`) in place of the check. It has 16px corners, the input
+  resting border and a minimum height of 48. Segments stack when a label does not
+  fit beside the others. Tapping one closes the keyboard. The schedule and category
+  forms keep their type dropdowns.
+- The category form shows Color, then Icon. Icons are grouped by theme under
+  `bodyMedium` titles, all visible, in the chosen color.
 - Pick dates with `DateField`: an input with a label, the date and a calendar
   icon, tappable as a whole. An optional date has a clear button. Do not use a
   text button for a date.

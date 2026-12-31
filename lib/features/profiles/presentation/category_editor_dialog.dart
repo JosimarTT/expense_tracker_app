@@ -229,6 +229,19 @@ class _CategoryEditorDialogState extends ConsumerState<CategoryEditorDialog> {
     }
   }
 
+  Widget _iconOption(String key) => IconButton(
+    key: ValueKey('category-icon-$key'),
+    tooltip: key.replaceAll('_', ' '),
+    isSelected: _icon == key,
+    onPressed: _saving ? null : () => setState(() => _icon = key),
+    style: IconButton.styleFrom(
+      backgroundColor: _icon == key
+          ? Theme.of(context).colorScheme.secondaryContainer
+          : null,
+    ),
+    icon: CategoryAvatar(iconKey: key, colorArgb: _color, radius: 16),
+  );
+
   @override
   Widget build(BuildContext context) => AdaptiveForm(
     saving: _saving,
@@ -346,30 +359,6 @@ class _CategoryEditorDialogState extends ConsumerState<CategoryEditorDialog> {
           ),
         ],
         const SizedBox(height: 16),
-        Text('Icon', style: Theme.of(context).textTheme.labelLarge),
-        const SizedBox(height: 8),
-        Wrap(
-          spacing: 4,
-          children: [
-            for (final key in CategoryOptions.iconKeys)
-              IconButton(
-                key: ValueKey('category-icon-$key'),
-                tooltip: key.replaceAll('_', ' '),
-                onPressed: _saving ? null : () => setState(() => _icon = key),
-                style: IconButton.styleFrom(
-                  backgroundColor: _icon == key
-                      ? Theme.of(context).colorScheme.secondaryContainer
-                      : null,
-                ),
-                icon: CategoryAvatar(
-                  iconKey: key,
-                  colorArgb: _color,
-                  radius: 16,
-                ),
-              ),
-          ],
-        ),
-        const SizedBox(height: 16),
         Text('Color', style: Theme.of(context).textTheme.labelLarge),
         const SizedBox(height: 8),
         Wrap(
@@ -395,6 +384,18 @@ class _CategoryEditorDialogState extends ConsumerState<CategoryEditorDialog> {
               ),
           ],
         ),
+        const SizedBox(height: 16),
+        Text('Icon', style: Theme.of(context).textTheme.labelLarge),
+        for (final MapEntry(key: group, value: keys)
+            in CategoryOptions.iconGroups.entries) ...[
+          const SizedBox(height: 8),
+          Text(group, style: Theme.of(context).textTheme.bodyMedium),
+          const SizedBox(height: 4),
+          Wrap(
+            spacing: 4,
+            children: [for (final key in keys) _iconOption(key)],
+          ),
+        ],
         if (_error != null) ...[
           const SizedBox(height: 16),
           Text(

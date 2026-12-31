@@ -8,6 +8,17 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+/// Doubles only small sizes, as Android's large text settings do.
+class SmallTextScaler extends TextScaler {
+  const SmallTextScaler();
+
+  @override
+  double scale(double fontSize) => fontSize < 20 ? fontSize * 2 : fontSize;
+
+  @override
+  double get textScaleFactor => 2;
+}
+
 TransactionCategory category(String name) => TransactionCategory(
   id: name,
   name: name,
@@ -100,10 +111,10 @@ void main() {
   testWidgets('Only the selected tile has a border and a corner check', (
     tester,
   ) async {
-    // Two rows of four.
-    final names = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
+    // Two rows of three.
+    final names = ['A', 'B', 'C', 'D', 'E', 'F'];
     await show(tester, names);
-    expect(columns(tester, names), 4);
+    expect(columns(tester, names), 3);
     BorderSide border(String name) {
       final material = tester.widget<Material>(
         find.descendant(of: tile(name), matching: find.byType(Material)),
@@ -126,17 +137,17 @@ void main() {
     final before = content();
 
     // It has neighbors on every side but the bottom.
-    await tester.tap(tile('F'));
+    await tester.tap(tile('E'));
     await tester.pumpAndSettle();
     expect(content(), before);
     expect(
-      border('F'),
+      border('E'),
       BorderSide(color: AppTheme.light.colorScheme.primary, width: 2),
     );
     final badge = tester.getRect(find.byType(SelectionBadge));
-    final selected = tester.getRect(tile('F'));
+    final selected = tester.getRect(tile('E'));
     expect(badge.topRight, selected.topRight + const Offset(5, -5));
-    for (final name in names.where((name) => name != 'F')) {
+    for (final name in names.where((name) => name != 'E')) {
       expect(border(name), BorderSide.none);
       expect(badge.overlaps(tester.getRect(tile(name))), isFalse);
     }
@@ -156,28 +167,84 @@ void main() {
     );
   });
 
-  testWidgets('A long word lowers the number of columns', (tester) async {
-    // The test font is as wide as it is high: 13px a letter.
-    final short = ['Food', 'Car', 'Pets', 'Gym', 'Rent'];
-    await show(tester, short);
-    expect(columns(tester, short), 4);
-
-    final long = ['Food', 'Car', 'Groceries', 'Gym', 'Rent'];
-    await show(tester, long);
-    expect(columns(tester, long), 2);
-    expect(tester.getRect(tile('Car')).right, 342);
-  });
-
-  testWidgets('Two words wrap, and a word that never fits gets an ellipsis', (
+  testWidgets('Three columns of tinted tiles with the icon beside the name', (
     tester,
   ) async {
-    const long = 'Extraordinarily-long';
-    await show(tester, ['Dining out', long, 'Pets'], width: 272, scale: 2);
+    // The test font is as wide as it is high: 13px a letter.
+    final names = ['Food', 'Car', 'Groceries', 'Gym', 'Rent'];
+    await show(tester, names);
+    expect(columns(tester, names), 3);
+    expect(tester.getRect(tile('Groceries')).right, 342);
+    final icon = tester.getRect(
+      find.descendant(of: tile('Food'), matching: find.byType(CategoryAvatar)),
+    );
+    final name = tester.getRect(find.text('Food'));
+    expect(icon.size, const Size(32, 32));
+    expect(name.left, greaterThan(icon.right));
+    expect(name.center.dy, icon.center.dy);
+    expect(tester.getSize(tile('Food')).height, 48);
+    // The selected tile keeps the category's tint too.
+    for (final id in ['Food', 'Car']) {
+      expect(
+        tester
+            .widget<Material>(
+              find.descendant(of: tile(id), matching: find.byType(Material)),
+            )
+            .color,
+        CategoryAvatar.rowTint(AppTheme.light.colorScheme, 0xFF93B7E0),
+      );
+    }
+  });
+
+  testWidgets('Narrow screens and large text get two columns', (tester) async {
+    final names = ['Food', 'Car', 'Pets'];
+    await show(tester, names, width: 272);
+    expect(columns(tester, names), 2);
+    await show(tester, names, scale: 2);
+    expect(columns(tester, names), 2);
+  });
+
+  testWidgets('Columns follow how much the name grows', (tester) async {
+    final names = ['Food', 'Car', 'Pets'];
+    tester.view.physicalSize = const Size(400, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        home: MediaQuery(
+          data: const MediaQueryData(textScaler: SmallTextScaler()),
+          child: Scaffold(
+            body: CategoryGrid(
+              categories: [for (final name in names) category(name)],
+              selectedId: 'Food',
+              onSelected: null,
+            ),
+          ),
+        ),
+      ),
+    );
+    expect(columns(tester, names), 2);
+  });
+
+  testWidgets('A long word is cut and a long press shows the name', (
+    tester,
+  ) async {
+    const long = 'Entertainment';
+    const names = ['Gym card', long, 'Pets'];
+    await show(tester, names);
     expect(tester.takeException(), isNull);
     RenderParagraph text(String name) => tester.renderObject(find.text(name));
-    expect(columns(tester, ['Dining out', long, 'Pets']), 2);
+    expect(columns(tester, names), 3);
     expect(text(long).didExceedMaxLines, isTrue);
     expect(text(long).size.height, text('Pets').size.height);
+    // Two words wrap, and their neighbors are as high.
+    expect(text('Gym card').size.height, 2 * text('Pets').size.height);
+    final heights = {
+      for (final name in names) tester.getSize(tile(name)).height,
+    };
+    expect(heights, hasLength(1));
+    expect(heights.single, greaterThan(48));
     await tester.longPress(tile(long));
     await tester.pumpAndSettle();
     expect(find.text(long), findsNWidgets(2));

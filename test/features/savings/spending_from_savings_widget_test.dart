@@ -2,7 +2,6 @@ import 'package:drift/native.dart';
 import 'package:expense_tracker_app/app/expense_tracker_app.dart';
 import 'package:expense_tracker_app/app/providers.dart';
 import 'package:expense_tracker_app/core/database/app_database.dart';
-import 'package:expense_tracker_app/core/widgets/app_dropdown.dart';
 import 'package:expense_tracker_app/features/profiles/data/local_profile_repository.dart';
 import 'package:expense_tracker_app/features/profiles/domain/profile.dart';
 import 'package:expense_tracker_app/features/transactions/data/local_transaction_repository.dart';
@@ -67,12 +66,13 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  Future<void> chooseType(WidgetTester tester, String from, String to) async {
-    final dropdown = find.byType(AppDropdown<TransactionType>);
-    await tester.ensureVisible(dropdown);
-    await tester.tap(dropdown);
-    await tester.pumpAndSettle();
-    await tester.tap(find.text(to).last);
+  Future<void> chooseType(WidgetTester tester, String type) async {
+    final segment = find.descendant(
+      of: find.byType(SegmentedButton<TransactionType>),
+      matching: find.text(type),
+    );
+    await tester.ensureVisible(segment);
+    await tester.tap(segment);
     await tester.pumpAndSettle();
   }
 
@@ -94,9 +94,9 @@ void main() {
     expect(tester.widget<SwitchListTile>(paidSwitch).value, isTrue);
 
     // Another type hides the switch and drops the mark.
-    await chooseType(tester, 'Expense', 'Income');
+    await chooseType(tester, 'Income');
     expect(paidSwitch, findsNothing);
-    await chooseType(tester, 'Income', 'Expense');
+    await chooseType(tester, 'Expense');
     expect(tester.widget<SwitchListTile>(paidSwitch).value, isFalse);
     await tester.ensureVisible(paidSwitch);
     await tester.tap(paidSwitch);

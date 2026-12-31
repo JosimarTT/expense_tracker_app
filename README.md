@@ -46,8 +46,9 @@ The phone's own backups (Google or iCloud) may include the database.
 - **Due reminders:** an optional switch in the Settings tab notifies at 9:00 on the
   day an entry you confirm yourself is due, for all profiles. Amounts are left out.
 - **Categories:** 12 starter categories per profile, plus custom ones with
-  predefined icons and colors. Categories can be archived and restored; ones without
-  transactions or unfinished schedules can be deleted.
+  a choice of 100 icons, grouped by theme, and 12 colors. Categories can be
+  archived and restored; ones without transactions or unfinished schedules can be
+  deleted.
 
 Savings are records only: the app has no accounts or balances and moves no money.
 

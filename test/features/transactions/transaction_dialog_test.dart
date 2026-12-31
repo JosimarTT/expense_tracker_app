@@ -5,7 +5,6 @@ import 'package:expense_tracker_app/app/providers.dart';
 import 'package:expense_tracker_app/app/theme/app_theme.dart';
 import 'package:expense_tracker_app/core/database/app_database.dart';
 import 'package:expense_tracker_app/core/widgets/adaptive_form.dart';
-import 'package:expense_tracker_app/core/widgets/app_dropdown.dart';
 import 'package:expense_tracker_app/core/widgets/date_field.dart';
 import 'package:expense_tracker_app/core/widgets/selection_badge.dart';
 import 'package:expense_tracker_app/features/profiles/data/local_category_repository.dart';
@@ -113,9 +112,7 @@ void main() {
     expect(selectedCategory(tester), 'car');
     expect(date(tester), DateTime(2025, 3, 4, 5, 6));
 
-    await tester.tap(find.byType(AppDropdown<TransactionType>));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Income').last);
+    await tester.tap(find.text('Income'));
     await tester.pumpAndSettle();
     expect(selectedCategory(tester), 'gift');
     await tester.pumpWidget(const SizedBox.shrink());
@@ -235,7 +232,7 @@ void main() {
     );
   }
 
-  for (final (width, last) in [(390.0, 'd'), (800.0, 'e')]) {
+  for (final width in [390.0, 800.0]) {
     testWidgets('The check in the last column is not cut off at $width', (
       tester,
     ) async {
@@ -249,11 +246,12 @@ void main() {
           categories: [
             for (final id in ['a', 'b', 'c', 'd', 'e', 'f']) category(id),
           ],
-          recentCategoryIds: {TransactionType.expense: last},
+          recentCategoryIds: const {TransactionType.expense: 'c'},
         ),
       );
       final badge = tester.getRect(find.byType(SelectionBadge));
-      expect(badge.right, tester.getRect(find.byType(CategoryGrid)).right + 5);
+      final gridRight = tester.getRect(find.byType(CategoryGrid)).right;
+      expect(badge.right, closeTo(gridRight + 5, 0.01));
 
       final view = tester.binding.renderViews.single;
       final pixels = (await tester.runAsync(() async {
@@ -275,6 +273,71 @@ void main() {
       await tester.pumpAndSettle();
     });
   }
+
+  testWidgets('The switch offers only the types with an active category', (
+    tester,
+  ) async {
+    await open(
+      tester,
+      TransactionDialog(
+        profile: profile,
+        categories: [
+          category('food'),
+          category('salary', type: TransactionType.income),
+          category('old', type: TransactionType.savings, isArchived: true),
+        ],
+      ),
+    );
+    final types = tester.widget<SegmentedButton<TransactionType>>(
+      find.byType(SegmentedButton<TransactionType>),
+    );
+    expect(types.segments.map((segment) => segment.value), [
+      TransactionType.income,
+      TransactionType.expense,
+    ]);
+    expect(types.selected, {TransactionType.expense});
+    expect(
+      tester.getRect(find.byType(SegmentedButton<TransactionType>)).bottom,
+      lessThan(tester.getRect(find.byType(TextField).first).top),
+    );
+
+    await tester.showKeyboard(find.byType(TextField).first);
+    await tester.tap(find.text('Income'));
+    await tester.pumpAndSettle();
+    expect(tester.testTextInput.isVisible, isFalse);
+    expect(find.text('salary'), findsOneWidget);
+    expect(find.text('food'), findsNothing);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('The type switch stacks when its labels do not fit', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.devicePixelRatio = 1;
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await open(
+      tester,
+      TransactionDialog(
+        profile: profile,
+        categories: [
+          category('food'),
+          category('salary', type: TransactionType.income),
+          category('fund', type: TransactionType.savings),
+        ],
+      ),
+    );
+    expect(tester.takeException(), isNull);
+    expect(
+      tester.getRect(find.text('Expense')).top,
+      greaterThan(tester.getRect(find.text('Income')).bottom),
+    );
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pumpAndSettle();
+  });
 
   testWidgets('Saving an expense over its category limit shows a note', (
     tester,

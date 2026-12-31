@@ -2,7 +2,6 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
-import '../../../core/widgets/selected_row_fill.dart';
 import '../../../core/widgets/selection_badge.dart';
 import '../../../core/widgets/text_width.dart';
 import '../../profiles/domain/category.dart';
@@ -25,12 +24,15 @@ class CategoryGrid extends StatelessWidget {
 
   static const _gap = 8.0;
 
-  /// Fits four columns in the form on a 390px wide phone.
-  static const _minTileWidth = 76.0;
-
   @override
   Widget build(BuildContext context) {
     final style = Theme.of(context).textTheme.bodyMedium;
+    // Under this a tile holds too little of a name. The room for it grows like
+    // the name's font: Android scales large sizes much less than small ones.
+    final fontSize = style!.fontSize!;
+    final minTileWidth =
+        _CategoryTile.fixedWidth +
+        50 * MediaQuery.textScalerOf(context).scale(fontSize) / fontSize;
     final wordWidths = {
       for (final category in categories)
         category.id: category.name
@@ -41,33 +43,36 @@ class CategoryGrid extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         final width = constraints.maxWidth;
-        // Fewer columns rather than names broken inside a word.
-        final wanted = wordWidths.values.fold(
-          _minTileWidth,
-          (widest, word) => math.max(widest, word + _CategoryTile.sidePadding),
-        );
-        final columns = math.max(2, (width + _gap) ~/ (wanted + _gap));
+        final columns = (width - _gap * 2) / 3 < minTileWidth ? 2 : 3;
         final tileWidth = (width - _gap * (columns - 1)) / columns;
-        return Wrap(
+        Widget tile(TransactionCategory category) => _CategoryTile(
+          key: ValueKey('category-${category.id}'),
+          category: category,
+          selected: category.id == selectedId,
+          // An ellipsis replaces the end of a word that cannot fit.
+          maxLines:
+              wordWidths[category.id]! + _CategoryTile.fixedWidth > tileWidth
+              ? 1
+              : 2,
+          onTap: onSelected == null ? null : () => onSelected!(category.id),
+        );
+        return Column(
           spacing: _gap,
-          runSpacing: _gap,
           children: [
-            for (final category in categories)
-              SizedBox(
-                width: tileWidth,
-                child: _CategoryTile(
-                  key: ValueKey('category-${category.id}'),
-                  category: category,
-                  selected: category.id == selectedId,
-                  // An ellipsis replaces the end of a word that cannot fit.
-                  maxLines:
-                      wordWidths[category.id]! + _CategoryTile.sidePadding >
-                          tileWidth
-                      ? 1
-                      : 2,
-                  onTap: onSelected == null
-                      ? null
-                      : () => onSelected!(category.id),
+            for (var row = 0; row < categories.length; row += columns)
+              // The tiles of a row are as high as its highest.
+              IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  spacing: _gap,
+                  children: [
+                    for (var index = row; index < row + columns; index++)
+                      Expanded(
+                        child: index < categories.length
+                            ? tile(categories[index])
+                            : const SizedBox.shrink(),
+                      ),
+                  ],
                 ),
               ),
           ],
@@ -86,8 +91,12 @@ class _CategoryTile extends StatefulWidget {
     super.key,
   });
 
-  /// Left and right together.
-  static const sidePadding = 8.0;
+  static const _sidePadding = 4.0;
+  static const _iconRadius = 16.0;
+  static const _iconGap = 6.0;
+
+  /// Everything beside the name.
+  static const fixedWidth = 2 * _sidePadding + 2 * _iconRadius + _iconGap;
 
   final TransactionCategory category;
   final bool selected;
@@ -132,9 +141,7 @@ class _CategoryTileState extends State<_CategoryTile> {
           fit: StackFit.passthrough,
           children: [
             Material(
-              color: widget.selected
-                  ? selectedRowFill(colors, colors.surface)
-                  : Colors.transparent,
+              color: CategoryAvatar.rowTint(colors, widget.category.colorArgb),
               // Painted over the padding, so that selecting moves nothing.
               shape: RoundedRectangleBorder(
                 borderRadius: radius,
@@ -146,32 +153,35 @@ class _CategoryTileState extends State<_CategoryTile> {
                 focusNode: _focus,
                 onTap: widget.onTap == null ? null : _select,
                 borderRadius: radius,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: _CategoryTile.sidePadding / 2,
-                    vertical: 8,
-                  ),
-                  child: Column(
-                    spacing: 4,
-                    children: [
-                      CategoryAvatar(
-                        iconKey: widget.category.iconKey,
-                        colorArgb: widget.category.colorArgb,
-                      ),
-                      Text(
-                        widget.category.name,
-                        maxLines: widget.maxLines,
-                        overflow: TextOverflow.ellipsis,
-                        textAlign: TextAlign.center,
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          color: widget.onTap == null
-                              ? theme.disabledColor
-                              : widget.selected
-                              ? colors.onPrimaryContainer
-                              : theme.textTheme.bodyLarge?.color,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 48),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: _CategoryTile._sidePadding,
+                      vertical: 6,
+                    ),
+                    child: Row(
+                      spacing: _CategoryTile._iconGap,
+                      children: [
+                        CategoryAvatar(
+                          iconKey: widget.category.iconKey,
+                          colorArgb: widget.category.colorArgb,
+                          radius: _CategoryTile._iconRadius,
                         ),
-                      ),
-                    ],
+                        Expanded(
+                          child: Text(
+                            widget.category.name,
+                            maxLines: widget.maxLines,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              color: widget.onTap == null
+                                  ? theme.disabledColor
+                                  : theme.textTheme.bodyLarge?.color,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),

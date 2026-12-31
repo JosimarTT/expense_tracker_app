@@ -133,6 +133,9 @@ records by their time fields.
 
 ## Categories
 
+- Users create categories and pick one of the bundled icons, grouped by theme in
+  `CategoryOptions.iconGroups`. A category stores its icon key, which is also the
+  SVG's file name, so keys are never renamed or removed; updates may add more.
 - Names, icons, and colors can change, which also changes how past transactions
   are displayed.
 - Archiving hides a category from new entries and keeps its history; it can be

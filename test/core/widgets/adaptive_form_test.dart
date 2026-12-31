@@ -322,10 +322,12 @@ void main() {
         ),
       );
       final fields = find.byType(InputDecorator);
-      expect(
-        tester.getRect(fields.at(1)).top - tester.getRect(fields.at(0)).bottom,
-        12,
-      );
+      // The transaction form starts with its type switch.
+      final types = find.byType(SegmentedButton<TransactionType>);
+      final (first, second) = types.evaluate().isEmpty
+          ? (fields.at(0), fields.at(1))
+          : (types, fields.at(0));
+      expect(tester.getRect(second).top - tester.getRect(first).bottom, 12);
       await close(tester);
     });
   }

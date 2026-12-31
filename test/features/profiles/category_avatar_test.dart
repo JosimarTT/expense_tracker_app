@@ -56,6 +56,72 @@ void main() {
     },
   );
 
+  test('A hundred icons, each in one group and none without artwork', () {
+    final keys = [
+      for (final group in CategoryOptions.iconGroups.values) ...group,
+    ];
+    expect(keys, hasLength(100));
+    expect(keys.toSet(), hasLength(100));
+    // Stored in existing data, so these may never be renamed or removed.
+    expect(
+      keys,
+      containsAll([
+        'category',
+        'payments',
+        'home',
+        'grocery',
+        'directions_car',
+        'restaurant',
+        'movie',
+        'health_and_safety',
+        'school',
+        'shopping_bag',
+        'pets',
+        'flight',
+        'bolt',
+        'subscriptions',
+        'fitness_center',
+        'work',
+      ]),
+    );
+    final files = [
+      for (final file in Directory('assets/images/categories').listSync())
+        file.uri.pathSegments.last,
+    ];
+    expect(files.toSet(), {for (final key in keys) '$key.svg'});
+  });
+
+  testWidgets('Icons are grouped and one of the last group can be chosen', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    await tester.pumpWidget(
+      ProviderScope(
+        child: MaterialApp(
+          theme: AppTheme.light,
+          home: const Scaffold(body: CategoryEditorDialog(profile: profile)),
+        ),
+      ),
+    );
+    for (final group in CategoryOptions.iconGroups.keys) {
+      expect(find.text(group), findsOneWidget);
+    }
+    expect(
+      tester.getRect(find.text('Color')).top,
+      lessThan(tester.getRect(find.text('Icon')).top),
+    );
+    final option = find.byKey(const ValueKey('category-icon-insurance'));
+    await tester.ensureVisible(option);
+    await tester.tap(option);
+    await tester.pumpAndSettle();
+    expect(tester.getSemantics(option), isSemantics(isSelected: true));
+    expect(
+      tester.getSemantics(find.byKey(const ValueKey('category-icon-category'))),
+      isSemantics(isSelected: false),
+    );
+    semantics.dispose();
+  });
+
   testWidgets('Every icon key and avatar has bundled artwork that renders', (
     tester,
   ) async {
