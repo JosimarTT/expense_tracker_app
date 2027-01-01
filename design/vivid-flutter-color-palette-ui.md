@@ -164,22 +164,7 @@ the Material disabled color. No other card or list is tinted by category.
 Only for the SVGs in `assets/images/categories`, never for widgets. They do not
 follow the category's color or the palette.
 
-There are two styles (8). New and redrawn icons use the current one, taken from
-`lunch_box.svg`; the other icons keep the previous one until they are redrawn.
-
-Current style:
-
-| Use | Fill | Shade |
-|---|---|---|
-| green | #46C97D | #20B866 |
-| blue | #2CA1FA | #188CE6 |
-| red | #EB5264 | #D93B4E |
-| cream | #FDD5B1 | #F9B584 |
-| near white | #E6F3FF | |
-
-The outline is #080A0D. Colors for hues not listed here need approval before use.
-
-Previous style, with a #4A3E36 outline:
+The outline is #4A3E36.
 
 | Fill | Hex | Fill | Hex |
 |---|---|---|---|
@@ -910,16 +895,8 @@ user data.
   shapes one tone darker than the fill. The bottom-bar outline uses
   `currentColor`, and the selected icons' #FDC46A fill is replaced with the palette's primary. Other artwork keeps its
   colors in every palette.
-- Current category icon style (colors in 3.7), modeled on `lunch_box.svg`:
-  - Uniform outline and inner lines, 2.7% of the canvas width (14 on 512), with
-    round ends and joins.
-  - Bright flat fills that stay inside their shapes. Shading is a flat shape in
-    the fill's darker tone along the right or bottom edge.
-  - One to three breaks on long outline edges, each showing about 4% of the
-    canvas width. Draw them as separate paths: `flutter_svg` has no dashed
-    strokes. No line end sticks into another shape.
-- Previous category icon style: thicker lines (2.4 on 48), the softer fills in
-  3.7 and no shading.
+- Category icons (colors in 3.7): lines 2.4 on a 48 canvas with round ends and
+  joins, soft flat fills and no shading.
 - Category artwork sits on a tile of the category color mixed 70% into white
   (`CategoryAvatar.tint`), the same everywhere, including tinted rows (3.6), and in
   both themes, so the dark outlines stay visible.
