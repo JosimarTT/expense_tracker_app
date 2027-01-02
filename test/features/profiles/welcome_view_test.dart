@@ -3,15 +3,22 @@ import 'dart:async';
 import 'package:expense_tracker_app/app/expense_tracker_app.dart';
 import 'package:expense_tracker_app/app/providers.dart';
 import 'package:expense_tracker_app/app/theme/app_theme.dart';
-import 'package:expense_tracker_app/core/money/currency.dart';
 import 'package:expense_tracker_app/core/widgets/mascot_image.dart';
 import 'package:expense_tracker_app/features/profiles/domain/profile.dart';
 import 'package:expense_tracker_app/features/profiles/presentation/welcome_view.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  // The test font is far wider than Nunito, so the no-scroll check needs it.
+  setUpAll(() async {
+    final loader = FontLoader('Nunito')
+      ..addFont(rootBundle.load('assets/fonts/Nunito-Variable.ttf'));
+    await loader.load();
+  });
+
   for (final brightness in Brightness.values) {
     for (final (size, scale) in [
       (const Size(320, 568), 2.0),
@@ -47,17 +54,31 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
-        expect(find.text('Hi there, friend!'), findsOneWidget);
+        expect(find.text('Welcome to Llamita!'), findsOneWidget);
         expect(
-          find.text('${Currency.supported.length} supported currencies'),
+          find.text('A simple way to track your spending.'),
           findsOneWidget,
         );
-        expect(find.text('Your data is saved on this device.'), findsOneWidget);
+        expect(find.text('A separate space for each budget.'), findsOneWidget);
+        final tops = [
+          'See your spending clearly',
+          'Saved on this device',
+          'Separate profiles',
+        ].map((title) => tester.getTopLeft(find.text(title)).dy).toList();
+        expect(tops, orderedEquals([...tops]..sort()));
+        expect(find.textContaining('supported currencies'), findsNothing);
+        if (size == const Size(390, 844)) {
+          // Both actions are on screen without scrolling.
+          expect(
+            tester.getRect(find.byType(OutlinedButton)).bottom,
+            lessThanOrEqualTo(size.height),
+          );
+        }
         expect(
           find.textContaining(RegExp('offline|private', caseSensitive: false)),
           findsNothing,
         );
-        expect(find.text('Llamita'), findsOneWidget);
+        expect(find.text('Llamita'), findsNothing);
         expect(find.byType(MascotImage), findsOneWidget);
         final circle = tester.widget<Container>(
           find.descendant(

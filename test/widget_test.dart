@@ -68,7 +68,7 @@ void main() {
       await tester.tap(find.text('Create'));
       await settleDatabase(tester);
       expect(find.byTooltip('Personal ($code) - Neko'), findsOneWidget);
-      expect(find.text('Hi there, friend!'), findsNothing);
+      expect(find.text('Welcome to Llamita!'), findsNothing);
       expect(find.byTooltip('Settings and tracker management'), findsNothing);
       final profile = await tester.runAsync(
         () => db.select(db.profiles).getSingle(),
@@ -288,7 +288,7 @@ void main() {
       await tester.tap(find.byKey(const Key('confirm-delete-profile')));
       await settleDatabase(tester);
       expect(find.text('Personal'), findsOneWidget);
-      expect(find.text('Hi there, friend!'), findsNothing);
+      expect(find.text('Welcome to Llamita!'), findsNothing);
       expect(
         tester
             .widget<ProfileAvatarIcon>(
@@ -399,7 +399,7 @@ void main() {
       await tester.tap(find.byKey(const Key('confirm-delete-profile')));
       await settleDatabase(tester);
       expect(find.text('Create your first profile'), findsOneWidget);
-      expect(find.text('Hi there, friend!'), findsOneWidget);
+      expect(find.text('Welcome to Llamita!'), findsOneWidget);
       expect(
         await tester.runAsync(() => db.select(db.profiles).get()),
         isEmpty,

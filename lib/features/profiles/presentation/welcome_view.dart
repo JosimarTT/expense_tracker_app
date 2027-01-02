@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../../core/money/currency.dart';
 import '../../../core/widgets/mascot_image.dart';
 
 class WelcomeView extends StatelessWidget {
@@ -29,44 +28,22 @@ class WelcomeView extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Row(
-                  children: [
-                    Container(
-                      width: 48,
-                      height: 48,
-                      decoration: BoxDecoration(
-                        color: colors.primaryContainer,
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                      child: Icon(
-                        Icons.savings_outlined,
-                        color: colors.onPrimaryContainer,
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Text('Llamita', style: theme.textTheme.titleLarge),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 16),
                 Card(
                   margin: EdgeInsets.zero,
                   child: Padding(
                     padding: const EdgeInsets.all(20),
                     child: Column(
                       children: [
-                        const MascotImage(size: 180),
+                        const MascotImage(size: 140),
                         const SizedBox(height: 8),
                         Text(
-                          'Hi there, friend!',
+                          'Welcome to Llamita!',
                           textAlign: TextAlign.center,
                           style: theme.textTheme.headlineMedium,
                         ),
                         const SizedBox(height: 8),
                         Text(
-                          'A calm, friendly way to track spending. No account, '
-                          'no ads.',
+                          'A simple way to track your spending.',
                           textAlign: TextAlign.center,
                           style: theme.textTheme.bodyLarge?.copyWith(
                             color: colors.onSurfaceVariant,
@@ -78,22 +55,21 @@ class WelcomeView extends StatelessWidget {
                 ),
                 const SizedBox(height: 16),
                 const _FeatureCard(
-                  icon: Icons.shield_outlined,
-                  title: 'Local storage',
-                  description: 'Your data is saved on this device.',
-                ),
-                const SizedBox(height: 10),
-                _FeatureCard(
-                  icon: Icons.payments_outlined,
-                  title: '${Currency.supported.length} supported currencies',
-                  description: 'Choose a currency for each profile, with local number formatting.',
+                  icon: Icons.donut_large_outlined,
+                  title: 'See your spending clearly',
+                  description: 'Income, expenses and budgets.',
                 ),
                 const SizedBox(height: 10),
                 const _FeatureCard(
-                  icon: Icons.donut_large_outlined,
-                  title: 'See your spending clearly',
-                  description:
-                      'Track income, expenses, and monthly budget progress.',
+                  icon: Icons.shield_outlined,
+                  title: 'Saved on this device',
+                  description: 'No account, no ads.',
+                ),
+                const SizedBox(height: 10),
+                const _FeatureCard(
+                  icon: Icons.folder_shared_outlined,
+                  title: 'Separate profiles',
+                  description: 'A separate space for each budget.',
                 ),
                 const SizedBox(height: 24),
                 FilledButton(

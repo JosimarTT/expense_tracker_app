@@ -45,6 +45,31 @@ Implementation locations:
 - Keep offline/privacy copy accurate. Do not advertise unimplemented features.
 - Reuse shared components before introducing a new visual variant.
 
+### 2.1 Voice and mascot
+
+The app is a friendly helper, not a best friend. The llama carries the warmth; the
+words stay short and plain. It reports how the user is doing and never judges how
+they spend.
+
+- State the fact first, then add a little warmth.
+- Use "you" and everyday words. No slang, pet names or baby talk.
+- Keep exclamation marks for greetings and real wins.
+- No guilt or lectures.
+- Errors, deletions, backups and restores stay plain, without mascot humor.
+
+Planned mascot moments, not yet implemented. Each needs its own artwork and an
+approved design before it is built, in the same hat and outline as the current
+llama.
+
+| Moment | Llama | Example text |
+|---|---|---|
+| Savings goal reached | Celebrating | "Goal reached. Nicely done!" |
+| Close to the budget | Slightly worried | "You've used 85% of this month's budget." |
+| Over budget | Surprised or sheepish, never panicking | "You're 40 over budget this month." |
+
+Show a moment when the state changes, not on every visit, inside the related card
+or a dismissible banner, never in a blocking popup.
+
 ## 3. Exact color tokens
 
 The tokens in 3.1 mirror `AppPalette` and change with the chosen palette; all
@@ -881,7 +906,11 @@ user data.
   floating point. Surface out-of-range display totals rather than truncating.
 - Use existing Nunito type roles, 24px cards, flat surfaces, 12/16/24px spacing,
   semantic income/expense containers, and bundled artwork.
-- Mascot: the llama (`MascotImage`) on the welcome screen at 180px and on the
+- Welcome screen: a hero card (mascot, "Welcome to Llamita!" and one line),
+  three separate feature cards with a one-line description each (spending, saved
+  on this device, profiles, in that order), then the two actions. It has no header
+  row.
+- Mascot: the llama (`MascotImage`) on the welcome screen at 140px and on the
   dashboard's empty state at 120px, over a circle 86% of its size in the primary
   container. The Stats total card shows the `piggy_bank` scene. Both are
   decorative and excluded from semantics.
