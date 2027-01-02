@@ -79,9 +79,10 @@ Themes are in `lib/app/theme/app_theme.dart`, palettes in
 source of truth for visual rules; propose palette changes separately instead of
 changing its colors silently.
 
-Category icons, profile avatars, bottom-bar icons and the piggy bank are SVGs in
-`assets/images`, drawn for this app. The llama mascot is a WebP image there, made
-from artwork generated for this app and kept in `design`.
+Category icons, profile avatars and bottom-bar icons are SVGs in
+`assets/images`, drawn for this app. The llama mascot and its saving scene are
+WebP images there, made from artwork generated for this app and kept in
+`design/mascot`.
 
 Nunito is bundled in `assets/fonts` with its SIL Open Font License, so text never
 needs a network request.

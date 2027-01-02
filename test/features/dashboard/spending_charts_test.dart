@@ -726,6 +726,35 @@ void main() {
     });
   }
 
+  testWidgets('The total card shows the llama saving', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        home: Scaffold(
+          body: ExpenseStatsCard(
+            analytics: SpendingAnalytics.aggregated(
+              month: DateTime(2026, 10),
+              totals: TransactionTotals(expense: BigInt.one),
+              categories: const {},
+              periods: const [],
+              granularity: PeriodGranularity.day,
+              periodLabel: null,
+              comparePreviousMonth: false,
+              previousExpense: BigInt.zero,
+            ),
+            formatAmount: (amount) => '\$$amount',
+          ),
+        ),
+      ),
+    );
+    final image = tester.widget<Image>(find.byType(Image));
+    expect(
+      (image.image as AssetImage).assetName,
+      'assets/images/mascot/llamita_saving.webp',
+    );
+    expect(tester.getSize(find.byType(Image)), const Size(96, 96));
+  });
+
   testWidgets('Detailed overview retains all categories', (tester) async {
     await tester.pumpWidget(
       MaterialApp(

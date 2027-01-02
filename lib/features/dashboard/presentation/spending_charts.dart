@@ -1,6 +1,5 @@
 import 'package:fl_chart/fl_chart.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:intl/intl.dart';
 
 import '../../../app/theme/app_colors.dart';
@@ -370,10 +369,11 @@ class ExpenseStatsCard extends StatelessWidget {
             ),
             const SizedBox(width: 12),
             ExcludeSemantics(
-              child: SvgPicture.asset(
-                'assets/images/mascot/piggy_bank.svg',
+              child: Image.asset(
+                'assets/images/mascot/llamita_saving.webp',
                 width: 96,
-                height: 72,
+                height: 96,
+                filterQuality: FilterQuality.medium,
               ),
             ),
           ],

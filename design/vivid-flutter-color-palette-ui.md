@@ -913,8 +913,8 @@ user data.
   row.
 - Mascot: the llama (`MascotImage`) on the welcome screen at 140px and on the
   dashboard's empty state at 120px, over a circle 86% of its size in the primary
-  container. The Stats total card shows the `piggy_bank` scene. Both are
-  decorative and excluded from semantics.
+  container. The Stats total card shows the llama saving into a piggy bank
+  (`llamita_saving`) at 96px. Both are decorative and excluded from semantics.
 - Stats has no encouragement card and no count of recorded expenses.
 - Keep the header in the scrollable content so long identities and 2x text
   cannot push content outside a narrow screen. Keep controls reachable at 320px.
@@ -927,14 +927,13 @@ user data.
   across the entire window.
 - Preserve scrolling with keyboard insets and large text. No fixed-height text
   containers that overflow at 2x text scale.
-- Use Material icons for actions and status. Categories, avatars, bottom-bar
-  destinations, and the piggy bank use the SVGs in `assets/images`.
-- The llama mascot and launcher icon are the one exception to the SVG artwork
-  rules below: shaded raster images with their own outline and colors, the same
-  in every palette. Their sources are `design/llamita-mascot.png` and
-  `design/llamita-icon.jpg`.
+- Use Material icons for actions and status. Categories, avatars and bottom-bar
+  destinations use the SVGs in `assets/images`.
+- The llama mascot, its scenes and the launcher icon are the one exception to the
+  SVG artwork rules below: shaded raster images with their own outline and colors,
+  the same in every palette. Their sources are in `design/mascot`.
 - Artwork has rounded outlines, flat fills, and no gradients, CSS, or
-  filters. Bottom-bar icons use a textBody outline. Avatars and the piggy bank use a thinner soft brown #8C6A58
+  filters. Bottom-bar icons use a textBody outline. Avatars use a thinner soft brown #8C6A58
   outline, with eyes, mouths and nostrils in textBody, and may shade with flat
   shapes one tone darker than the fill. The bottom-bar outline uses
   `currentColor`, and the selected icons' #FDC46A fill is replaced with the palette's primary. Other artwork keeps its

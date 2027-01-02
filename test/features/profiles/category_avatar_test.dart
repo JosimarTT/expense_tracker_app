@@ -151,7 +151,6 @@ void main() {
         'assets/images/nav/$tab.svg',
         'assets/images/nav/${tab}_selected.svg',
       ],
-      'assets/images/mascot/piggy_bank.svg',
     ];
     expect(assets.toSet(), hasLength(assets.length));
     for (final asset in assets) {
@@ -163,19 +162,20 @@ void main() {
     }
   });
 
-  testWidgets('The llama mascot is bundled', (tester) async {
-    final data = await tester.runAsync(
-      () => rootBundle.load(MascotImage.asset),
-    );
-    expect(data!.lengthInBytes, greaterThan(0));
+  testWidgets('The llama mascot and its saving scene are bundled', (
+    tester,
+  ) async {
+    for (final asset in [
+      MascotImage.asset,
+      'assets/images/mascot/llamita_saving.webp',
+    ]) {
+      final data = await tester.runAsync(() => rootBundle.load(asset));
+      expect(data!.lengthInBytes, greaterThan(0), reason: asset);
+    }
   });
 
-  test('Avatars and mascots use the soft outline and flat fills', () {
-    final assets = [
-      for (final avatar in ProfileAvatar.values) avatar.asset,
-      'assets/images/mascot/piggy_bank.svg',
-    ];
-    for (final asset in assets) {
+  test('Avatars use the soft outline and flat fills', () {
+    for (final asset in ProfileAvatar.values.map((avatar) => avatar.asset)) {
       final svg = File(asset).readAsStringSync();
       expect(svg, contains('stroke="#8C6A58"'), reason: asset);
       expect(
