@@ -1,3 +1,4 @@
+import 'package:expense_tracker_app/core/l10n/l10n.dart';
 import 'package:expense_tracker_app/features/profiles/data/local_category_repository.dart';
 import 'package:drift/native.dart';
 import 'package:expense_tracker_app/app/providers.dart';
@@ -53,6 +54,7 @@ void main() {
       ProviderScope(
         overrides: [databaseProvider.overrideWithValue(db)],
         child: MaterialApp(
+          localizationsDelegates: appLocalizationsDelegates,
           theme: AppTheme.light,
           home: Builder(
             builder: (context) => Scaffold(

@@ -1,3 +1,6 @@
+import '../../../support/throws_problem.dart';
+
+import 'package:expense_tracker_app/core/errors/user_error.dart';
 import 'package:expense_tracker_app/features/profiles/data/local_category_repository.dart';
 import 'package:drift/native.dart';
 import 'package:expense_tracker_app/core/ids/id_generator.dart';
@@ -96,7 +99,7 @@ void main() {
           defaultBudgetBucket: null,
         ),
       ),
-      throwsStateError,
+      throwsProblem(Problem.unusedMoneyManaged),
     );
   });
   test(
@@ -132,7 +135,7 @@ void main() {
       );
       await expectLater(
         repository.delete(profileId: 'a', categoryId: 'custom'),
-        throwsStateError,
+        throwsProblem(Problem.categoryInUse),
       );
       expect(
         await (db.select(
@@ -281,7 +284,7 @@ void main() {
         );
         await expectLater(
           repository.delete(profileId: 'a', categoryId: 'custom'),
-          throwsStateError,
+          throwsProblem(Problem.categoryInUse),
         );
         expect(await db.select(db.transactionSchedules).get(), hasLength(2));
         expect(await db.select(db.scheduleOccurrences).get(), hasLength(1));
@@ -361,7 +364,7 @@ void main() {
         categoryId: 'custom',
         archived: true,
       ),
-      throwsStateError,
+      throwsProblem(Problem.categoryMissing),
     );
     await repository.setArchived(
       profileId: 'a',
@@ -398,7 +401,7 @@ void main() {
     expect((await transactions.watchAll('a').first).single.amountMinor, 600);
     await expectLater(
       transactions.save(transaction('new', 500)),
-      throwsStateError,
+      throwsProblem(Problem.categoryInactive),
     );
     expect(
       await repository.canDelete(profileId: 'a', categoryId: 'custom'),
@@ -443,18 +446,12 @@ void main() {
 
       await expectLater(
         repository.save('a', category(type: TransactionType.income)),
-        throwsA(
-          isA<StateError>().having(
-            (error) => error.message,
-            'message',
-            contains('cannot change transaction type'),
-          ),
-        ),
+        throwsProblem(Problem.categoryTypeLocked),
       );
 
       await expectLater(
         repository.delete(profileId: 'a', categoryId: 'custom'),
-        throwsStateError,
+        throwsProblem(Problem.categoryInUse),
       );
       await repository.setArchived(
         profileId: 'a',
@@ -589,7 +586,7 @@ void main() {
           'a',
           category(type: TransactionType.income, bucket: null),
         ),
-        throwsStateError,
+        throwsProblem(Problem.categoryTypeLocked),
       );
       expect(
         (await repository.watchCategories('a').first)
@@ -616,7 +613,7 @@ void main() {
       );
       await expectLater(
         repository.delete(profileId: 'a', categoryId: 'custom'),
-        throwsStateError,
+        throwsProblem(Problem.categoryInUse),
       );
       await repository.setArchived(
         profileId: 'a',

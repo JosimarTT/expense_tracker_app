@@ -6,6 +6,8 @@ import '../../../app/providers.dart';
 import '../../../app/theme/app_colors.dart';
 import '../../../core/dates/calendar_date.dart';
 import '../../../core/errors/error_message.dart';
+import '../../../core/errors/user_error.dart';
+import '../../../core/l10n/l10n.dart';
 import '../../../core/money/amount_input_formatter.dart';
 import '../../../core/money/decimal_input.dart';
 import '../../../core/money/money_format.dart';
@@ -16,6 +18,7 @@ import '../../../core/widgets/device_locale.dart';
 import '../../../core/widgets/name_length_formatter.dart';
 import '../../transactions/domain/financial_transaction.dart';
 import '../../transactions/presentation/transaction_type_icon.dart';
+import '../../transactions/presentation/transaction_type_label.dart';
 import '../domain/category_options.dart';
 import '../domain/profile.dart';
 import 'category_avatar.dart';
@@ -86,9 +89,7 @@ class _CategoryEditorDialogState extends ConsumerState<CategoryEditorDialog> {
     if (field.text.trim().isEmpty) return null;
     final amount = parseScaledDecimal(field.text, widget.profile.currencyScale);
     if (amount == 0) {
-      throw const FormatException(
-        'Enter an amount above zero, or leave empty.',
-      );
+      throw const ProblemError(Problem.amountAboveZeroOrEmpty);
     }
     return amount;
   }
@@ -151,6 +152,7 @@ class _CategoryEditorDialogState extends ConsumerState<CategoryEditorDialog> {
         existing.name.trim().toLowerCase() == wanted) {
       return null;
     }
+    final l10n = context.l10n;
     final categories = await ref
         .read(categoryRepositoryProvider)
         .watchCategories(widget.profile.id)
@@ -163,20 +165,20 @@ class _CategoryEditorDialogState extends ConsumerState<CategoryEditorDialog> {
     );
     if (matches.isEmpty) return null;
     return matches.every((category) => category.isArchived)
-        ? 'An archived category has this name. Restore it or choose another name.'
-        : 'A category with this name already exists.';
+        ? l10n.archivedNameTaken
+        : l10n.categoryNameTaken;
   }
 
   Future<void> _save() async {
     if (_saving) return;
     final name = _name.text.trim();
-    if (name.isEmpty) return _showNameError('Enter a category name.');
+    if (name.isEmpty) return _showNameError(context.l10n.enterCategoryName);
     int? limit;
     if (_type == TransactionType.expense) {
       try {
         limit = _optionalAmount(_limit);
-      } on FormatException catch (error) {
-        return _showLimitError(error.message);
+      } on UserError catch (error) {
+        return _showLimitError(errorMessage(context.l10n, error));
       }
     }
     int? goal;
@@ -184,12 +186,12 @@ class _CategoryEditorDialogState extends ConsumerState<CategoryEditorDialog> {
     if (_type == TransactionType.savings) {
       try {
         goal = _optionalAmount(_goal);
-      } on FormatException catch (error) {
-        return _showGoalError(error.message);
+      } on UserError catch (error) {
+        return _showGoalError(errorMessage(context.l10n, error));
       }
       goalDate = _goalDate;
       if (goalDate != null && goal == null) {
-        return _showGoalError('Enter a goal amount, or clear the date.');
+        return _showGoalError(context.l10n.enterGoalOrClear);
       }
     }
     setState(() {
@@ -228,7 +230,9 @@ class _CategoryEditorDialogState extends ConsumerState<CategoryEditorDialog> {
       if (mounted) {
         setState(() {
           _saving = false;
-          _error = 'Could not save category: ${errorMessage(error)}';
+          _error = context.l10n.saveCategoryFailed(
+            errorMessage(context.l10n, error),
+          );
         });
         await _reveal(_errorKey);
       }
@@ -237,7 +241,7 @@ class _CategoryEditorDialogState extends ConsumerState<CategoryEditorDialog> {
 
   Widget _iconOption(String key) => IconButton(
     key: ValueKey('category-icon-$key'),
-    tooltip: key.replaceAll('_', ' '),
+    tooltip: context.l10n.iconName(key),
     isSelected: _icon == key,
     onPressed: _saving ? null : () => setState(() => _icon = key),
     style: IconButton.styleFrom(
@@ -277,7 +281,10 @@ class _CategoryEditorDialogState extends ConsumerState<CategoryEditorDialog> {
                 for (final (index, MapEntry(key: group, value: keys))
                     in CategoryOptions.iconGroups.entries.indexed) ...[
                   if (index > 0) const SizedBox(height: 8),
-                  Text(group, style: theme.textTheme.bodyMedium),
+                  Text(
+                    context.l10n.iconGroup(group),
+                    style: theme.textTheme.bodyMedium,
+                  ),
                   const SizedBox(height: 4),
                   Wrap(
                     spacing: 4,
@@ -296,18 +303,17 @@ class _CategoryEditorDialogState extends ConsumerState<CategoryEditorDialog> {
   Widget build(BuildContext context) => AdaptiveForm(
     saving: _saving,
     dialogWidth: 420,
-    title: widget.category == null ? 'New category' : 'Edit category',
+    title: widget.category == null
+        ? context.l10n.newCategory
+        : context.l10n.editCategory,
     content: Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         if (widget.category != null)
-          const Padding(
-            padding: EdgeInsets.only(bottom: 12),
-            child: Text(
-              'Name, icon, and color changes also update how historical transactions appear. '
-              'A category with history cannot change transaction type.',
-            ),
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: Text(context.l10n.categoryHistoryNote),
           ),
         TextField(
           key: _nameKey,
@@ -316,7 +322,7 @@ class _CategoryEditorDialogState extends ConsumerState<CategoryEditorDialog> {
           inputFormatters: [nameLengthFormatter],
           onChanged: (_) => setState(() => _nameError = null),
           decoration: InputDecoration(
-            labelText: 'Category name',
+            labelText: context.l10n.categoryName,
             errorText: _nameError,
             errorMaxLines: 3,
             // Shows the chosen icon and color, like the type field's icon.
@@ -333,12 +339,12 @@ class _CategoryEditorDialogState extends ConsumerState<CategoryEditorDialog> {
         const SizedBox(height: 12),
         AppDropdown<TransactionType>(
           value: _type,
-          decoration: const InputDecoration(labelText: 'Transaction type'),
+          decoration: InputDecoration(labelText: context.l10n.transactionType),
           options: [
             for (final type in TransactionType.values)
               DropdownOption(
                 value: type,
-                label: type.label,
+                label: type.label(context.l10n),
                 leading: TransactionTypeIcon(type: type),
               ),
           ],
@@ -361,14 +367,16 @@ class _CategoryEditorDialogState extends ConsumerState<CategoryEditorDialog> {
               decimal: widget.profile.currencyScale > 0,
             ),
             decoration: InputDecoration(
-              labelText: 'Savings goal (${widget.profile.currencyCode})',
+              labelText: context.l10n.savingsGoalIn(
+                widget.profile.currencyCode,
+              ),
               errorText: _goalError,
               errorMaxLines: 3,
             ),
           ),
           const SizedBox(height: 12),
           DateField(
-            label: 'Target date (optional)',
+            label: context.l10n.targetDate,
             value: _goalDate,
             onTap: _saving ? null : _pickGoalDate,
             onClear: () => setState(() {
@@ -382,12 +390,10 @@ class _CategoryEditorDialogState extends ConsumerState<CategoryEditorDialog> {
           AppDropdown<String>(
             key: const Key('category-budget-bucket'),
             value: _budgetBucket,
-            decoration: const InputDecoration(
-              labelText: 'Budget classification',
-            ),
-            options: const [
-              DropdownOption(value: 'needs', label: 'Needs'),
-              DropdownOption(value: 'wants', label: 'Wants'),
+            decoration: InputDecoration(labelText: context.l10n.budgetClass),
+            options: [
+              DropdownOption(value: 'needs', label: context.l10n.needs),
+              DropdownOption(value: 'wants', label: context.l10n.wants),
             ],
             onChanged: _saving
                 ? null
@@ -403,14 +409,16 @@ class _CategoryEditorDialogState extends ConsumerState<CategoryEditorDialog> {
               decimal: widget.profile.currencyScale > 0,
             ),
             decoration: InputDecoration(
-              labelText: 'Monthly limit (${widget.profile.currencyCode})',
+              labelText: context.l10n.monthlyLimitIn(
+                widget.profile.currencyCode,
+              ),
               errorText: _limitError,
               errorMaxLines: 3,
             ),
           ),
         ],
         const SizedBox(height: 16),
-        Text('Color', style: Theme.of(context).textTheme.labelLarge),
+        Text(context.l10n.color, style: Theme.of(context).textTheme.labelLarge),
         const SizedBox(height: 8),
         Wrap(
           spacing: 8,
@@ -418,7 +426,7 @@ class _CategoryEditorDialogState extends ConsumerState<CategoryEditorDialog> {
           children: [
             for (final color in CategoryOptions.colors)
               Semantics(
-                label: 'Color ${color.toRadixString(16)}',
+                label: context.l10n.colorValue(color.toRadixString(16)),
                 selected: color == _color,
                 child: InkWell(
                   key: ValueKey('category-color-$color'),
@@ -444,7 +452,7 @@ class _CategoryEditorDialogState extends ConsumerState<CategoryEditorDialog> {
           ),
         ],
         const SizedBox(height: 16),
-        Text('Icon', style: Theme.of(context).textTheme.labelLarge),
+        Text(context.l10n.icon, style: Theme.of(context).textTheme.labelLarge),
         const SizedBox(height: 8),
       ],
     ),
@@ -452,11 +460,11 @@ class _CategoryEditorDialogState extends ConsumerState<CategoryEditorDialog> {
     actions: [
       TextButton(
         onPressed: _saving ? null : () => Navigator.pop(context),
-        child: const Text('Cancel'),
+        child: Text(context.l10n.cancel),
       ),
       FilledButton(
         onPressed: _saving ? null : _save,
-        child: Text(_saving ? 'Saving...' : 'Save category'),
+        child: Text(_saving ? context.l10n.saving : context.l10n.saveCategory),
       ),
     ],
   );

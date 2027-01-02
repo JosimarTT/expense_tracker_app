@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/l10n/l10n.dart';
 import '../../../core/widgets/app_dropdown.dart';
 import '../domain/profile.dart';
 import 'profile_avatar.dart';
@@ -31,7 +32,7 @@ class ProfileSelector extends StatelessWidget {
     value: selected.id,
     style: Theme.of(context).textTheme.titleMedium,
     decoration: InputDecoration(
-      labelText: compact ? null : 'Active profile',
+      labelText: compact ? null : context.l10n.activeProfile,
       fillColor: compact ? Theme.of(context).colorScheme.surface : null,
       contentPadding: compact
           ? const EdgeInsets.symmetric(horizontal: 12, vertical: 10)
@@ -45,7 +46,7 @@ class ProfileSelector extends StatelessWidget {
           fieldLabel: nameOnly ? profile.name : null,
           tooltip: '${_label(profile)} - ${profile.avatar.label}',
           leading: Semantics(
-            label: '${profile.avatar.label} avatar',
+            label: context.l10n.avatarNamed(profile.avatar.label),
             child: ProfileAvatarIcon(avatar: profile.avatar),
           ),
         ),

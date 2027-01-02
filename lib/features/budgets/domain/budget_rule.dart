@@ -1,3 +1,5 @@
+import '../../../core/errors/user_error.dart';
+
 class BudgetBucket {
   BudgetBucket({
     required this.id,
@@ -8,18 +10,10 @@ class BudgetBucket {
       throw ArgumentError('Bucket identifier and name must not be empty.');
     }
     if (allocationBps < 0 || allocationBps > 10000) {
-      throw ArgumentError.value(
-        allocationBps,
-        'allocationBps',
-        'Each percentage must be between 0% and 100%.',
-      );
+      throw const ProblemError(Problem.percentRange);
     }
     if (allocationBps % 100 != 0) {
-      throw ArgumentError.value(
-        allocationBps,
-        'allocationBps',
-        'Each percentage must be a whole number.',
-      );
+      throw const ProblemError(Problem.percentWhole);
     }
   }
 
@@ -44,7 +38,7 @@ class BudgetRule {
     if (this.buckets.isEmpty ||
         this.buckets.fold(0, (sum, bucket) => sum + bucket.allocationBps) !=
             10000) {
-      throw ArgumentError('Percentages must total exactly 100%.');
+      throw const ProblemError(Problem.percentTotal);
     }
     final bucketIds = <String>{};
     for (final bucket in this.buckets) {

@@ -1,10 +1,14 @@
+import 'package:expense_tracker_app/core/l10n/l10n.dart';
 import 'package:expense_tracker_app/features/dashboard/presentation/home_transaction_date.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/intl.dart';
+import 'package:material_ui/material_ui.dart';
 
 void main() {
+  final en = lookupAppLocalizations(const Locale('en'));
   final now = DateTime(2026, 10, 21, 0, 5);
   String label(DateTime date, {DateTime? month}) => homeTransactionDate(
+    l10n: en,
     occurredAt: date,
     selectedMonth: month ?? DateTime(2026, 10),
     now: now,
@@ -37,6 +41,7 @@ void main() {
     );
     expect(
       homeTransactionDate(
+        l10n: en,
         occurredAt: DateTime(2026, 9, 30, 23, 59),
         selectedMonth: DateTime(2026, 9),
         now: DateTime(2026, 10, 1),
@@ -59,6 +64,7 @@ void main() {
       ]) {
         expect(
           homeTransactionDate(
+            l10n: en,
             occurredAt: yesterday,
             selectedMonth: today,
             now: today,

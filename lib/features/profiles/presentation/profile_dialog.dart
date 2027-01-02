@@ -5,6 +5,7 @@ import '../../../app/providers.dart';
 import '../../../app/theme/app_colors.dart';
 import '../../../app/theme/app_palette.dart';
 import '../../../core/errors/error_message.dart';
+import '../../../core/l10n/l10n.dart';
 import '../../../core/money/currency.dart';
 import '../../../core/widgets/adaptive_form.dart';
 import '../../../core/widgets/name_length_formatter.dart';
@@ -59,6 +60,8 @@ class _ProfileDialogState extends ConsumerState<ProfileDialog> {
       return;
     }
     FocusScope.of(context).unfocus();
+    // Read now: the names are worded after the profiles have loaded.
+    final l10n = context.l10n;
     setState(() {
       _saving = true;
       _error = null;
@@ -72,7 +75,9 @@ class _ProfileDialogState extends ConsumerState<ProfileDialog> {
       if (mounted) {
         setState(() {
           _saving = false;
-          _error = 'Could not verify profile name: ${errorMessage(error)}';
+          _error = context.l10n.verifyNameFailed(
+            errorMessage(context.l10n, error),
+          );
         });
       }
       return;
@@ -104,6 +109,7 @@ class _ProfileDialogState extends ConsumerState<ProfileDialog> {
             currencyScale: Currency.fromCode(_currency).scale,
             avatar: _avatar,
           ),
+          categoryName: l10n.starterCategory,
         );
       } else {
         id = existing.id;
@@ -121,8 +127,10 @@ class _ProfileDialogState extends ConsumerState<ProfileDialog> {
       if (mounted) {
         setState(() {
           _saving = false;
-          final action = existing == null ? 'create' : 'update';
-          _error = 'Could not $action profile: ${errorMessage(error)}';
+          final reason = errorMessage(context.l10n, error);
+          _error = existing == null
+              ? context.l10n.createProfileFailed(reason)
+              : context.l10n.updateProfileFailed(reason);
         });
       }
     }
@@ -130,13 +138,13 @@ class _ProfileDialogState extends ConsumerState<ProfileDialog> {
 
   String? _validateName(String? value, List<LocalProfile> profiles) {
     final name = value?.trim() ?? '';
-    if (name.isEmpty) return 'Enter a profile name.';
+    if (name.isEmpty) return context.l10n.enterProfileName;
     if (profiles.any(
       (profile) =>
           profile.id != widget.existing?.id &&
           profile.name.trim().toLowerCase() == name.toLowerCase(),
     )) {
-      return 'A profile with this name already exists.';
+      return context.l10n.profileNameTaken;
     }
     return null;
   }
@@ -181,14 +189,16 @@ class _ProfileDialogState extends ConsumerState<ProfileDialog> {
                 children: [
                   Expanded(
                     child: Text(
-                      editing ? 'Edit profile' : 'Create local profile',
+                      editing
+                          ? context.l10n.editProfile
+                          : context.l10n.createLocalProfile,
                       style: theme.textTheme.titleLarge,
                     ),
                   ),
                   IconButton(
                     tooltip: editing
-                        ? 'Close profile editing'
-                        : 'Close profile creation',
+                        ? context.l10n.closeProfileEditing
+                        : context.l10n.closeProfileCreation,
                     onPressed: _saving ? null : () => Navigator.pop(context),
                     icon: const Icon(Icons.close),
                   ),
@@ -196,7 +206,7 @@ class _ProfileDialogState extends ConsumerState<ProfileDialog> {
               ),
               const SizedBox(height: 20),
               Text(
-                'CHOOSE AVATAR',
+                context.l10n.chooseAvatar,
                 style: theme.textTheme.titleMedium?.copyWith(
                   fontSize: 13,
                   letterSpacing: 0.5,
@@ -223,7 +233,7 @@ class _ProfileDialogState extends ConsumerState<ProfileDialog> {
               ),
               const SizedBox(height: 20),
               Text(
-                'PROFILE NAME',
+                context.l10n.profileName,
                 style: theme.textTheme.titleMedium?.copyWith(
                   fontSize: 13,
                   letterSpacing: 0.5,
@@ -239,15 +249,15 @@ class _ProfileDialogState extends ConsumerState<ProfileDialog> {
                 textInputAction: TextInputAction.done,
                 inputFormatters: [nameLengthFormatter],
                 decoration: InputDecoration(
-                  hintText: 'e.g. Personal',
+                  hintText: context.l10n.profileNameHint,
                   prefixIcon: const Icon(Icons.person_outline),
                   suffixIcon: nameIsValid
                       // Keeps the badge at 20px in the 48px icon slot.
-                      ? const Center(
+                      ? Center(
                           widthFactor: 1,
                           heightFactor: 1,
                           child: SelectionBadge(
-                            semanticLabel: 'Profile name is available',
+                            semanticLabel: context.l10n.profileNameAvailable,
                           ),
                         )
                       : null,
@@ -255,7 +265,7 @@ class _ProfileDialogState extends ConsumerState<ProfileDialog> {
                 forceErrorText: _nameError,
                 validator: (value) => profilesState.asData == null
                     ? (value == null || value.trim().isEmpty
-                          ? 'Enter a profile name.'
+                          ? context.l10n.enterProfileName
                           : null)
                     : _validateName(value, profiles),
                 onChanged: (_) => setState(() {
@@ -266,7 +276,7 @@ class _ProfileDialogState extends ConsumerState<ProfileDialog> {
               if (!editing) ...[
                 const SizedBox(height: 20),
                 Text(
-                  'PROFILE CURRENCY',
+                  context.l10n.profileCurrency,
                   style: theme.textTheme.titleMedium?.copyWith(
                     fontSize: 13,
                     letterSpacing: 0.5,
@@ -283,9 +293,11 @@ class _ProfileDialogState extends ConsumerState<ProfileDialog> {
                   child: ListTile(
                     key: const Key('profile-currency'),
                     leading: CurrencyBadge(code: _currency),
-                    title: Text('$_currency - ${currency.name}'),
+                    title: Text(
+                      '$_currency - ${context.l10n.currencyName(_currency)}',
+                    ),
                     subtitle: Text(
-                      'Example: ${currencyExample(context, currency)}',
+                      context.l10n.example(currencyExample(context, currency)),
                     ),
                     trailing: const Icon(Icons.search),
                     onTap: _saving ? null : _chooseCurrency,
@@ -324,7 +336,7 @@ class _ProfileDialogState extends ConsumerState<ProfileDialog> {
                       const SizedBox(width: 10),
                       Expanded(
                         child: Text(
-                          'Currency cannot be changed later.',
+                          context.l10n.currencyFixed,
                           style: theme.textTheme.bodyMedium?.copyWith(
                             color: colors.onSurface,
                           ),
@@ -339,7 +351,7 @@ class _ProfileDialogState extends ConsumerState<ProfileDialog> {
                 Semantics(
                   liveRegion: true,
                   child: Text(
-                    'Could not load profiles to verify the name.',
+                    context.l10n.verifyNamesFailed,
                     style: TextStyle(color: colors.error),
                   ),
                 ),
@@ -359,15 +371,15 @@ class _ProfileDialogState extends ConsumerState<ProfileDialog> {
                 ),
                 child: Text(
                   _saving
-                      ? 'Saving...'
+                      ? context.l10n.saving
                       : editing
-                      ? 'Save'
-                      : 'Create',
+                      ? context.l10n.save
+                      : context.l10n.create,
                 ),
               ),
               TextButton(
                 onPressed: _saving ? null : () => Navigator.pop(context),
-                child: const Text('Cancel'),
+                child: Text(context.l10n.cancel),
               ),
             ],
           ),

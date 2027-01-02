@@ -1,9 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme/app_colors.dart';
+import '../../../core/l10n/l10n.dart';
 import '../../../core/widgets/section_header.dart';
 import '../../budgets/domain/budget_calculator.dart';
 import '../../budgets/domain/budget_rule.dart';
+import '../../budgets/presentation/bucket_name.dart';
 
 /// The Stats budget of one month: its actions, then one row per bucket.
 class MonthlyBudgetCard extends StatelessWidget {
@@ -36,19 +38,19 @@ class MonthlyBudgetCard extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         SectionHeader(
-          title: 'Monthly budget',
+          title: context.l10n.monthlyBudget,
           action: rule == null
               ? null
               : Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     IconButton(
-                      tooltip: 'Edit monthly budget',
+                      tooltip: context.l10n.editBudget,
                       onPressed: onEdit,
                       icon: const Icon(Icons.edit_outlined),
                     ),
                     IconButton(
-                      tooltip: 'Delete budget',
+                      tooltip: context.l10n.deleteBudget,
                       onPressed: onDelete,
                       color: colors.error,
                       icon: const Icon(Icons.delete_outline_rounded),
@@ -64,32 +66,25 @@ class MonthlyBudgetCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 if (rule == null) ...[
-                  const Text(
-                    'No budget for this month. Set one to see progress. Later months use it until you change it.',
-                  ),
+                  Text(context.l10n.noBudget),
                   const SizedBox(height: 16),
                   FilledButton(
                     onPressed: onEdit,
-                    child: const Text('Set monthly budget'),
+                    child: Text(context.l10n.setBudget),
                   ),
                 ] else ...[
-                  if (onEdit == null)
-                    const Text(
-                      'This rule has custom buckets. The current editor supports Needs/Wants/Savings only and will not overwrite it.',
-                    ),
+                  if (onEdit == null) Text(context.l10n.customBuckets),
                   if (summary != null) ...[
                     if (summary.incomeMinor == 0) ...[
                       const SizedBox(height: 8),
-                      const Text(
-                        'Add this month\'s income to see your limits. You can use a future date.',
-                      ),
+                      Text(context.l10n.addIncome),
                     ],
                     for (final progress in summary.buckets) ...[
                       const SizedBox(height: 16),
                       if (progress.bucket.id == 'savings')
                         _savings(summary, progress)
                       else
-                        _spending(summary, progress, colors),
+                        _spending(context.l10n, summary, progress, colors),
                     ],
                     if (!summary.buckets.any(
                       (b) => b.bucket.id == 'savings',
@@ -116,30 +111,33 @@ class MonthlyBudgetCard extends StatelessWidget {
       );
 
   Widget _spending(
+    AppLocalizations l10n,
     BudgetSummary summary,
     BucketProgress progress,
     ColorScheme colors,
   ) {
-    final title =
-        '${progress.bucket.name} · ${progress.bucket.allocationBps ~/ 100}%';
+    final name = bucketName(l10n, progress.bucket);
+    final title = '$name · ${progress.bucket.allocationBps ~/ 100}%';
     // Limits are unknown until income is recorded, so nothing is over yet.
     if (summary.incomeMinor == 0) {
       return BudgetBucketRow(
         title: title,
-        detail: '${formatAmount(progress.spentMinor)} spent',
+        detail: l10n.amountSpent(formatAmount(progress.spentMinor)),
       );
     }
     final difference = progress.targetMinor - progress.spentMinor;
     return BudgetBucketRow(
       title: title,
       status: progress.isOverBudget
-          ? '${formatAmount(-difference)} over'
-          : '${formatAmount(difference)} left',
-      detail:
-          '${formatAmount(progress.spentMinor)} of ${formatAmount(progress.targetMinor)}',
+          ? l10n.amountOver(formatAmount(-difference))
+          : l10n.amountLeft(formatAmount(difference)),
+      detail: l10n.amountOf(
+        formatAmount(progress.spentMinor),
+        formatAmount(progress.targetMinor),
+      ),
       value: progress.progress,
       barColor: progress.isOverBudget ? colors.error : null,
-      semanticsLabel: '${progress.bucket.name} spending',
+      semanticsLabel: l10n.spendingOf(name),
     );
   }
 }
@@ -223,35 +221,36 @@ class SavingsProgressRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final semantic = Theme.of(context).extension<AppSemanticColors>()!;
+    final l10n = context.l10n;
     final savings = progress;
     final target = savings?.targetMinor ?? 0;
     final String? status;
     final String detail;
     if (target == 0) {
       final reason = savings == null
-          ? 'This budget has no savings target'
+          ? l10n.noSavingsTarget
           : incomeMinor == 0
-          ? 'Record income to get a target'
-          : 'The target is zero for this month';
+          ? l10n.recordIncome
+          : l10n.zeroTarget;
       status = null;
-      detail = '${formatAmount(savedMinor)} saved · $reason';
+      detail = l10n.savedNoTarget(formatAmount(savedMinor), reason);
     } else {
       status = savedMinor < target
-          ? '${formatAmount(target - savedMinor)} to go'
+          ? l10n.toGo(formatAmount(target - savedMinor))
           : savedMinor == target
-          ? 'Reached'
-          : '${formatAmount(savedMinor - target)} extra';
-      detail = '${formatAmount(savedMinor)} of ${formatAmount(target)}';
+          ? l10n.reached
+          : l10n.extra(formatAmount(savedMinor - target));
+      detail = l10n.amountOf(formatAmount(savedMinor), formatAmount(target));
     }
     return BudgetBucketRow(
       title: savings == null
-          ? 'Savings'
-          : '${savings.bucket.name} · ${savings.bucket.allocationBps ~/ 100}%',
+          ? l10n.savingsLabel
+          : '${bucketName(l10n, savings.bucket)} · ${savings.bucket.allocationBps ~/ 100}%',
       status: status,
       detail: detail,
       value: target == 0 ? null : savings!.progress,
       barColor: semantic.onInfoContainer,
-      semanticsLabel: 'Savings progress',
+      semanticsLabel: l10n.savingsProgress,
     );
   }
 }

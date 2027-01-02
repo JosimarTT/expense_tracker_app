@@ -119,6 +119,10 @@ final themeChoiceProvider = StreamProvider<ThemeChoice>(
   (ref) => ref.watch(settingsRepositoryProvider).watchThemeChoice(),
 );
 
+final languageChoiceProvider = StreamProvider<LanguageChoice>(
+  (ref) => ref.watch(settingsRepositoryProvider).watchLanguageChoice(),
+);
+
 final paletteChoiceProvider = StreamProvider<PaletteChoice>(
   (ref) => ref.watch(settingsRepositoryProvider).watchPaletteChoice(),
 );

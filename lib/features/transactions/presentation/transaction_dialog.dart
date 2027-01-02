@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/l10n/l10n.dart';
 import '../../../core/widgets/device_locale.dart';
 import '../../../app/providers.dart';
 import '../../../core/errors/error_message.dart';
@@ -140,7 +141,9 @@ class _TransactionDialogState extends ConsumerState<TransactionDialog> {
       if (mounted) {
         setState(() {
           _saving = false;
-          _error = 'Could not save transaction: ${errorMessage(error)}';
+          _error = context.l10n.saveTransactionFailed(
+            errorMessage(context.l10n, error),
+          );
         });
       }
     }
@@ -170,7 +173,7 @@ class _TransactionDialogState extends ConsumerState<TransactionDialog> {
           totals.expense - totals.expenseFromSavings - BigInt.from(limit);
       if (over <= BigInt.zero || !mounted) return null;
       final amount = formatProfileTotal(context, widget.profile, over);
-      return '${category!.name} is $amount over its monthly limit.';
+      return context.l10n.overLimit(category!.name, amount);
     } on Object {
       // The entry is saved; a failed lookup only skips the note.
       return null;
@@ -212,11 +215,13 @@ class _TransactionDialogState extends ConsumerState<TransactionDialog> {
     return SwitchListTile(
       key: const Key('paid-from-savings'),
       contentPadding: EdgeInsets.zero,
-      title: const Text('Paid from savings'),
+      title: Text(context.l10n.paidFromSavings),
       subtitle: left == null
           ? null
           : Text(
-              'Savings left: ${formatProfileTotal(context, widget.profile, left)}',
+              context.l10n.savingsLeft(
+                formatProfileTotal(context, widget.profile, left),
+              ),
             ),
       value: _paidFromSavings,
       onChanged: _saving
@@ -230,7 +235,9 @@ class _TransactionDialogState extends ConsumerState<TransactionDialog> {
     saving: _saving,
     dialogWidth: 440,
     fullHeight: true,
-    title: _existing == null ? 'Add transaction' : 'Edit transaction',
+    title: _existing == null
+        ? context.l10n.addTransaction
+        : context.l10n.editTransaction,
     content: Column(
       mainAxisSize: MainAxisSize.min,
       spacing: 12,
@@ -257,14 +264,17 @@ class _TransactionDialogState extends ConsumerState<TransactionDialog> {
             decimal: widget.profile.currencyScale > 0,
           ),
           decoration: InputDecoration(
-            labelText: 'Amount (${widget.profile.currencyCode})',
+            labelText: context.l10n.amountIn(widget.profile.currencyCode),
           ),
         ),
         Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: 4,
           children: [
-            Text('Category', style: Theme.of(context).textTheme.labelLarge),
+            Text(
+              context.l10n.category,
+              style: Theme.of(context).textTheme.labelLarge,
+            ),
             CategoryGrid(
               // A new type opens its window at its own selection.
               key: ValueKey(_type),
@@ -281,7 +291,7 @@ class _TransactionDialogState extends ConsumerState<TransactionDialog> {
         ),
         if (_type == TransactionType.expense) _paidFromSavingsSwitch(),
         DateField(
-          label: 'Date',
+          label: context.l10n.date,
           value: _date,
           onTap: _saving ? null : _pickDate,
         ),
@@ -290,9 +300,9 @@ class _TransactionDialogState extends ConsumerState<TransactionDialog> {
           enabled: !_saving,
           minLines: 1,
           maxLines: 4,
-          decoration: const InputDecoration(
-            labelText: 'Notes (optional)',
-            hintText: 'Add details about this transaction',
+          decoration: InputDecoration(
+            labelText: context.l10n.notesOptional,
+            hintText: context.l10n.transactionNotesHint,
           ),
         ),
         if (_error != null)
@@ -305,18 +315,18 @@ class _TransactionDialogState extends ConsumerState<TransactionDialog> {
     actions: [
       TextButton(
         onPressed: _saving ? null : () => Navigator.pop(context),
-        child: const Text('Cancel'),
+        child: Text(context.l10n.cancel),
       ),
       if (_existing != null)
         TextButton(
           onPressed: _saving || _activeCategories(_type).isEmpty
               ? null
               : _duplicate,
-          child: const Text('Duplicate'),
+          child: Text(context.l10n.duplicate),
         ),
       FilledButton(
         onPressed: _saving ? null : _save,
-        child: Text(_saving ? 'Saving...' : 'Save'),
+        child: Text(_saving ? context.l10n.saving : context.l10n.save),
       ),
     ],
   );

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/today_provider.dart';
+import '../../../core/l10n/l10n.dart';
 import '../../../core/money/minor_units.dart';
 import '../../../app/theme/app_colors.dart';
 import '../../../core/widgets/message_card.dart';
@@ -78,7 +79,7 @@ class _StatsAnalyticsPanelState extends ConsumerState<StatsAnalyticsPanel> {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('Could not load statistics. Try again.'),
+          Text(context.l10n.statsLoadFailed),
           TextButton(
             onPressed: () {
               ref.invalidate(statsTotalsProvider(key));
@@ -86,7 +87,7 @@ class _StatsAnalyticsPanelState extends ConsumerState<StatsAnalyticsPanel> {
               ref.invalidate(statsPeriodsProvider(trendKey));
               if (isMonth) ref.invalidate(statsTotalsProvider(previousKey));
             },
-            child: const Text('Retry statistics'),
+            child: Text(context.l10n.retryStats),
           ),
         ],
       );
@@ -146,7 +147,7 @@ class _StatsAnalyticsPanelState extends ConsumerState<StatsAnalyticsPanel> {
         ExpenseStatsCard(analytics: analytics, formatAmount: formatAmount),
         const SizedBox(height: 12),
         SpendingOverview(
-          title: 'Expenses by category',
+          title: context.l10n.expensesByCategory,
           analytics: analytics,
           categories: categories,
           formatAmount: formatAmount,
@@ -168,7 +169,11 @@ class _StatsAnalyticsPanelState extends ConsumerState<StatsAnalyticsPanel> {
             key: const Key('monthly-summary'),
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              SectionHeader(title: '${isMonth ? 'Monthly' : 'Period'} summary'),
+              SectionHeader(
+                title: isMonth
+                    ? context.l10n.monthlySummary
+                    : context.l10n.periodSummary,
+              ),
               Card(
                 margin: EdgeInsets.zero,
                 child: Padding(
@@ -179,28 +184,28 @@ class _StatsAnalyticsPanelState extends ConsumerState<StatsAnalyticsPanel> {
                     children: [
                       _SummaryRow(
                         type: TransactionType.income,
-                        label: 'Income',
+                        label: context.l10n.incomeLabel,
                         amount: formatAmount(rangeTotals.income),
                       ),
                       _SummaryRow(
                         type: TransactionType.expense,
-                        label: 'Expenses',
+                        label: context.l10n.expenses,
                         amount: formatAmount(rangeTotals.expense),
                       ),
                       if (rangeTotals.expenseFromSavings > BigInt.zero)
                         _SummaryRow(
-                          label: 'Paid from savings',
+                          label: context.l10n.paidFromSavings,
                           amount: formatAmount(rangeTotals.expenseFromSavings),
                         ),
                       _SummaryRow(
                         type: TransactionType.savings,
-                        label: 'Savings',
+                        label: context.l10n.savingsLabel,
                         amount: formatAmount(rangeTotals.savings),
                       ),
                       // Filtered totals would give a wrong remainder.
                       if (!filter.matchesAllEntries)
                         Text(
-                          'Clear type, category and search filters to see what remains to allocate.',
+                          context.l10n.clearFiltersToAllocate,
                           style: Theme.of(context).textTheme.bodySmall,
                         ),
                     ],
@@ -218,13 +223,11 @@ class _StatsAnalyticsPanelState extends ConsumerState<StatsAnalyticsPanel> {
           ),
         ] else if (!isMonth) ...[
           const SizedBox(height: 16),
-          const MessageCard(
-            'Period totals exceed the supported range. Narrow your filters to calculate totals.',
-          ),
+          MessageCard(context.l10n.periodTotalsExceeded),
         ],
         if (!isMonth) ...[
           const SizedBox(height: 16),
-          const MessageCard('Budget targets are available in Month view only.'),
+          MessageCard(context.l10n.budgetMonthOnly),
         ],
       ],
     );
@@ -302,7 +305,7 @@ class _RemainingCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
-              'Remaining to allocate',
+              context.l10n.remainingToAllocate,
               style: theme.textTheme.titleMedium?.copyWith(color: foreground),
             ),
             Text(

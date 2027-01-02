@@ -20,7 +20,13 @@ class LocalProfile {
 
 abstract interface class ProfileRepository {
   Stream<List<LocalProfile>> watchProfiles();
-  Future<void> create(LocalProfile profile);
+
+  /// [categoryName] words a starter category from its ID, in the language of
+  /// the moment; they are the user's data from then on. English when null.
+  Future<void> create(
+    LocalProfile profile, {
+    String Function(String categoryId)? categoryName,
+  });
 
   /// Renames a profile or changes its avatar; the currency is fixed.
   Future<void> update({

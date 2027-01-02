@@ -1,3 +1,4 @@
+import '../errors/user_error.dart';
 import 'minor_units.dart';
 
 /// Parses minor units from a decimal written with a dot or a comma.
@@ -8,9 +9,7 @@ int parseScaledDecimal(String input, int scale) {
   final value = input.trim();
   final match = RegExp(r'^([0-9]+)(?:[.,]([0-9]+))?$').firstMatch(value);
   if (match == null || (match.group(2)?.length ?? 0) > scale) {
-    throw FormatException(
-      'Use a positive number with at most $scale decimal places.',
-    );
+    throw DecimalPlacesError(scale);
   }
   final whole = BigInt.parse(match.group(1)!);
   final fraction = (match.group(2) ?? '').padRight(scale, '0');
@@ -18,7 +17,7 @@ int parseScaledDecimal(String input, int scale) {
       whole * BigInt.from(10).pow(scale) +
       (fraction.isEmpty ? BigInt.zero : BigInt.parse(fraction));
   if (result > maxMinorUnitsBig) {
-    throw const FormatException('The amount is too large.');
+    throw const ProblemError(Problem.amountTooLarge);
   }
   return result.toInt();
 }

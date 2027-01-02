@@ -1,4 +1,7 @@
+import 'package:expense_tracker_app/core/errors/error_message.dart';
+import 'package:expense_tracker_app/core/errors/user_error.dart';
 import 'package:clock/clock.dart';
+import 'package:expense_tracker_app/core/l10n/l10n.dart';
 import 'package:expense_tracker_app/features/profiles/domain/category.dart';
 import 'package:expense_tracker_app/features/profiles/data/local_category_repository.dart';
 import 'package:drift/native.dart';
@@ -83,7 +86,7 @@ class FailingSavingsRepository implements SavingsRepository {
     String profileId,
     DateTime now, {
     Set<String>? changedMonths,
-  }) async => throw StateError('Too much money.');
+  }) async => throw const ProblemError(Problem.totalsOutOfRange);
 }
 
 void main() {
@@ -2657,6 +2660,7 @@ void main() {
             ProviderScope(
               overrides: [databaseProvider.overrideWithValue(db)],
               child: MaterialApp(
+                localizationsDelegates: appLocalizationsDelegates,
                 theme: brightness == Brightness.dark
                     ? AppTheme.dark
                     : AppTheme.light,
@@ -2933,7 +2937,15 @@ void main() {
       ),
     );
     await settle(tester);
-    expect(find.textContaining('Too much money.'), findsOneWidget);
+    expect(
+      find.textContaining(
+        errorMessage(
+          lookupAppLocalizations(const Locale('en')),
+          const ProblemError(Problem.totalsOutOfRange),
+        ),
+      ),
+      findsOneWidget,
+    );
     await close(tester);
   });
 }

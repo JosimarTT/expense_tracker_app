@@ -1,3 +1,7 @@
+import '../../../support/throws_problem.dart';
+
+import 'package:expense_tracker_app/core/errors/user_error.dart';
+
 import 'dart:async';
 
 import 'package:drift/drift.dart' show Value;
@@ -279,7 +283,7 @@ void main() {
   test('Rejects unknown deletes and blank profile identifiers', () async {
     await expectLater(
       repository.delete(profileId: 'a', transactionId: 'missing'),
-      throwsStateError,
+      throwsProblem(Problem.transactionMissing),
     );
     expect(() => repository.watchAll(' '), throwsArgumentError);
   });
@@ -339,8 +343,14 @@ void main() {
   });
 
   test('Domain rejects invalid amounts and blank transaction identifiers', () {
-    expect(() => transaction(amountMinor: 0), throwsArgumentError);
-    expect(() => transaction(amountMinor: -1), throwsArgumentError);
+    expect(
+      () => transaction(amountMinor: 0),
+      throwsProblem(Problem.amountNotPositive),
+    );
+    expect(
+      () => transaction(amountMinor: -1),
+      throwsProblem(Problem.amountNotPositive),
+    );
     expect(() => transaction(id: ' '), throwsArgumentError);
   });
 }

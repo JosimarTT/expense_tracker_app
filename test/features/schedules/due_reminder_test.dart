@@ -49,8 +49,8 @@ void main() {
     final reminder = of([schedule('Rent', DateTime(2026, 3, 12))]).single;
     expect(reminder.profileId, 'a');
     expect(reminder.at, DateTime(2026, 3, 12, 9));
-    expect(reminder.title, 'Rent is due today');
-    expect(reminder.body, 'Open the app to confirm or skip it.');
+    expect(reminder.names, ['Rent']);
+    expect(reminder.profileName, isNull);
   });
 
   test('entries of one day share a reminder, names sorted', () {
@@ -60,8 +60,7 @@ void main() {
       schedule('Gym', day),
       schedule('Internet', day),
     ]).single;
-    expect(reminder.title, '3 entries due today');
-    expect(reminder.body, 'Gym, Internet, rent');
+    expect(reminder.names, ['Gym', 'Internet', 'rent']);
   });
 
   test('the profile is named only when there are several', () {
@@ -73,10 +72,16 @@ void main() {
       },
       now: now,
     );
-    expect(reminders.map((reminder) => (reminder.profileId, reminder.body)), [
-      ('b', 'Household · Gym, Water'),
-      ('a', 'Personal · Open the app to confirm or skip it.'),
-    ]);
+    expect(
+      reminders.map(
+        (reminder) => (
+          reminder.profileId,
+          reminder.profileName,
+          reminder.names.join(', '),
+        ),
+      ),
+      [('b', 'Household', 'Gym, Water'), ('a', 'Personal', 'Rent')],
+    );
   });
 
   test('today counts until 9:00 and overdue entries are not repeated', () {
@@ -84,7 +89,7 @@ void main() {
       schedule('Old', DateTime(2026, 3, 9)),
       schedule('Today', DateTime(2026, 3, 10)),
     ];
-    expect(of(items).single.title, 'Today is due today');
+    expect(of(items).single.names, ['Today']);
     expect(of(items, at: DateTime(2026, 3, 10, 9)), isEmpty);
   });
 

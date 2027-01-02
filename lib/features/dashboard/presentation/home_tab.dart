@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/l10n/l10n.dart';
 import '../../../core/widgets/section_header.dart';
 import '../../budgets/domain/budget_calculator.dart';
 import '../../profiles/domain/profile.dart';
@@ -81,12 +82,12 @@ class HomeTab extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             SectionHeader(
-              title: 'Recent transactions',
+              title: context.l10n.recentTransactions,
               action: transactions.isEmpty
                   ? null
                   : TextButton(
                       onPressed: onShowTransactions,
-                      child: const Text('View all'),
+                      child: Text(context.l10n.viewAll),
                     ),
             ),
             if (transactions.isEmpty)
@@ -98,6 +99,7 @@ class HomeTab extends StatelessWidget {
                 categories: categories,
                 transaction: recent[index],
                 dateText: homeTransactionDate(
+                  l10n: context.l10n,
                   occurredAt: recent[index].occurredAt,
                   selectedMonth: month,
                   now: DateTime.now(),

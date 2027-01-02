@@ -1,6 +1,7 @@
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/l10n/l10n.dart';
 import '../../../core/widgets/adaptive_form.dart';
 import '../domain/backup_repository.dart';
 
@@ -21,29 +22,30 @@ class _RestoreDialogState extends State<RestoreDialog> {
   };
 
   String _describe(BackupProfile profile) {
-    if (profile.isDamaged) return 'Damaged, cannot be restored';
+    final l10n = context.l10n;
+    if (profile.isDamaged) return l10n.damagedProfile;
     final count = profile.transactionCount;
-    final transactions = '$count transaction${count == 1 ? '' : 's'}';
     if (profile.deviceName case final name?) {
-      return 'Replaces "$name" on this device\n'
-          'Device: ${profile.deviceTransactionCount} · Backup: $transactions';
+      return l10n.replacesOnDevice(count, name, profile.deviceTransactionCount);
     }
-    final same = profile.sharesName ? ' with the same name' : '';
-    return 'Adds a new profile$same · $transactions';
+    return profile.sharesName
+        ? l10n.addsProfileSameName(count)
+        : l10n.addsProfile(count);
   }
 
   @override
   Widget build(BuildContext context) => AdaptiveForm(
     saving: false,
     dialogWidth: 400,
-    title: 'Restore backup',
+    title: context.l10n.restoreBackup,
     content: Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
-          'Backup of ${DateFormat.yMMMd().format(widget.info.createdAt)}. '
-          'Profiles you leave unticked stay as they are.',
+          context.l10n.backupOf(
+            DateFormat.yMMMd().format(widget.info.createdAt),
+          ),
         ),
         const SizedBox(height: 12),
         for (final profile in widget.info.profiles)
@@ -67,13 +69,13 @@ class _RestoreDialogState extends State<RestoreDialog> {
     actions: [
       TextButton(
         onPressed: () => Navigator.pop(context),
-        child: const Text('Cancel'),
+        child: Text(context.l10n.cancel),
       ),
       FilledButton(
         onPressed: _selected.isEmpty
             ? null
             : () => Navigator.pop(context, _selected),
-        child: const Text('Restore'),
+        child: Text(context.l10n.restore),
       ),
     ],
   );

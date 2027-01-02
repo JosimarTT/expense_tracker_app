@@ -1,4 +1,5 @@
 import 'package:expense_tracker_app/app/theme/app_theme.dart';
+import 'package:expense_tracker_app/core/l10n/l10n.dart';
 import 'package:expense_tracker_app/features/profiles/domain/profile.dart';
 import 'package:expense_tracker_app/features/schedules/domain/transaction_schedule.dart';
 import 'package:expense_tracker_app/features/schedules/presentation/schedule_editor_dialog.dart';
@@ -34,6 +35,7 @@ void main() {
         await tester.pumpWidget(
           ProviderScope(
             child: MaterialApp(
+              localizationsDelegates: appLocalizationsDelegates,
               theme: AppTheme.light,
               home: Scaffold(
                 body: scheduled
@@ -87,6 +89,7 @@ void main() {
           await tester.pumpWidget(
             ProviderScope(
               child: MaterialApp(
+                localizationsDelegates: appLocalizationsDelegates,
                 theme: AppTheme.light,
                 home: Scaffold(
                   body: scheduled
@@ -144,6 +147,7 @@ void main() {
         await tester.pumpWidget(
           ProviderScope(
             child: MaterialApp(
+              localizationsDelegates: appLocalizationsDelegates,
               theme: AppTheme.light,
               home: Scaffold(
                 body: scheduled

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 
+import '../../../core/l10n/l10n.dart';
 import '../../profiles/domain/profile.dart';
 import '../../profiles/presentation/profile_selector.dart';
 import '../../transactions/presentation/transaction_scope_provider.dart';
@@ -52,12 +53,12 @@ class DashboardHeader extends StatelessWidget {
   bool get _detailed =>
       tab == DashboardTab.transactions || tab == DashboardTab.stats;
 
-  Widget _datePicker(ThemeData theme) {
+  Widget _datePicker(BuildContext context, ThemeData theme) {
     final dates = scope.dates;
     // Matches the profile selector beside it.
     final inputBorder = theme.inputDecorationTheme.enabledBorder;
     final backToMonths = IconButton(
-      tooltip: 'Back to monthly view',
+      tooltip: context.l10n.backToMonths,
       icon: const Icon(Icons.close),
       onPressed: onResetDates,
     );
@@ -85,7 +86,6 @@ class DashboardHeader extends StatelessWidget {
       );
     }
     final isYear = _detailed && dates.mode == DateRangeMode.year;
-    final unit = isYear ? 'year' : 'month';
     return Material(
       color: theme.colorScheme.surface,
       shape: inputBorder,
@@ -93,7 +93,9 @@ class DashboardHeader extends StatelessWidget {
         mainAxisSize: _detailed ? MainAxisSize.max : MainAxisSize.min,
         children: [
           IconButton(
-            tooltip: 'Previous $unit',
+            tooltip: isYear
+                ? context.l10n.previousYear
+                : context.l10n.previousMonth,
             icon: const Icon(Icons.chevron_left),
             onPressed: () => onShiftDates(-1),
           ),
@@ -110,7 +112,7 @@ class DashboardHeader extends StatelessWidget {
             ),
           ),
           IconButton(
-            tooltip: 'Next $unit',
+            tooltip: isYear ? context.l10n.nextYear : context.l10n.nextMonth,
             icon: const Icon(Icons.chevron_right),
             onPressed: () => onShiftDates(1),
           ),
@@ -120,21 +122,21 @@ class DashboardHeader extends StatelessWidget {
     );
   }
 
-  Widget _searchField() => TextField(
+  Widget _searchField(BuildContext context) => TextField(
     controller: search,
     autofocus: true,
     onChanged: onQueryChanged,
     decoration: InputDecoration(
-      hintText: 'Category, notes or amount',
+      hintText: context.l10n.searchHint,
       prefixIcon: IconButton(
-        tooltip: 'Close search',
+        tooltip: context.l10n.closeSearch,
         icon: const Icon(Icons.arrow_back),
         onPressed: onSearchClosed,
       ),
       suffixIcon: search.text.isEmpty
           ? null
           : IconButton(
-              tooltip: 'Clear search',
+              tooltip: context.l10n.clearSearch,
               icon: const Icon(Icons.clear),
               onPressed: () {
                 search.clear();
@@ -144,19 +146,24 @@ class DashboardHeader extends StatelessWidget {
     ),
   );
 
-  Widget _titleRow(ThemeData theme) => Row(
+  Widget _titleRow(BuildContext context, ThemeData theme) => Row(
     children: [
       Expanded(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
-          children: [Text(tab.label, style: theme.textTheme.headlineMedium)],
+          children: [
+            Text(
+              tab.label(context.l10n),
+              style: theme.textTheme.headlineMedium,
+            ),
+          ],
         ),
       ),
       if (_detailed) ...[
         IconButton(
           tooltip: tab == DashboardTab.stats
-              ? 'Search statistics'
-              : 'Search transactions',
+              ? context.l10n.searchStats
+              : context.l10n.searchTransactions,
           icon: const Icon(Icons.search),
           onPressed: onSearchOpened,
         ),
@@ -166,8 +173,8 @@ class DashboardHeader extends StatelessWidget {
           alignment: const AlignmentDirectional(28, 8),
           child: IconButton(
             tooltip: tab == DashboardTab.stats
-                ? 'Filter statistics'
-                : 'Filter and sort transactions',
+                ? context.l10n.filterStats
+                : context.l10n.filterTransactions,
             icon: const Icon(Icons.tune),
             onPressed: onShowFilters,
           ),
@@ -185,15 +192,15 @@ class DashboardHeader extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (_detailed && searching) ...[
-            _searchField(),
+            _searchField(context),
             const SizedBox(height: 12),
           ] else if (tab != DashboardTab.home) ...[
-            _titleRow(theme),
+            _titleRow(context, theme),
             const SizedBox(height: 12),
           ],
           LayoutBuilder(
             builder: (context, constraints) {
-              if (_detailed) return _datePicker(theme);
+              if (_detailed) return _datePicker(context, theme);
               final profilePicker = ProfileSelector(
                 compact: true,
                 nameOnly: tab == DashboardTab.home,
@@ -208,7 +215,7 @@ class DashboardHeader extends StatelessWidget {
                   children: [
                     profilePicker,
                     const SizedBox(height: 8),
-                    _datePicker(theme),
+                    _datePicker(context, theme),
                   ],
                 );
               }
@@ -216,7 +223,7 @@ class DashboardHeader extends StatelessWidget {
                 children: [
                   Expanded(child: profilePicker),
                   const SizedBox(width: 8),
-                  _datePicker(theme),
+                  _datePicker(context, theme),
                 ],
               );
             },

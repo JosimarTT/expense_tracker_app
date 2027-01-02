@@ -1,5 +1,6 @@
 import 'package:expense_tracker_app/app/theme/app_colors.dart';
 import 'package:expense_tracker_app/app/theme/app_theme.dart';
+import 'package:expense_tracker_app/core/l10n/l10n.dart';
 import 'package:expense_tracker_app/features/budgets/domain/budget_calculator.dart';
 import 'package:expense_tracker_app/features/budgets/domain/budget_rule.dart';
 import 'package:expense_tracker_app/features/dashboard/presentation/monthly_budget_card.dart';
@@ -16,6 +17,7 @@ void main() {
     double textScale = 1,
   }) => tester.pumpWidget(
     MaterialApp(
+      localizationsDelegates: appLocalizationsDelegates,
       theme: AppTheme.light,
       home: MediaQuery(
         data: MediaQueryData(textScaler: TextScaler.linear(textScale)),

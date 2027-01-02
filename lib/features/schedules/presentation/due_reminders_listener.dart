@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/providers.dart';
+import '../../../core/l10n/l10n.dart';
 import '../../../core/widgets/error_snack_bar.dart';
 import '../domain/due_reminder.dart';
 
@@ -32,6 +33,10 @@ class _DueRemindersListenerState extends ConsumerState<DueRemindersListener>
   /// Updates run one after another, so an older list never wins.
   Future<void> _updates = Future.value();
   bool _enabled = false;
+  List<DueReminder> _reminders = const [];
+
+  /// The language of the scheduled reminders.
+  Locale? _locale;
 
   @override
   void initState() {
@@ -45,8 +50,36 @@ class _DueRemindersListenerState extends ConsumerState<DueRemindersListener>
       // Nothing to remove if reminders were never on.
       if (!plan.enabled && !_enabled) return;
       _enabled = plan.enabled;
-      _update(plan.reminders);
+      _reminders = plan.reminders;
+      _update();
     }, fireImmediately: true);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final locale = Localizations.localeOf(context);
+    final changed = _locale != null && _locale != locale;
+    _locale = locale;
+    if (changed && _enabled) _update();
+  }
+
+  /// [reminder] in the app's language.
+  ReminderNotice _word(AppLocalizations l10n, DueReminder reminder) {
+    final names = reminder.names;
+    final single = names.length == 1;
+    final body = single ? l10n.dueTodayBody : names.join(', ');
+    return ReminderNotice(
+      profileId: reminder.profileId,
+      at: reminder.at,
+      title: single
+          ? l10n.dueTodayOne(names.single)
+          : l10n.dueTodayMany(names.length),
+      body: switch (reminder.profileName) {
+        final profile? => '$profile · $body',
+        null => body,
+      },
+    );
   }
 
   @override
@@ -65,15 +98,24 @@ class _DueRemindersListenerState extends ConsumerState<DueRemindersListener>
     ref.invalidate(dueReminderPlanProvider);
   }
 
-  void _update(List<DueReminder> reminders) {
+  void _update() {
+    final reminders = _reminders;
+    // Worded in a later turn: the first update starts in [initState], where the
+    // language cannot be read yet.
     _updates = _updates.then((_) async {
+      if (!mounted) return;
+      final l10n = context.l10n;
       try {
-        await _notifications.replaceAll(reminders);
+        await _notifications.replaceAll(
+          [for (final reminder in reminders) _word(l10n, reminder)],
+          channelName: l10n.dueReminders,
+          channelDescription: l10n.dueChannelDescription,
+        );
       } on Object catch (error) {
         if (mounted) {
           showErrorSnackBar(
             ScaffoldMessenger.of(context),
-            'update due reminders',
+            (l10n, reason) => l10n.updateRemindersFailed(reason),
             error,
           );
         }

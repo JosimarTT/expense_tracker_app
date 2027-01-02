@@ -1,3 +1,6 @@
+import '../../support/throws_problem.dart';
+
+import 'package:expense_tracker_app/core/errors/user_error.dart';
 import 'package:expense_tracker_app/features/profiles/data/local_category_repository.dart';
 
 import 'dart:io';
@@ -96,16 +99,25 @@ void main() {
             startDate: DateTime(2026, 10),
           ),
         ),
-        throwsStateError,
+        throwsProblem(Problem.scheduleUnusedMoney),
       );
     },
   );
   test('Schedule validation rejects unavailable profiles and mismatched categories', () async {
-    await expectLater(repo.save(entry(profileId: 'missing')), throwsStateError);
-    await expectLater(repo.save(entry(category: 'salary')), throwsStateError);
+    await expectLater(
+      repo.save(entry(profileId: 'missing')),
+      throwsProblem(Problem.scheduleNeedsCategory),
+    );
+    await expectLater(
+      repo.save(entry(category: 'salary')),
+      throwsProblem(Problem.scheduleNeedsCategory),
+    );
     await LocalCategoryRepository(db)
         .setArchived(profileId: 'a', categoryId: 'housing', archived: true);
-    await expectLater(repo.save(entry()), throwsStateError);
+    await expectLater(
+      repo.save(entry()),
+      throwsProblem(Problem.scheduleNeedsCategory),
+    );
     expect(await db.select(db.transactionSchedules).get(), isEmpty);
   });
 
@@ -118,7 +130,10 @@ void main() {
       await repo.postDueAutomatic('a', DateTime(2026, 5));
       expect(await repo.watchSchedules('a').first, isEmpty);
       expect(await db.select(db.transactions).get(), hasLength(1));
-      await expectLater(repo.save(entry()), throwsStateError);
+      await expectLater(
+        repo.save(entry()),
+        throwsProblem(Problem.scheduleCanceled),
+      );
     },
   );
 
@@ -180,7 +195,7 @@ void main() {
         now: DateTime(2026, 3, 31),
         skip: false,
       ),
-      throwsStateError,
+      throwsProblem(Problem.occurrenceProcessed),
     );
     await repo.postOrSkip(
       profileId: 'a',
@@ -235,7 +250,7 @@ void main() {
         now: DateTime(2026, 1, 30),
         skip: false,
       ),
-      throwsStateError,
+      throwsProblem(Problem.occurrenceNotDue),
     );
     expect(await db.select(db.transactions).get(), isEmpty);
   });
@@ -252,7 +267,10 @@ void main() {
             .toList()
           ..sort();
     expect(amounts, [10000, 20000]);
-    await expectLater(repo.save(entry(interval: 2)), throwsStateError);
+    await expectLater(
+      repo.save(entry(interval: 2)),
+      throwsProblem(Problem.scheduleDatesFixed),
+    );
   });
 
   test('Archived categories block posting with explicit errors and can be corrected', () async {
@@ -261,7 +279,7 @@ void main() {
         .setArchived(profileId: 'a', categoryId: 'housing', archived: true);
     await expectLater(
       repo.postDueAutomatic('a', DateTime(2026, 2, 28)),
-      throwsStateError,
+      throwsA(isA<ScheduleErrors>()),
     );
     expect(await db.select(db.transactions).get(), isEmpty);
     expect((await repo.watchSchedules('a').first).single.nextIndex, 0);
@@ -280,7 +298,7 @@ void main() {
     ''');
       await expectLater(
         repo.postDueAutomatic('a', DateTime(2026, 2, 28)),
-        throwsStateError,
+        throwsA(isA<ScheduleErrors>()),
       );
       expect(await db.select(db.transactions).get(), isEmpty);
       expect(await db.select(db.scheduleOccurrences).get(), isEmpty);
@@ -295,7 +313,7 @@ void main() {
         .setArchived(profileId: 'a', categoryId: 'housing', archived: true);
     await expectLater(
       repo.postDueAutomatic('a', DateTime(2026, 1, 31)),
-      throwsStateError,
+      throwsA(isA<ScheduleErrors>()),
     );
     expect(
       (await db.select(db.transactions).get()).single.categoryId,
@@ -310,7 +328,7 @@ void main() {
     expect(await LocalTransactionRepository(db).watchAll('b').first, isEmpty);
     await expectLater(
       repo.delete(profileId: 'missing', scheduleId: 'schedule'),
-      throwsStateError,
+      throwsProblem(Problem.scheduleMissing),
     );
     expect(
       await LocalCategoryRepository(db)
@@ -381,7 +399,7 @@ void main() {
       skip: false,
       amountMinor: amount,
     );
-    await expectLater(confirm(0, 0), throwsArgumentError);
+    await expectLater(confirm(0, 0), throwsProblem(Problem.amountNotPositive));
     expect((await repo.watchSchedules('a').first).single.nextIndex, 0);
     expect(await db.select(db.scheduleOccurrences).get(), isEmpty);
     await confirm(0, 12345);
@@ -464,10 +482,10 @@ void main() {
           await expectLater(
             all({'schedule': 0, 'food': stale ? 1 : 0}),
             throwsA(
-              isA<StateError>().having(
-                (error) => error.message,
-                'message',
-                startsWith('Rent: '),
+              isA<ScheduleErrors>().having(
+                (error) => error.failures.single.name,
+                'failed schedule',
+                'Rent',
               ),
             ),
           );

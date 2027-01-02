@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 
+import '../l10n/l10n.dart';
+
 /// A date that looks and behaves like the other form inputs.
 ///
 /// Tapping anywhere on it calls [onTap], which should open a date picker.
@@ -50,7 +52,7 @@ class _DateFieldState extends State<DateField> {
             enabled: enabled,
             suffixIcon: enabled && value != null && widget.onClear != null
                 ? IconButton(
-                    tooltip: 'Clear date',
+                    tooltip: context.l10n.clearDate,
                     icon: const Icon(Icons.close),
                     onPressed: widget.onClear,
                   )

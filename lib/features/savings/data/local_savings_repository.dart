@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart';
 
+import '../../../core/errors/user_error.dart';
 import '../../../core/money/minor_units.dart';
 import '../../../core/database/app_database.dart';
 import '../../../core/database/wall_clock.dart';
@@ -20,7 +21,7 @@ class LocalSavingsRepository implements SavingsRepository {
       _database.transaction(() async {
         final profile = await _database.findActiveProfile(profileId);
         if (profile == null) {
-          throw StateError('The selected profile no longer exists.');
+          throw const ProblemError(Problem.profileMissing);
         }
         if ((profile.autoSavings == 1) == enabled) return;
         await (_database.update(
@@ -48,7 +49,7 @@ class LocalSavingsRepository implements SavingsRepository {
   }) => _database.transaction(() async {
     final profile = await _database.findActiveProfile(profileId);
     if (profile == null) {
-      throw StateError('The selected profile no longer exists.');
+      throw const ProblemError(Problem.profileMissing);
     }
     final current = DateTime(now.year, now.month);
     final generated =
@@ -58,6 +59,15 @@ class LocalSavingsRepository implements SavingsRepository {
                   row.savingsMonth.isNotNull(),
             ))
             .get();
+    // The note uses the category's name, in the profile's language.
+    final unused =
+        await (_database.select(_database.categories)..where(
+              (row) =>
+                  row.profileId.equals(profileId) &
+                  row.categoryId.equals(TransactionCategory.unusedMoneyId),
+            ))
+            .getSingleOrNull();
+    final unusedName = unused?.name ?? 'Unused money';
     final months = generated.map((row) => row.savingsMonth!).toSet();
     if (profile.autoSavings == 1 && profile.autoSavingsSince != null) {
       var month = DateTime.parse('${profile.autoSavingsSince!}-01');
@@ -93,7 +103,7 @@ class LocalSavingsRepository implements SavingsRepository {
         remaining += entry.type == 'income' ? amount : -amount;
       }
       if (remaining > maxMinorUnitsBig) {
-        throw StateError('Unused money exceeds the supported amount range.');
+        throw const ProblemError(Problem.unusedMoneyOutOfRange);
       }
       final existing = generated
           .where((row) => row.savingsMonth == month)
@@ -127,7 +137,7 @@ class LocalSavingsRepository implements SavingsRepository {
             TransactionsCompanion.insert(
               profileId: profileId,
               transactionId: existing?.transactionId ?? _ids.generate(),
-              notes: Value('Unused money - $month'),
+              notes: Value('$unusedName - $month'),
               amountMinor: amount,
               type: 'savings',
               categoryId: TransactionCategory.unusedMoneyId,

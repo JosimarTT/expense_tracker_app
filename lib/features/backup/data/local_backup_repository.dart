@@ -4,6 +4,7 @@ import 'package:drift/drift.dart';
 
 import '../../../core/database/app_database.dart';
 import '../../../core/dates/month_key.dart';
+import '../../../core/errors/user_error.dart';
 import '../../budgets/domain/budget_rule.dart' as domain;
 import '../../profiles/data/local_profile_repository.dart';
 import '../../schedules/data/local_schedule_repository.dart';
@@ -13,9 +14,6 @@ const _app = 'expense_tracker';
 
 /// Increase after any schema change, so older files are rejected, not misread.
 const backupFormatVersion = 5;
-
-const _notABackup = 'This file is not a Llamita backup.';
-const _damaged = 'This backup is damaged or incomplete.';
 
 class LocalBackupRepository implements BackupRepository {
   LocalBackupRepository(this._database);
@@ -94,7 +92,7 @@ class LocalBackupRepository implements BackupRepository {
   Future<void> restore(String contents, {Set<String>? profileIds}) async {
     final backup = await _load(contents);
     if (profileIds != null && profileIds.any(backup.damaged.contains)) {
-      throw const FormatException(_damaged);
+      throw const ProblemError(Problem.damagedBackup);
     }
     try {
       await _database.transaction(
@@ -103,9 +101,7 @@ class LocalBackupRepository implements BackupRepository {
             : _replaceProfiles(backup, profileIds),
       );
     } on Object {
-      throw StateError(
-        'The backup could not be written. Your data was not changed.',
-      );
+      throw const ProblemError(Problem.backupNotWritten);
     }
   }
 
@@ -185,6 +181,9 @@ class LocalBackupRepository implements BackupRepository {
       } on FormatException {
         // A date or month cannot be read.
         backup.damaged.add(profile.profileId);
+      } on UserError {
+        // A schedule or budget breaks a rule of the app.
+        backup.damaged.add(profile.profileId);
       }
     }
     backup.damaged.addAll(await _rejectedByDatabase(backup));
@@ -192,7 +191,7 @@ class LocalBackupRepository implements BackupRepository {
         backup.profiles.every(
           (row) => backup.damaged.contains(row.profileId),
         )) {
-      throw const FormatException(_damaged);
+      throw const ProblemError(Problem.damagedBackup);
     }
     return backup;
   }
@@ -226,30 +225,28 @@ class LocalBackupRepository implements BackupRepository {
     try {
       file = jsonDecode(contents);
     } on FormatException {
-      throw const FormatException(_notABackup);
+      throw const ProblemError(Problem.notABackup);
     }
     if (file is! Map<String, dynamic> || file['app'] != _app) {
-      throw const FormatException(_notABackup);
+      throw const ProblemError(Problem.notABackup);
     }
     if (file['format_version'] != backupFormatVersion) {
-      throw const FormatException(
-        'This backup was made by an incompatible version of the app.',
-      );
+      throw const ProblemError(Problem.incompatibleBackup);
     }
     final createdAt = file['created_at'];
     final tables = file['tables'];
     if (createdAt is! int || tables is! Map<String, dynamic>) {
-      throw const FormatException(_damaged);
+      throw const ProblemError(Problem.damagedBackup);
     }
 
     final damaged = <String>{};
     List<T> rows<T>(String name, T Function(Map<String, dynamic>) read) {
       final list = tables[name];
-      if (list is! List) throw const FormatException(_damaged);
+      if (list is! List) throw const ProblemError(Problem.damagedBackup);
       final result = <T>[];
       for (final row in list) {
         if (row is! Map<String, dynamic>) {
-          throw const FormatException(_damaged);
+          throw const ProblemError(Problem.damagedBackup);
         }
         try {
           result.add(read(row));
@@ -258,7 +255,7 @@ class LocalBackupRepository implements BackupRepository {
           // or ID, there is no profile to hold it against.
           final profileId = row['profile_id'];
           if (name == 'profiles' || profileId is! String) {
-            throw const FormatException(_damaged);
+            throw const ProblemError(Problem.damagedBackup);
           }
           damaged.add(profileId);
         }
@@ -282,7 +279,7 @@ class LocalBackupRepository implements BackupRepository {
       );
     } on ArgumentError {
       // The date is outside the supported range.
-      throw const FormatException(_damaged);
+      throw const ProblemError(Problem.damagedBackup);
     }
 
     // A row of a profile the file does not hold would be silently left out.
@@ -296,7 +293,9 @@ class LocalBackupRepository implements BackupRepository {
       for (final row in backup.occurrences) row.profileId,
       ...damaged,
     ];
-    if (!ids.containsAll(owners)) throw const FormatException(_damaged);
+    if (!ids.containsAll(owners)) {
+      throw const ProblemError(Problem.damagedBackup);
+    }
     return backup;
   }
 

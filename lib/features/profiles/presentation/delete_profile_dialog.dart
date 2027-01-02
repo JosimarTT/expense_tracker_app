@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/l10n/l10n.dart';
 import '../../../core/widgets/confirm_delete.dart';
 
 class DeleteProfileDialog extends StatefulWidget {
@@ -22,23 +23,19 @@ class _DeleteProfileDialogState extends State<DeleteProfileDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: const Text('Permanently delete profile?'),
+    title: Text(context.l10n.deleteProfileTitle),
     content: Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          'Delete "${widget.profileName}" and permanently erase all of its '
-          'transactions, schedules, categories, and budgets from this device. '
-          'This cannot be undone.',
-        ),
+        Text(context.l10n.deleteProfileMessage(widget.profileName)),
         const SizedBox(height: 16),
-        const Text('Type DELETE to confirm.'),
+        Text(context.l10n.typeToConfirm(context.l10n.deleteWord)),
         const SizedBox(height: 8),
         TextField(
           controller: _confirmation,
           autofocus: true,
-          decoration: const InputDecoration(labelText: 'Confirmation'),
+          decoration: InputDecoration(labelText: context.l10n.confirmation),
           onChanged: (_) => setState(() {}),
         ),
       ],
@@ -46,15 +43,15 @@ class _DeleteProfileDialogState extends State<DeleteProfileDialog> {
     actions: [
       TextButton(
         onPressed: () => Navigator.pop(context, false),
-        child: const Text('Cancel'),
+        child: Text(context.l10n.cancel),
       ),
       FilledButton(
         key: const Key('confirm-delete-profile'),
         style: destructiveButtonStyle(context),
-        onPressed: _confirmation.text == 'DELETE'
+        onPressed: _confirmation.text == context.l10n.deleteWord
             ? () => Navigator.pop(context, true)
             : null,
-        child: const Text('Delete profile'),
+        child: Text(context.l10n.deleteProfile),
       ),
     ],
   );

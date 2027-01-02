@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/l10n/l10n.dart';
 import '../../../core/widgets/section_header.dart';
 import '../../budgets/domain/category_limit.dart';
 import 'monthly_budget_card.dart';
@@ -22,7 +23,7 @@ class CategoryLimitsCard extends StatelessWidget {
       key: const Key('category-limits'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const SectionHeader(title: 'Category limits'),
+        SectionHeader(title: context.l10n.categoryLimits),
         Card(
           margin: EdgeInsets.zero,
           child: Padding(
@@ -35,14 +36,21 @@ class CategoryLimitsCard extends StatelessWidget {
                   BudgetBucketRow(
                     title: limit.category.name,
                     status: limit.isOverLimit
-                        ? '${formatAmount(-limit.leftMinor)} over'
-                        : '${formatAmount(limit.leftMinor)} left',
-                    detail:
-                        '${formatAmount(limit.spentMinor)} of '
-                        '${formatAmount(BigInt.from(limit.limitMinor))}',
+                        ? context.l10n.amountOver(
+                            formatAmount(-limit.leftMinor),
+                          )
+                        : context.l10n.amountLeft(
+                            formatAmount(limit.leftMinor),
+                          ),
+                    detail: context.l10n.amountOf(
+                      formatAmount(limit.spentMinor),
+                      formatAmount(BigInt.from(limit.limitMinor)),
+                    ),
                     value: limit.progress,
                     barColor: limit.isOverLimit ? colors.error : null,
-                    semanticsLabel: '${limit.category.name} spending',
+                    semanticsLabel: context.l10n.spendingOf(
+                      limit.category.name,
+                    ),
                   ),
                 ],
               ],

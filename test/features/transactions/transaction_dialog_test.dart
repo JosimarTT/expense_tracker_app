@@ -4,6 +4,7 @@ import 'package:drift/native.dart';
 import 'package:expense_tracker_app/app/providers.dart';
 import 'package:expense_tracker_app/app/theme/app_theme.dart';
 import 'package:expense_tracker_app/core/database/app_database.dart';
+import 'package:expense_tracker_app/core/l10n/l10n.dart';
 import 'package:expense_tracker_app/core/widgets/adaptive_form.dart';
 import 'package:expense_tracker_app/core/widgets/date_field.dart';
 import 'package:expense_tracker_app/core/widgets/selection_badge.dart';
@@ -66,6 +67,7 @@ void main() {
       ProviderScope(
         overrides: [databaseProvider.overrideWithValue(db)],
         child: MaterialApp(
+          localizationsDelegates: appLocalizationsDelegates,
           theme: AppTheme.light,
           home: Scaffold(
             body: Builder(

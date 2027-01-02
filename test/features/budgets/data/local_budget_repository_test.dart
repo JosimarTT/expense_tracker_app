@@ -1,3 +1,6 @@
+import '../../../support/throws_problem.dart';
+
+import 'package:expense_tracker_app/core/errors/user_error.dart';
 import 'package:expense_tracker_app/features/profiles/data/local_category_repository.dart';
 
 import 'dart:io';
@@ -105,7 +108,10 @@ void main() {
     'Rejects a second budget for a month but allows independent profiles',
     () async {
       await repository.save(rule());
-      await expectLater(repository.save(rule(id: 'second')), throwsStateError);
+      await expectLater(
+        repository.save(rule(id: 'second')),
+        throwsProblem(Problem.budgetExists),
+      );
       await repository.save(rule(profile: 'b'));
       expect(await repository.watchBudgets('a').first, hasLength(1));
     },
@@ -136,7 +142,7 @@ void main() {
     );
     await expectLater(
       repository.delete(profileId: 'a', budgetId: 'budget'),
-      throwsStateError,
+      throwsProblem(Problem.budgetMissing),
     );
     await repository.save(rule(id: 'replacement'));
     expect((await repository.watchBudgets('a').first).single.id, 'replacement');

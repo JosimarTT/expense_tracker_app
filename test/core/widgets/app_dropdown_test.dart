@@ -1,4 +1,5 @@
 import 'package:expense_tracker_app/app/theme/app_theme.dart';
+import 'package:expense_tracker_app/core/l10n/l10n.dart';
 import 'package:expense_tracker_app/core/widgets/app_dropdown.dart';
 import 'package:expense_tracker_app/core/widgets/selected_row_fill.dart';
 import 'package:material_ui/material_ui.dart';
@@ -42,6 +43,7 @@ void main() {
       var value = 'needs';
       return tester.pumpWidget(
         MaterialApp(
+          localizationsDelegates: appLocalizationsDelegates,
           theme: theme,
           home: Scaffold(
             body: Container(
@@ -214,6 +216,7 @@ void main() {
       addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
       await tester.pumpWidget(
         MaterialApp(
+          localizationsDelegates: appLocalizationsDelegates,
           theme: theme,
           home: Scaffold(
             body: AppDropdown<String>(

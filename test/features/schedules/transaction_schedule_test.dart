@@ -1,3 +1,6 @@
+import '../../support/throws_problem.dart';
+
+import 'package:expense_tracker_app/core/errors/user_error.dart';
 import 'package:expense_tracker_app/features/schedules/domain/transaction_schedule.dart';
 import 'package:expense_tracker_app/features/transactions/domain/financial_transaction.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -71,10 +74,22 @@ void main() {
   });
 
   test('Rejects invalid recurrence and date ranges', () {
-    expect(() => schedule(interval: 0), throwsArgumentError);
-    expect(() => schedule(interval: 1000), throwsArgumentError);
-    expect(() => schedule(end: DateTime(2025)), throwsArgumentError);
-    expect(() => schedule(index: -1), throwsArgumentError);
+    expect(
+      () => schedule(interval: 0),
+      throwsProblem(Problem.scheduleAmountInterval),
+    );
+    expect(
+      () => schedule(interval: 1000),
+      throwsProblem(Problem.scheduleAmountInterval),
+    );
+    expect(
+      () => schedule(end: DateTime(2025)),
+      throwsProblem(Problem.scheduleEndBeforeStart),
+    );
+    expect(
+      () => schedule(index: -1),
+      throwsProblem(Problem.scheduleAmountInterval),
+    );
   });
 
   test(

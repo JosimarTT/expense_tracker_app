@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/l10n.dart';
+
 /// Red confirm button for actions that remove data.
 ButtonStyle destructiveButtonStyle(BuildContext context) {
   final colors = Theme.of(context).colorScheme;
@@ -14,8 +16,8 @@ Future<bool> confirmDelete(
   BuildContext context, {
   required String title,
   required String message,
-  String confirmLabel = 'Delete',
-  String cancelLabel = 'Cancel',
+  String? confirmLabel,
+  String? cancelLabel,
 }) async =>
     await showDialog<bool>(
       context: context,
@@ -25,12 +27,12 @@ Future<bool> confirmDelete(
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: Text(cancelLabel),
+            child: Text(cancelLabel ?? context.l10n.cancel),
           ),
           FilledButton(
             style: destructiveButtonStyle(context),
             onPressed: () => Navigator.pop(context, true),
-            child: Text(confirmLabel),
+            child: Text(confirmLabel ?? context.l10n.delete),
           ),
         ],
       ),

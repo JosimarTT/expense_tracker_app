@@ -2,9 +2,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/providers.dart';
+import '../../../core/l10n/l10n.dart';
 import '../../profiles/presentation/category_avatar.dart';
 import '../../transactions/presentation/transaction_scope_provider.dart';
 import '../../transactions/presentation/transaction_type_icon.dart';
+import '../../transactions/presentation/transaction_type_label.dart';
 
 /// One removable chip per active type, category and search, then "Clear".
 /// Takes no space without any chip to show.
@@ -47,7 +49,7 @@ class ActiveFilterChips extends ConsumerWidget {
           avatar: avatar,
           label: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
           deleteIcon: const Icon(Icons.close, size: 18),
-          deleteButtonTooltipMessage: 'Remove $label filter',
+          deleteButtonTooltipMessage: context.l10n.removeFilter(label),
           onDeleted: onRemoved,
         );
 
@@ -59,7 +61,7 @@ class ActiveFilterChips extends ConsumerWidget {
         children: [
           if (type != null)
             chip(
-              type.label,
+              type.label(context.l10n),
               TransactionTypeIcon(type: type),
               () => notifier.setType(null),
             ),
@@ -82,7 +84,10 @@ class ActiveFilterChips extends ConsumerWidget {
               notifier.clearFilters();
               onSearchRemoved();
             },
-            child: const Text('Clear', semanticsLabel: 'Clear filters'),
+            child: Text(
+              context.l10n.clear,
+              semanticsLabel: context.l10n.clearFilters,
+            ),
           ),
         ],
       ),

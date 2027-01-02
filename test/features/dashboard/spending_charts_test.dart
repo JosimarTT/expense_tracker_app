@@ -1,8 +1,10 @@
 import 'package:expense_tracker_app/app/theme/app_colors.dart';
 import 'package:expense_tracker_app/app/theme/app_theme.dart';
+import 'package:expense_tracker_app/core/l10n/l10n.dart';
 import 'package:expense_tracker_app/features/dashboard/domain/spending_analytics.dart';
 import 'package:expense_tracker_app/features/dashboard/presentation/spending_charts.dart';
 import 'package:expense_tracker_app/features/transactions/domain/financial_transaction.dart';
+import 'package:expense_tracker_app/features/transactions/presentation/transaction_type_label.dart';
 import 'package:expense_tracker_app/features/transactions/domain/transaction_filter.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:material_ui/material_ui.dart';
@@ -39,6 +41,7 @@ void main() {
         try {
           await tester.pumpWidget(
             MaterialApp(
+              localizationsDelegates: appLocalizationsDelegates,
               theme: theme,
               home: Scaffold(
                 body: MediaQuery(
@@ -184,6 +187,7 @@ void main() {
         );
         await tester.pumpWidget(
           MaterialApp(
+            localizationsDelegates: appLocalizationsDelegates,
             theme: AppTheme.light,
             home: Scaffold(
               body: SingleChildScrollView(
@@ -278,6 +282,7 @@ void main() {
     };
     await tester.pumpWidget(
       MaterialApp(
+        localizationsDelegates: appLocalizationsDelegates,
         theme: AppTheme.light,
         home: Scaffold(
           body: Padding(
@@ -360,6 +365,7 @@ void main() {
           : DateTime(2026, 1, index + 1);
       await tester.pumpWidget(
         MaterialApp(
+          localizationsDelegates: appLocalizationsDelegates,
           theme: AppTheme.light,
           home: Scaffold(
             body: SpendingTrendChart(
@@ -429,6 +435,7 @@ void main() {
       TransactionType? tapped;
       Future<void> pump(List<PeriodTotal> periods) => tester.pumpWidget(
         MaterialApp(
+          localizationsDelegates: appLocalizationsDelegates,
           theme: AppTheme.light,
           home: Scaffold(
             body: SpendingTrendChart(
@@ -474,7 +481,11 @@ void main() {
       expect(find.textContaining('Range'), findsNothing);
       expect(find.text('Running total'), findsOneWidget);
       expect(
-        find.bySemanticsLabel(RegExp('^${type.label}\n\\\$500\$')),
+        find.bySemanticsLabel(
+          RegExp(
+            '^${type.label(lookupAppLocalizations(const Locale('en')))}\n\\\$500\$',
+          ),
+        ),
         findsOneWidget,
       );
       expect(
@@ -510,6 +521,7 @@ void main() {
           final semantic = theme.extension<AppSemanticColors>()!;
           Future<void> pump(List<PeriodTotal> periods) => tester.pumpWidget(
             MaterialApp(
+              localizationsDelegates: appLocalizationsDelegates,
               theme: theme,
               builder: (context, child) => MediaQuery(
                 data: MediaQuery.of(context)
@@ -651,6 +663,7 @@ void main() {
     testWidgets('The trend line $name', (tester) async {
       await tester.pumpWidget(
         MaterialApp(
+          localizationsDelegates: appLocalizationsDelegates,
           theme: AppTheme.light,
           home: Scaffold(
             body: SpendingTrendChart(
@@ -704,6 +717,7 @@ void main() {
     ) async {
       await tester.pumpWidget(
         MaterialApp(
+          localizationsDelegates: appLocalizationsDelegates,
           theme: AppTheme.light,
           home: Scaffold(
             body: ExpenseStatsCard(
@@ -729,6 +743,7 @@ void main() {
   testWidgets('The total card shows the llama saving', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
+        localizationsDelegates: appLocalizationsDelegates,
         theme: AppTheme.light,
         home: Scaffold(
           body: ExpenseStatsCard(
@@ -758,6 +773,7 @@ void main() {
   testWidgets('Detailed overview retains all categories', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
+        localizationsDelegates: appLocalizationsDelegates,
         theme: AppTheme.light,
         home: Scaffold(
           body: SingleChildScrollView(

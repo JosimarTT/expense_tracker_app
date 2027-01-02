@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 
 import '../../../app/theme/app_colors.dart';
+import '../../../core/l10n/l10n.dart';
 import '../../../core/widgets/adaptive_form.dart';
 import '../../../core/widgets/amount_placement.dart';
 import '../../profiles/domain/category_options.dart';
@@ -64,9 +65,9 @@ class TransactionCard extends StatelessWidget {
     final details = [
       if (transaction.notes.isNotEmpty) Text(transaction.notes),
       if (!sideAmount) ...[amountLabel, dateLabel],
-      if (transaction.paidFromSavings) const Text('Paid from savings'),
+      if (transaction.paidFromSavings) Text(context.l10n.paidFromSavings),
       if (transaction.savingsMonth != null)
-        const Text('Automatic; edit source transactions to recalculate'),
+        Text(context.l10n.automaticSavingsNote),
     ];
     return Card(
       margin: EdgeInsets.zero,

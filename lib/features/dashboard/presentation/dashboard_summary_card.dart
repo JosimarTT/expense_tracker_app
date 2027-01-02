@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme/app_colors.dart';
+import '../../../core/l10n/l10n.dart';
 import '../../../core/widgets/text_width.dart';
 import '../../budgets/domain/budget_calculator.dart';
 import '../../transactions/domain/financial_transaction.dart';
@@ -27,7 +28,8 @@ class DashboardSummaryCard extends StatelessWidget {
     final theme = Theme.of(context);
     final semantic = theme.extension<AppSemanticColors>()!;
     final expenses = _SummaryMetric(
-      label: 'Expenses',
+      label: context.l10n.expenses,
+      type: TransactionType.expense,
       amount: '-${formatAmount(summary.expenseMinor)}',
       amountStyle: theme.textTheme.headlineMedium,
       icon: TransactionType.expense.icon,
@@ -41,13 +43,15 @@ class DashboardSummaryCard extends StatelessWidget {
       // Non-breaking spaces keep each amount with its label, so that the line
       // only wraps after the dot.
       note: summary.expenseFromSavingsMinor > 0
-          ? 'From\u00A0income\u00A0${formatAmount(summary.expenseFromIncomeMinor)}'
-                '\u00A0· From\u00A0savings\u00A0'
-                '${formatAmount(summary.expenseFromSavingsMinor)}'
+          ? context.l10n.fromIncomeAndSavings(
+              formatAmount(summary.expenseFromIncomeMinor),
+              formatAmount(summary.expenseFromSavingsMinor),
+            )
           : null,
     );
     final income = _SummaryMetric(
-      label: 'Income',
+      label: context.l10n.incomeLabel,
+      type: TransactionType.income,
       amount: '+${formatAmount(summary.incomeMinor)}',
       amountStyle: theme.textTheme.titleLarge,
       icon: TransactionType.income.icon,
@@ -55,13 +59,14 @@ class DashboardSummaryCard extends StatelessWidget {
       accent: semantic.onIncomeContainer,
     );
     final savings = _SummaryMetric(
-      label: 'Savings',
+      label: context.l10n.savingsLabel,
+      type: TransactionType.savings,
       amount: formatAmount(summary.savingsMinor),
       amountStyle: theme.textTheme.titleLarge,
       icon: TransactionType.savings.icon,
       background: semantic.infoContainer,
       accent: semantic.onInfoContainer,
-      note: savingsLeft == null ? null : '$savingsLeft left',
+      note: savingsLeft == null ? null : context.l10n.savedLeft('$savingsLeft'),
     );
     return Column(
       key: const Key('dashboard-summary'),
@@ -97,8 +102,16 @@ class DashboardSummaryCard extends StatelessWidget {
   }
 }
 
+/// Part of each card's key, which does not change with the language.
+const _keys = {
+  TransactionType.expense: 'expenses',
+  TransactionType.income: 'income',
+  TransactionType.savings: 'savings',
+};
+
 class _SummaryMetric extends StatelessWidget {
   const _SummaryMetric({
+    required this.type,
     required this.label,
     required this.amount,
     required this.amountStyle,
@@ -108,6 +121,7 @@ class _SummaryMetric extends StatelessWidget {
     this.incomeShare,
     this.note,
   });
+  final TransactionType type;
   final String label;
   final String amount;
   final TextStyle? amountStyle;
@@ -157,7 +171,7 @@ class _SummaryMetric extends StatelessWidget {
       ],
     );
     return Card(
-      key: ValueKey('summary-${label.toLowerCase()}'),
+      key: ValueKey('summary-${_keys[type]}'),
       margin: EdgeInsets.zero,
       color: background,
       child: Padding(
@@ -185,7 +199,9 @@ class _SummaryMetric extends StatelessWidget {
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Text(
-                      '${_percent(spent, income)}% of income',
+                      context.l10n.percentOfIncome(
+                        '${_percent(spent, income)}',
+                      ),
                       style: theme.textTheme.bodyMedium?.copyWith(
                         color: accent,
                         fontWeight: FontWeight.w700,

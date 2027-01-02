@@ -1,14 +1,17 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:expense_tracker_app/features/settings/domain/settings_repository.dart';
+import 'package:expense_tracker_app/app/providers.dart';
+
 import 'dart:async';
 
 import 'package:expense_tracker_app/app/expense_tracker_app.dart';
-import 'package:expense_tracker_app/app/providers.dart';
 import 'package:expense_tracker_app/app/theme/app_theme.dart';
+import 'package:expense_tracker_app/core/l10n/l10n.dart';
 import 'package:expense_tracker_app/core/widgets/mascot_image.dart';
 import 'package:expense_tracker_app/features/profiles/domain/profile.dart';
 import 'package:expense_tracker_app/features/profiles/presentation/welcome_view.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -35,19 +38,27 @@ void main() {
         var creations = 0;
         var restores = 0;
         await tester.pumpWidget(
-          MaterialApp(
-            theme: brightness == Brightness.dark
-                ? AppTheme.dark
-                : AppTheme.light,
-            home: MediaQuery(
-              data: MediaQueryData(
-                size: size,
-                textScaler: TextScaler.linear(scale),
+          ProviderScope(
+            overrides: [
+              languageChoiceProvider.overrideWith(
+                (ref) => Stream.value(LanguageChoice.system),
               ),
-              child: Scaffold(
-                body: WelcomeView(
-                  onCreateProfile: () => creations++,
-                  onRestoreBackup: () => restores++,
+            ],
+            child: MaterialApp(
+              localizationsDelegates: appLocalizationsDelegates,
+              theme: brightness == Brightness.dark
+                  ? AppTheme.dark
+                  : AppTheme.light,
+              home: MediaQuery(
+                data: MediaQueryData(
+                  size: size,
+                  textScaler: TextScaler.linear(scale),
+                ),
+                child: Scaffold(
+                  body: WelcomeView(
+                    onCreateProfile: () => creations++,
+                    onRestoreBackup: () => restores++,
+                  ),
                 ),
               ),
             ),

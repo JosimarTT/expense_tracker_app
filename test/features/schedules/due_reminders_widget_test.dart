@@ -12,6 +12,7 @@ import 'package:expense_tracker_app/features/schedules/data/local_schedule_repos
 import 'package:expense_tracker_app/features/schedules/domain/due_reminder.dart';
 import 'package:expense_tracker_app/features/schedules/domain/transaction_schedule.dart';
 import 'package:expense_tracker_app/features/settings/data/local_settings_repository.dart';
+import 'package:expense_tracker_app/features/settings/domain/settings_repository.dart';
 import 'package:expense_tracker_app/features/transactions/domain/financial_transaction.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -40,8 +41,11 @@ class FakeNotifications implements ReminderNotifications {
   }
 
   @override
-  Future<void> replaceAll(List<DueReminder> reminders) async =>
-      replaced.add([for (final reminder in reminders) reminder.title]);
+  Future<void> replaceAll(
+    List<ReminderNotice> notices, {
+    required String channelName,
+    required String channelDescription,
+  }) async => replaced.add([for (final notice in notices) notice.title]);
 
   @override
   Stream<String> get taps => controller.stream;
@@ -146,6 +150,22 @@ void main() {
     await tapSwitch(tester);
     expect(shownOn(tester), isFalse);
     expect(phone.current, isEmpty);
+    await close(tester);
+  });
+
+  testWidgets('the reminders follow the chosen language', (tester) async {
+    await tester.runAsync(() async {
+      await schedules.save(rent('a'));
+      await settings.setDueReminders(true);
+    });
+    await open(tester);
+    expect(phone.current, ['Rent is due today']);
+
+    await tester.runAsync(
+      () => settings.setLanguageChoice(LanguageChoice.spanish),
+    );
+    await settle(tester);
+    expect(phone.current, ['Rent vence hoy']);
     await close(tester);
   });
 

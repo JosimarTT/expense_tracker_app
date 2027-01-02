@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../../app/providers.dart';
+import '../../../core/l10n/l10n.dart';
 import '../../transactions/domain/financial_transaction.dart';
 import '../../transactions/domain/transaction_filter.dart';
 import '../../transactions/presentation/transaction_scope_provider.dart';
@@ -105,7 +106,7 @@ class TransactionFilterSheet extends ConsumerWidget {
                 children: [
                   Expanded(
                     child: Text(
-                      'Filter & sort',
+                      context.l10n.filterAndSort,
                       style: theme.textTheme.titleLarge,
                     ),
                   ),
@@ -114,7 +115,7 @@ class TransactionFilterSheet extends ConsumerWidget {
                         scope.activeFilterCount == 0 && !scope.showArchived
                         ? null
                         : notifier.reset,
-                    child: const Text('Reset'),
+                    child: Text(context.l10n.reset),
                   ),
                 ],
               ),
@@ -125,11 +126,11 @@ class TransactionFilterSheet extends ConsumerWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      section('Date', [
+                      section(context.l10n.date, [
                         ChoiceChip(
                           shape: const StadiumBorder(),
                           showCheckmark: false,
-                          label: const Text('Month'),
+                          label: Text(context.l10n.month),
                           selected: scope.dates.mode == DateRangeMode.month,
                           onSelected: (_) =>
                               notifier.setDates(DateScope.month(clock.now())),
@@ -137,7 +138,7 @@ class TransactionFilterSheet extends ConsumerWidget {
                         ChoiceChip(
                           shape: const StadiumBorder(),
                           showCheckmark: false,
-                          label: const Text('Year'),
+                          label: Text(context.l10n.year),
                           selected: scope.dates.mode == DateRangeMode.year,
                           onSelected: (_) => notifier.setDates(
                             DateScope.year(scope.dates.year),
@@ -150,17 +151,23 @@ class TransactionFilterSheet extends ConsumerWidget {
                           label: Text(
                             scope.dates.mode == DateRangeMode.custom
                                 ? dateScopeLabel(scope.dates)
-                                : 'Custom range',
+                                : context.l10n.customRange,
                           ),
                           selected: scope.dates.mode == DateRangeMode.custom,
                           onSelected: (_) =>
                               pickCustomRange(context, notifier, scope.dates),
                         ),
                       ]),
-                      section('Sort by', [
+                      section(context.l10n.sortBy, [
                         for (final (label, sort) in [
-                          ('Newest first', TransactionSort.newestFirst),
-                          ('Oldest first', TransactionSort.oldestFirst),
+                          (
+                            context.l10n.newestFirst,
+                            TransactionSort.newestFirst,
+                          ),
+                          (
+                            context.l10n.oldestFirst,
+                            TransactionSort.oldestFirst,
+                          ),
                         ])
                           ChoiceChip(
                             shape: const StadiumBorder(),
@@ -170,7 +177,7 @@ class TransactionFilterSheet extends ConsumerWidget {
                             onSelected: (_) => notifier.setSort(sort),
                           ),
                       ]),
-                      section('Type', [
+                      section(context.l10n.type, [
                         for (final type in [null, ...TransactionType.values])
                           TransactionTypePill(
                             type: type,
@@ -178,10 +185,13 @@ class TransactionFilterSheet extends ConsumerWidget {
                             onSelected: () => notifier.setType(type),
                           ),
                       ]),
-                      Text('Categories', style: theme.textTheme.labelLarge),
+                      Text(
+                        context.l10n.categories,
+                        style: theme.textTheme.labelLarge,
+                      ),
                       SwitchListTile(
                         contentPadding: EdgeInsets.zero,
-                        title: const Text('Show archived'),
+                        title: Text(context.l10n.showArchived),
                         value: scope.showArchived,
                         onChanged: notifier.setShowArchived,
                       ),
@@ -198,13 +208,13 @@ class TransactionFilterSheet extends ConsumerWidget {
                                       (category) => category.id,
                                     ),
                                   ),
-                            child: const Text('Select all'),
+                            child: Text(context.l10n.selectAll),
                           ),
                           TextButton(
                             onPressed: scope.filter.categoryIds.isEmpty
                                 ? null
                                 : () => notifier.setCategories(const []),
-                            child: const Text('Clear'),
+                            child: Text(context.l10n.clear),
                           ),
                         ],
                       ),
@@ -212,18 +222,18 @@ class TransactionFilterSheet extends ConsumerWidget {
                         Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text('Could not load categories. Try again.'),
+                            Text(context.l10n.categoriesLoadFailed),
                             TextButton(
                               onPressed: () =>
                                   ref.invalidate(categoriesProvider(profileId)),
-                              child: const Text('Retry categories'),
+                              child: Text(context.l10n.retryCategories),
                             ),
                           ],
                         )
                       else if (!categories.hasValue)
                         const Center(child: CircularProgressIndicator())
                       else if (visibleCategories.isEmpty)
-                        const Text('No categories for this type.')
+                        Text(context.l10n.noCategoriesForType)
                       else
                         Wrap(
                           spacing: 8,
@@ -254,7 +264,7 @@ class TransactionFilterSheet extends ConsumerWidget {
                 ),
               ),
               if (count.hasError) ...[
-                const Text('Could not count transactions. Try again.'),
+                Text(context.l10n.countFailed),
                 TextButton(
                   onPressed: () => ref.invalidate(
                     filteredCountProvider((
@@ -262,7 +272,7 @@ class TransactionFilterSheet extends ConsumerWidget {
                       filter: scope.rangedFilter,
                     )),
                   ),
-                  child: const Text('Retry count'),
+                  child: Text(context.l10n.retryCount),
                 ),
               ],
               SizedBox(
@@ -270,9 +280,8 @@ class TransactionFilterSheet extends ConsumerWidget {
                 child: FilledButton(
                   onPressed: () => Navigator.pop(context),
                   child: Text(switch (count.asData?.value) {
-                    null => 'Show transactions',
-                    1 => 'Show 1 transaction',
-                    final total => 'Show $total transactions',
+                    null => context.l10n.showTransactions,
+                    final total => context.l10n.showCount(total),
                   }),
                 ),
               ),

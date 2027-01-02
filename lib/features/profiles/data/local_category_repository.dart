@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 
 import '../../../core/dates/calendar_date.dart';
+import '../../../core/errors/user_error.dart';
 import '../../../core/ids/require_id.dart';
 import '../../../core/database/app_database.dart';
 import '../../schedules/data/local_schedule_repository.dart'
@@ -97,7 +98,7 @@ class LocalCategoryRepository implements CategoryRepository {
     await _database.transaction(() async {
       final profile = await _database.findActiveProfile(profileId);
       if (profile == null) {
-        throw StateError('The selected profile is no longer active.');
+        throw const ProblemError(Problem.profileInactive);
       }
       final existing =
           await (_database.select(_database.categories)..where(
@@ -127,10 +128,7 @@ class LocalCategoryRepository implements CategoryRepository {
       if (existing != null &&
           existing.type != category.type.name &&
           (referenced != null || scheduleReferences != null)) {
-        throw StateError(
-          'A category with history cannot change transaction type. '
-          'Archive it and create a new category instead.',
-        );
+        throw const ProblemError(Problem.categoryTypeLocked);
       }
       final now = DateTime.now().toUtc().millisecondsSinceEpoch;
       await _database
@@ -206,7 +204,7 @@ class LocalCategoryRepository implements CategoryRepository {
                     row.categoryId.equals(categoryId),
               ))
               .getSingleOrNull();
-      if (category == null) throw StateError('No category found.');
+      if (category == null) throw const ProblemError(Problem.categoryMissing);
       if ((category.deletedAt != null) == archived) return;
       final now = DateTime.now().toUtc().millisecondsSinceEpoch;
       await (_database.update(_database.categories)..where(
@@ -241,11 +239,9 @@ class LocalCategoryRepository implements CategoryRepository {
                     row.categoryId.equals(categoryId),
               ))
               .getSingleOrNull();
-      if (category == null) throw StateError('No category found.');
+      if (category == null) throw const ProblemError(Problem.categoryMissing);
       if (!await canDelete(profileId: profileId, categoryId: categoryId)) {
-        throw StateError(
-          'This category has transactions or unfinished schedules. Archive it instead.',
-        );
+        throw const ProblemError(Problem.categoryInUse);
       }
       // Permanent category removal also purges its deleted transactions and its
       // canceled or completed schedules.
@@ -285,9 +281,7 @@ class LocalCategoryRepository implements CategoryRepository {
 
   void _requireEditableCategory(String id) {
     if (id == TransactionCategory.unusedMoneyId) {
-      throw StateError(
-        'Unused money is managed by automatic savings and cannot be changed.',
-      );
+      throw const ProblemError(Problem.unusedMoneyManaged);
     }
   }
 }

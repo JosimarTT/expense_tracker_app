@@ -6,15 +6,6 @@ import 'package:timezone/timezone.dart' as tz;
 
 import '../domain/due_reminder.dart';
 
-const _details = NotificationDetails(
-  android: AndroidNotificationDetails(
-    'due_reminders',
-    'Due reminders',
-    channelDescription: 'Planned transactions that are due',
-  ),
-  iOS: DarwinNotificationDetails(),
-);
-
 /// The plugin starts on first use, so nothing native runs while reminders are
 /// off.
 class LocalReminderNotifications implements ReminderNotifications {
@@ -89,10 +80,24 @@ class LocalReminderNotifications implements ReminderNotifications {
   }
 
   @override
-  Future<void> replaceAll(List<DueReminder> reminders) async {
+  Future<void> replaceAll(
+    List<ReminderNotice> notices, {
+    required String channelName,
+    required String channelDescription,
+  }) async {
     await _start();
     await _plugin.cancelAll();
-    for (final (id, reminder) in reminders.indexed) {
+    final details = NotificationDetails(
+      android: AndroidNotificationDetails(
+        'due_reminders',
+        channelName,
+        channelDescription: channelDescription,
+        // Renames an existing channel after a language change.
+        channelAction: AndroidNotificationChannelAction.update,
+      ),
+      iOS: const DarwinNotificationDetails(),
+    );
+    for (final (id, reminder) in notices.indexed) {
       // An absolute instant, so the device's time zone name is not needed.
       final at = tz.TZDateTime.from(reminder.at, tz.UTC);
       // The plugin rejects a time that has passed since the list was built.
@@ -103,7 +108,7 @@ class LocalReminderNotifications implements ReminderNotifications {
         body: reminder.body,
         scheduledDate: at,
         payload: reminder.profileId,
-        notificationDetails: _details,
+        notificationDetails: details,
         // Exact alarms would need another permission.
         androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
       );

@@ -3,12 +3,14 @@ import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 
 import '../../../app/theme/app_colors.dart';
+import '../../../core/l10n/l10n.dart';
 import '../../../core/widgets/section_header.dart';
 import '../../../core/widgets/text_width.dart';
 import '../../profiles/domain/category_options.dart';
 import '../../transactions/domain/financial_transaction.dart';
 import '../../transactions/domain/transaction_filter.dart';
 import '../../transactions/presentation/transaction_type_icon.dart';
+import '../../transactions/presentation/transaction_type_label.dart';
 import '../domain/spending_analytics.dart';
 import '../../profiles/domain/category.dart';
 import 'type_filter_pills.dart';
@@ -18,7 +20,7 @@ class SpendingOverview extends StatelessWidget {
     required this.analytics,
     required this.categories,
     required this.formatAmount,
-    this.title = 'Spending overview',
+    this.title,
     this.compact = false,
     this.onShowAll,
     super.key,
@@ -27,7 +29,9 @@ class SpendingOverview extends StatelessWidget {
   final SpendingAnalytics analytics;
   final List<TransactionCategory> categories;
   final String Function(BigInt) formatAmount;
-  final String title;
+
+  /// "Spending overview" when null.
+  final String? title;
   final bool compact;
   final VoidCallback? onShowAll;
 
@@ -58,7 +62,7 @@ class SpendingOverview extends StatelessWidget {
       for (final category in categories) category.id: Color(category.colorArgb),
     };
     String name(MapEntry<String?, BigInt> entry) =>
-        entry.key == null ? 'Other' : names[entry.key] ?? entry.key!;
+        entry.key == null ? context.l10n.other : names[entry.key] ?? entry.key!;
     Color color(int index) => entries[index].key == null
         ? (theme.brightness == Brightness.dark
               ? AppColors.darkTextMuted
@@ -66,8 +70,13 @@ class SpendingOverview extends StatelessWidget {
         : colors[entries[index].key] ??
               const Color(CategoryOptions.neutralColor);
     final otherDescription = grouped
-        ? 'Other: ${sorted.length - 4} categories. '
-              '${sorted.skip(4).map((entry) => names[entry.key] ?? entry.key).join(', ')}'
+        ? context.l10n.otherCategories(
+            sorted.length - 4,
+            sorted
+                .skip(4)
+                .map((entry) => names[entry.key] ?? entry.key)
+                .join(', '),
+          )
         : '';
     final legendStyle = theme.textTheme.bodyMedium?.copyWith(
       color: theme.colorScheme.onSurface,
@@ -114,7 +123,7 @@ class SpendingOverview extends StatelessWidget {
               child: Text(
                 name(entries[index]),
                 semanticsLabel: entries[index].key == null
-                    ? '$otherDescription. Open Stats for the full breakdown.'
+                    ? context.l10n.openStats(otherDescription)
                     : null,
                 key: ValueKey('legend-category-${entries[index].key}'),
                 maxLines: wordsFit(name(entries[index]), columnWidth - 12)
@@ -220,8 +229,7 @@ class SpendingOverview extends StatelessWidget {
       width: chartSize,
       child: Semantics(
         container: true,
-        label:
-            'Total expenses: ${formatAmount(analytics.expenseMinor)}. Category breakdown follows.',
+        label: context.l10n.chartTotal(formatAmount(analytics.expenseMinor)),
         child: ExcludeSemantics(
           child: PieChart(
             duration: Duration.zero,
@@ -255,8 +263,8 @@ class SpendingOverview extends StatelessWidget {
                 padding: EdgeInsets.symmetric(vertical: 24),
                 child: Text(
                   analytics.periodLabel == null
-                      ? 'No expenses this month. Your category breakdown will appear here.'
-                      : 'No expenses in this period. Your category breakdown will appear here.',
+                      ? context.l10n.noExpensesMonth
+                      : context.l10n.noExpensesPeriod,
                 ),
               )
             else
@@ -299,7 +307,7 @@ class SpendingOverview extends StatelessWidget {
       key: const Key('spending-overview'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SectionHeader(title: title),
+        SectionHeader(title: title ?? context.l10n.spendingOverview),
         content,
       ],
     );
@@ -315,26 +323,23 @@ class ExpenseStatsCard extends StatelessWidget {
   final SpendingAnalytics analytics;
   final String Function(BigInt) formatAmount;
 
-  String get _comparison {
-    if (!analytics.comparePreviousMonth) {
-      return 'Expenses in the selected period.';
-    }
+  String _comparison(AppLocalizations l10n) {
+    if (!analytics.comparePreviousMonth) return l10n.expensesInPeriod;
     final percent = analytics.changePercent?.abs();
     final times = analytics.changeTimes;
     if (percent == null || times == null) {
-      return 'No expenses recorded in the previous month to compare.';
+      return l10n.noPreviousExpenses;
     }
     // A percentage this large is hard to read.
     if (times >= BigInt.from(10)) {
-      return '${times}x the previous month.';
+      return l10n.timesPrevious('$times');
     }
     final difference = analytics.expenseMinor.compareTo(
       analytics.previousExpenseMinor,
     );
-    if (difference == 0) return 'Unchanged vs previous month.';
-    return '${difference > 0 ? 'Up' : 'Down'} '
-        '${percent == BigInt.zero ? '<1' : percent}% '
-        'vs previous month.';
+    if (difference == 0) return l10n.unchanged;
+    final shown = percent == BigInt.zero ? '<1' : '$percent';
+    return difference > 0 ? l10n.spendingUp(shown) : l10n.spendingDown(shown);
   }
 
   @override
@@ -351,7 +356,10 @@ class ExpenseStatsCard extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Total expenses', style: theme.textTheme.titleMedium),
+                  Text(
+                    context.l10n.totalExpenses,
+                    style: theme.textTheme.titleMedium,
+                  ),
                   const SizedBox(height: 8),
                   Text(
                     formatAmount(analytics.expenseMinor),
@@ -359,7 +367,7 @@ class ExpenseStatsCard extends StatelessWidget {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    _comparison,
+                    _comparison(context.l10n),
                     style: theme.textTheme.bodyMedium?.copyWith(
                       color: theme.colorScheme.onSurface,
                     ),
@@ -422,25 +430,17 @@ class SpendingTrendChart extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final semantic = theme.extension<AppSemanticColors>()!;
-    final frequency = switch (analytics.granularity) {
-      PeriodGranularity.day => 'Daily',
-      PeriodGranularity.week => 'Weekly',
-      PeriodGranularity.month => 'Monthly',
-      PeriodGranularity.year => 'Yearly',
-    };
+    final l10n = context.l10n;
+    final frequency = analytics.granularity.name;
     final periodFormat = analytics.granularity == PeriodGranularity.year
         ? DateFormat.y()
         : DateFormat.yMMMd();
     // Fills would hide the lines behind them, so All has none.
-    final (noun, record, fill) = switch (type) {
-      TransactionType.expense => (
-        'expenses',
-        'an expense',
-        semantic.expenseContainer,
-      ),
-      TransactionType.income => ('income', 'income', semantic.incomeContainer),
-      TransactionType.savings => ('savings', 'savings', semantic.infoContainer),
-      null => ('expenses, income and savings', 'a transaction', null),
+    final fill = switch (type) {
+      TransactionType.expense => semantic.expenseContainer,
+      TransactionType.income => semantic.incomeContainer,
+      TransactionType.savings => semantic.infoContainer,
+      null => null,
     };
     final series = [
       for (final option in type == null ? _types : [type!])
@@ -471,7 +471,7 @@ class SpendingTrendChart extends StatelessWidget {
       }
     }
     String label(TransactionType option) =>
-        type == null ? '${option.label} ' : '';
+        type == null ? '${option.label(l10n)} ' : '';
     final descriptions = [
       for (var index = 0; index < count; index++)
         if (series.any((line) => line.amounts[index] > BigInt.zero))
@@ -508,16 +508,14 @@ class SpendingTrendChart extends StatelessWidget {
             if (max == BigInt.zero)
               Padding(
                 padding: EdgeInsets.symmetric(vertical: 24),
-                child: Text(
-                  'Record $record to see your ${frequency.toLowerCase()} trend.',
-                ),
+                child: Text(l10n.trendEmpty(type?.name ?? 'all', frequency)),
               )
             else ...[
-              const Text('Running total'),
+              Text(l10n.runningTotal),
               for (final line in series) ...[
                 const SizedBox(height: 4),
                 _TrendLegendRow(
-                  label: line.type.label,
+                  label: line.type.label(l10n),
                   amount: formatAmount(totalOf(line.totals)),
                   color: line.type.amountColor(semantic),
                   dashes: type == null ? _dashes(line.type) : null,
@@ -526,7 +524,9 @@ class SpendingTrendChart extends StatelessWidget {
               const SizedBox(height: 12),
               Semantics(
                 container: true,
-                label: '$frequency $noun. ${descriptions.join('. ')}',
+                label:
+                    '${l10n.trendSemantics(type?.name ?? 'all', frequency)}. '
+                    '${descriptions.join('. ')}',
                 child: ExcludeSemantics(
                   child: SizedBox(
                     height: 180,
@@ -665,7 +665,7 @@ class SpendingTrendChart extends StatelessWidget {
       key: const Key('spending-trend'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SectionHeader(title: '$frequency trend'),
+        SectionHeader(title: l10n.trendTitle(frequency)),
         content,
       ],
     );

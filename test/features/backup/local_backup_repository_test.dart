@@ -1,3 +1,7 @@
+import '../../support/throws_problem.dart';
+
+import 'package:expense_tracker_app/core/errors/user_error.dart';
+
 import 'dart:convert';
 
 import 'package:drift/native.dart';
@@ -126,28 +130,55 @@ void main() {
         changed((file) => firstRow(file, table)[column] = value);
 
     final repository = LocalBackupRepository(target);
-    for (final (contents, message) in [
-      ('not json', 'not a Llamita backup'),
-      (changed((file) => file['app'] = 'other'), 'not a Llamita'),
-      (changed((file) => file['format_version'] = 1), 'incompatible version'),
-      (changed((file) => (file['tables'] as Map).remove('budgets')), 'damaged'),
+    for (final (contents, problem) in [
+      ('not json', Problem.notABackup),
+      (changed((file) => file['app'] = 'other'), Problem.notABackup),
+      (
+        changed((file) => file['format_version'] = 1),
+        Problem.incompatibleBackup,
+      ),
+      (
+        changed((file) => (file['tables'] as Map).remove('budgets')),
+        Problem.damagedBackup,
+      ),
       (
         changed(
           (file) => firstRow(file, 'transactions')['amount_minor'] = 12.5,
         ),
-        'damaged',
+        Problem.damagedBackup,
       ),
-      (changed((file) => file['created_at'] = 9000000000000000), 'damaged'),
-      (damaged('transactions', 'category_id', 'missing'), 'damaged'),
-      (damaged('categories', 'profile_id', 'nobody'), 'damaged'),
+      (
+        changed((file) => file['created_at'] = 9000000000000000),
+        Problem.damagedBackup,
+      ),
+      (
+        damaged('transactions', 'category_id', 'missing'),
+        Problem.damagedBackup,
+      ),
+      (damaged('categories', 'profile_id', 'nobody'), Problem.damagedBackup),
       // Values the database accepts but the app cannot load.
-      (damaged('budget_buckets', 'allocation_bps', 9000), 'damaged'),
-      (damaged('budgets', 'month', 'soon'), 'damaged'),
-      (damaged('transaction_schedules', 'start_date', 'soon'), 'damaged'),
-      (damaged('transaction_schedules', 'start_date', '1899-12-31'), 'damaged'),
-      (damaged('transaction_schedules', 'end_date', '2026-09-30'), 'damaged'),
-      (damaged('profiles', 'auto_savings_since', 'soon'), 'damaged'),
-      (damaged('transactions', 'savings_month', 'soon'), 'damaged'),
+      (
+        damaged('budget_buckets', 'allocation_bps', 9000),
+        Problem.damagedBackup,
+      ),
+      (damaged('budgets', 'month', 'soon'), Problem.damagedBackup),
+      (
+        damaged('transaction_schedules', 'start_date', 'soon'),
+        Problem.damagedBackup,
+      ),
+      (
+        damaged('transaction_schedules', 'start_date', '1899-12-31'),
+        Problem.damagedBackup,
+      ),
+      (
+        damaged('transaction_schedules', 'end_date', '2026-09-30'),
+        Problem.damagedBackup,
+      ),
+      (
+        damaged('profiles', 'auto_savings_since', 'soon'),
+        Problem.damagedBackup,
+      ),
+      (damaged('transactions', 'savings_month', 'soon'), Problem.damagedBackup),
       (
         changed((file) {
           final categories = (file['tables'] as Map)['categories'] as List;
@@ -155,16 +186,10 @@ void main() {
             (row) => row['category_id'] == 'trip',
           )['goal_date'] = 'soon';
         }),
-        'damaged',
+        Problem.damagedBackup,
       ),
     ]) {
-      final rejected = throwsA(
-        isA<FormatException>().having(
-          (error) => error.message,
-          'message',
-          contains(message),
-        ),
-      );
+      final rejected = throwsProblem(problem);
       await expectLater(repository.inspect(contents), rejected);
       await expectLater(repository.restore(contents), rejected);
     }
@@ -177,7 +202,7 @@ void main() {
           settings.add(settings.first);
         }),
       ),
-      throwsStateError,
+      throwsProblem(Problem.backupNotWritten),
     );
     expect(await tables(target), before);
   });
@@ -271,7 +296,7 @@ void main() {
       );
       await expectLater(
         repository.restore(contents, profileIds: {'a', 'b'}),
-        throwsFormatException,
+        throwsProblem(Problem.damagedBackup),
       );
       expect(await tables(target), before, reason: column);
 
@@ -295,8 +320,30 @@ void main() {
     }
   });
 
+  test(
+    'a backup keeps the chosen language, and one without it restores',
+    () async {
+      await source.customStatement("UPDATE app_settings SET language = 'es'");
+      final backup = await LocalBackupRepository(source).export(now);
+      Future<Object?> language() async =>
+          (await target.select(target.appSettings).getSingle()).language;
+
+      await LocalBackupRepository(target).restore(backup);
+      expect(await language(), 'es');
+
+      // Written before the app had the column.
+      final file = jsonDecode(backup) as Map<String, dynamic>;
+      (((file['tables'] as Map)['app_settings'] as List).single as Map).remove(
+        'language',
+      );
+      await LocalBackupRepository(target).restore(jsonEncode(file));
+      expect(await language(), isNull);
+    },
+  );
+
   test('a schema change needs a new backup format version', () {
-    // After changing these columns, increase backupFormatVersion.
+    // After changing these columns, increase backupFormatVersion, unless an
+    // older file still restores without the new one.
     expect(backupFormatVersion, 5);
     expect(
       {
@@ -333,7 +380,8 @@ void main() {
             'profile_id schedule_id occurrence_index due_date transaction_id '
             'resolved_at',
         'app_settings':
-            'settings_id theme_mode palette active_profile_id due_reminders',
+            'settings_id theme_mode palette active_profile_id due_reminders '
+            'language',
       },
     );
   });

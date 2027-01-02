@@ -1,14 +1,6 @@
-enum TransactionType {
-  income,
-  expense,
-  savings;
+import '../../../core/errors/user_error.dart';
 
-  String get label => switch (this) {
-    income => 'Income',
-    expense => 'Expense',
-    savings => 'Savings',
-  };
-}
+enum TransactionType { income, expense, savings }
 
 class FinancialTransaction {
   FinancialTransaction({
@@ -29,11 +21,7 @@ class FinancialTransaction {
       throw ArgumentError('Transaction identifiers must not be empty.');
     }
     if (amountMinor <= 0) {
-      throw ArgumentError.value(
-        amountMinor,
-        'amountMinor',
-        'Enter an amount greater than zero.',
-      );
+      throw const ProblemError(Problem.amountNotPositive);
     }
     if (paidFromSavings && type != TransactionType.expense) {
       throw ArgumentError('Only an expense can be paid from savings.');

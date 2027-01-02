@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:file_picker/file_picker.dart';
 
+import '../../../core/errors/user_error.dart';
 import '../domain/backup_repository.dart';
 
 /// Far above any real backup or export: 10,000 entries take a few megabytes.
@@ -22,19 +23,19 @@ class FilePickerBackupFiles implements BackupFiles {
       null;
 
   @override
-  Future<String?> pick({required String unreadable}) async {
+  Future<String?> pick({required Problem unreadable}) async {
     // Any type: Android does not reliably filter for .json files.
     final file = await FilePicker.pickFile();
     if (file == null) return null;
     try {
       if ((await file.length() ?? 0) > _maxBytes) {
-        throw const FormatException('This file is too large.');
+        throw const ProblemError(Problem.fileTooLarge);
       }
       final bytes = await file.readAsBytes();
       try {
         return utf8.decode(bytes);
       } on FormatException {
-        throw FormatException(unreadable);
+        throw ProblemError(unreadable);
       }
     } finally {
       // The picker leaves a readable copy of the data in the app's cache.

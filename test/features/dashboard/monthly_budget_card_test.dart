@@ -1,4 +1,5 @@
 import 'package:expense_tracker_app/app/theme/app_theme.dart';
+import 'package:expense_tracker_app/core/l10n/l10n.dart';
 import 'package:expense_tracker_app/features/budgets/domain/budget_calculator.dart';
 import 'package:expense_tracker_app/features/budgets/domain/budget_rule.dart';
 import 'package:expense_tracker_app/features/dashboard/presentation/monthly_budget_card.dart';
@@ -19,6 +20,7 @@ void main() {
     required int needsTarget,
   }) => tester.pumpWidget(
     MaterialApp(
+      localizationsDelegates: appLocalizationsDelegates,
       theme: AppTheme.light,
       home: Scaffold(
         body: MonthlyBudgetCard(

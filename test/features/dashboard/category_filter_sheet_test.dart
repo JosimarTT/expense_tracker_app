@@ -1,5 +1,6 @@
 import 'package:expense_tracker_app/app/providers.dart';
 import 'package:expense_tracker_app/app/theme/app_theme.dart';
+import 'package:expense_tracker_app/core/l10n/l10n.dart';
 import 'package:expense_tracker_app/features/dashboard/presentation/category_filter_pill.dart';
 import 'package:expense_tracker_app/features/dashboard/presentation/transaction_filter_sheet.dart';
 import 'package:expense_tracker_app/features/profiles/domain/category_options.dart';
@@ -38,6 +39,7 @@ Future<void> openSheet(
         filteredCountProvider.overrideWith((ref, key) => Stream.value(0)),
       ],
       child: MaterialApp(
+        localizationsDelegates: appLocalizationsDelegates,
         theme: theme ?? AppTheme.light,
         builder: (context, child) => MediaQuery(
           data: MediaQuery.of(context)
@@ -145,6 +147,7 @@ void main() {
     ) async {
       await tester.pumpWidget(
         MaterialApp(
+          localizationsDelegates: appLocalizationsDelegates,
           theme: theme,
           home: Scaffold(
             body: SingleChildScrollView(

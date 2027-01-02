@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart';
 
+import '../../../core/errors/user_error.dart';
 import '../../../core/ids/require_id.dart';
 import '../../../core/database/app_database.dart' hide BudgetBucket;
 import '../../../core/dates/month_key.dart';
@@ -70,7 +71,7 @@ class LocalBudgetRepository implements BudgetRepository {
   Future<void> save(BudgetRule budget) => _database.transaction(() async {
     final profile = await _database.findActiveProfile(budget.profileId);
     if (profile == null) {
-      throw StateError('The selected profile is no longer active.');
+      throw const ProblemError(Problem.profileInactive);
     }
     final sameMonth =
         await (_database.select(_database.budgets)..where(
@@ -82,7 +83,7 @@ class LocalBudgetRepository implements BudgetRepository {
             ))
             .get();
     if (sameMonth.isNotEmpty) {
-      throw StateError('This profile already has a budget for this month.');
+      throw const ProblemError(Problem.budgetExists);
     }
     final now = DateTime.now().toUtc().millisecondsSinceEpoch;
     await _database.customInsert(
@@ -168,7 +169,7 @@ class LocalBudgetRepository implements BudgetRepository {
         updates: {_database.budgets},
       );
       if (count == 0) {
-        throw StateError('No active budget found in the selected profile.');
+        throw const ProblemError(Problem.budgetMissing);
       }
       await _tombstoneBuckets(profileId, budgetId, now);
     });

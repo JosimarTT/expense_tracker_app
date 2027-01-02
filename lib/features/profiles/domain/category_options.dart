@@ -3,7 +3,7 @@ abstract final class CategoryOptions {
   /// stored in the database and in backups, so never rename or remove one. To
   /// add an icon, add its key here and an SVG of the same name.
   static const iconGroups = {
-    'Food and drink': [
+    'food': [
       'grocery',
       'restaurant',
       'coffee',
@@ -17,7 +17,7 @@ abstract final class CategoryOptions {
       'wine',
       'lunch_box',
     ],
-    'Home and bills': [
+    'bills': [
       'home',
       'bolt',
       'water',
@@ -33,7 +33,7 @@ abstract final class CategoryOptions {
       'key',
       'trash',
     ],
-    'Transport': [
+    'transport': [
       'directions_car',
       'bus',
       'train',
@@ -45,7 +45,7 @@ abstract final class CategoryOptions {
       'parking',
       'car_repair',
     ],
-    'Shopping': [
+    'shopping': [
       'shopping_bag',
       'clothes',
       'shoes',
@@ -57,7 +57,7 @@ abstract final class CategoryOptions {
       'gift',
       'package',
     ],
-    'Health and care': [
+    'health': [
       'health_and_safety',
       'fitness_center',
       'medicine',
@@ -69,7 +69,7 @@ abstract final class CategoryOptions {
       'spa',
       'yoga',
     ],
-    'Family and pets': [
+    'family': [
       'pets',
       'pet_food',
       'baby',
@@ -80,7 +80,7 @@ abstract final class CategoryOptions {
       'birthday',
       'charity',
     ],
-    'Leisure': [
+    'leisure': [
       'movie',
       'subscriptions',
       'television',
@@ -95,8 +95,8 @@ abstract final class CategoryOptions {
       'party',
       'camping',
     ],
-    'Travel': ['flight', 'hotel', 'beach', 'suitcase', 'map', 'passport'],
-    'Work and education': [
+    'travel': ['flight', 'hotel', 'beach', 'suitcase', 'map', 'passport'],
+    'work': [
       'work',
       'school',
       'office',
@@ -105,7 +105,7 @@ abstract final class CategoryOptions {
       'calculator',
       'newspaper',
     ],
-    'Money and other': [
+    'money': [
       'category',
       'payments',
       'piggy_bank',

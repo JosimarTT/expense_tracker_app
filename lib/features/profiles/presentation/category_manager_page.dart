@@ -1,12 +1,14 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/l10n/l10n.dart';
 import '../../../core/widgets/error_snack_bar.dart';
 import '../../../app/providers.dart';
 import '../../../core/errors/error_message.dart';
 import '../../../core/widgets/adaptive_form.dart';
 import '../../../core/widgets/confirm_delete.dart';
 import '../../transactions/domain/financial_transaction.dart';
+import '../../transactions/presentation/transaction_type_label.dart';
 import 'category_avatar.dart';
 import 'category_editor_dialog.dart';
 import '../domain/category.dart';
@@ -52,7 +54,7 @@ class _CategoryManagerPageState extends ConsumerState<CategoryManagerPage> {
       if (mounted) {
         showErrorSnackBar(
           ScaffoldMessenger.of(context),
-          'check schedules',
+          (l10n, reason) => l10n.checkSchedulesFailed(reason),
           error,
         );
       }
@@ -68,23 +70,24 @@ class _CategoryManagerPageState extends ConsumerState<CategoryManagerPage> {
       final confirmed = await showDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
-          title: Text('Archive "${category.name}"?'),
+          title: Text(context.l10n.archiveTitle(category.name)),
           content: SingleChildScrollView(
             child: Text(
-              'It will no longer appear when adding transactions. '
-              'Existing transactions and budget totals will remain unchanged.'
-              '${affected.isEmpty ? '' : '\n\nUsed by schedules: ${affected.join(', ')}. '
-                        'Their entries cannot post until you restore this category or choose another one for them.'}',
+              [
+                context.l10n.archiveMessage,
+                if (affected.isNotEmpty)
+                  context.l10n.archiveSchedules(affected.join(', ')),
+              ].join('\n\n'),
             ),
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context, false),
-              child: const Text('Cancel'),
+              child: Text(context.l10n.cancel),
             ),
             FilledButton(
               onPressed: () => Navigator.pop(context, true),
-              child: const Text('Archive'),
+              child: Text(context.l10n.archive),
             ),
           ],
         ),
@@ -103,7 +106,9 @@ class _CategoryManagerPageState extends ConsumerState<CategoryManagerPage> {
       if (mounted) {
         showErrorSnackBar(
           ScaffoldMessenger.of(context),
-          '${archived ? 'archive' : 'restore'} category',
+          (l10n, reason) => archived
+              ? l10n.archiveCategoryFailed(reason)
+              : l10n.restoreCategoryFailed(reason),
           error,
         );
       }
@@ -124,12 +129,14 @@ class _CategoryManagerPageState extends ConsumerState<CategoryManagerPage> {
     if (completed == null || !mounted) return;
     final confirmed = await confirmDelete(
       context,
-      title: 'Delete category permanently?',
-      message:
-          'Permanently delete "${category.name}"? This cannot be undone. '
-          '${completed.isEmpty ? '' : 'Its completed schedules will also be deleted: ${completed.join(', ')}. '}'
-          'Previously deleted records linked to this category will also be permanently removed.',
-      confirmLabel: 'Delete permanently',
+      title: context.l10n.deleteCategoryTitle,
+      message: [
+        context.l10n.deleteCategoryMessage(category.name),
+        if (completed.isNotEmpty)
+          context.l10n.deleteCategorySchedules(completed.join(', ')),
+        context.l10n.deleteCategoryRecords,
+      ].join(' '),
+      confirmLabel: context.l10n.deletePermanently,
     );
     if (!confirmed || !mounted) return;
     try {
@@ -141,7 +148,7 @@ class _CategoryManagerPageState extends ConsumerState<CategoryManagerPage> {
       if (mounted) {
         showErrorSnackBar(
           ScaffoldMessenger.of(context),
-          'delete category',
+          (l10n, reason) => l10n.deleteCategoryFailed(reason),
           error,
         );
       }
@@ -157,7 +164,7 @@ class _CategoryManagerPageState extends ConsumerState<CategoryManagerPage> {
         return byName != 0 ? byName : a.id.compareTo(b.id);
       });
     return Scaffold(
-      appBar: AppBar(title: const Text('Manage categories')),
+      appBar: AppBar(title: Text(context.l10n.manageCategories)),
       body: SafeArea(
         top: false,
         child: Align(
@@ -169,13 +176,15 @@ class _CategoryManagerPageState extends ConsumerState<CategoryManagerPage> {
               children: [
                 Expanded(
                   child: switch (categories) {
-                    AsyncData(:final value) when value.isEmpty => const Center(
-                      child: Text('No categories yet.'),
+                    AsyncData(:final value) when value.isEmpty => Center(
+                      child: Text(context.l10n.noCategories),
                     ),
                     AsyncData() => _list(sorted),
                     AsyncError(:final error) => Center(
                       child: Text(
-                        'Could not load categories: ${errorMessage(error)}',
+                        context.l10n.loadCategoriesFailed(
+                          errorMessage(context.l10n, error),
+                        ),
                       ),
                     ),
                     _ => const Center(child: CircularProgressIndicator()),
@@ -186,7 +195,7 @@ class _CategoryManagerPageState extends ConsumerState<CategoryManagerPage> {
                   child: FilledButton.icon(
                     onPressed: () => _edit(null),
                     icon: const Icon(Icons.add),
-                    label: const Text('Add category'),
+                    label: Text(context.l10n.addCategory),
                   ),
                 ),
               ],
@@ -220,7 +229,7 @@ class _CategoryManagerPageState extends ConsumerState<CategoryManagerPage> {
             margin: EdgeInsets.zero,
             child: SwitchListTile(
               contentPadding: const EdgeInsets.symmetric(horizontal: 16),
-              title: const Text('Show archived'),
+              title: Text(context.l10n.showArchived),
               value: _showArchived,
               onChanged: (value) => setState(() => _showArchived = value),
             ),
@@ -229,7 +238,10 @@ class _CategoryManagerPageState extends ConsumerState<CategoryManagerPage> {
             if (archived && sorted.any((category) => category.isArchived))
               Padding(
                 padding: const EdgeInsets.only(top: 24),
-                child: Text('Archived', style: theme.textTheme.titleMedium),
+                child: Text(
+                  context.l10n.archived,
+                  style: theme.textTheme.titleMedium,
+                ),
               ),
             for (final type in TransactionType.values)
               ..._group(archived, type, [
@@ -253,7 +265,7 @@ class _CategoryManagerPageState extends ConsumerState<CategoryManagerPage> {
         key: !archived && type == widget.scrollTo ? _scrollTarget : null,
         padding: const EdgeInsets.only(top: 16, bottom: 8),
         child: Text(
-          type.label,
+          type.label(context.l10n),
           key: ValueKey(
             'category-group-${archived ? 'archived' : 'active'}-${type.name}',
           ),
@@ -290,13 +302,17 @@ class _CategoryManagerPageState extends ConsumerState<CategoryManagerPage> {
         ),
         title: Text(category.name),
         subtitle: category.type == TransactionType.expense
-            ? Text(category.defaultBudgetBucket == 'needs' ? 'Needs' : 'Wants')
+            ? Text(
+                category.defaultBudgetBucket == 'needs'
+                    ? context.l10n.needs
+                    : context.l10n.wants,
+              )
             : null,
         trailing: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             IconButton(
-              tooltip: 'Edit ${category.name}',
+              tooltip: context.l10n.editNamed(category.name),
               style: buttonStyle,
               onPressed: category.isArchived || category.isSystem
                   ? null
@@ -304,8 +320,9 @@ class _CategoryManagerPageState extends ConsumerState<CategoryManagerPage> {
               icon: const Icon(Icons.edit_outlined),
             ),
             IconButton(
-              tooltip:
-                  '${category.isArchived ? 'Restore' : 'Archive'} ${category.name}',
+              tooltip: category.isArchived
+                  ? context.l10n.restoreNamed(category.name)
+                  : context.l10n.archiveNamed(category.name),
               style: buttonStyle,
               onPressed: category.isSystem ? null : () => _archive(category),
               icon: Icon(
@@ -321,14 +338,15 @@ class _CategoryManagerPageState extends ConsumerState<CategoryManagerPage> {
                     .canDelete(profileId: profileId, categoryId: category.id),
                 builder: (context, snapshot) => snapshot.hasError
                     ? Tooltip(
-                        message:
-                            'Could not check category references: ${errorMessage(snapshot.error!)}',
+                        message: context.l10n.checkReferencesFailed(
+                          errorMessage(context.l10n, snapshot.error!),
+                        ),
                         child: const Icon(Icons.error_outline),
                       )
                     : IconButton(
                         tooltip: snapshot.data == true
-                            ? 'Delete ${category.name} permanently'
-                            : 'Transactions or unfinished schedules prevent permanent deletion',
+                            ? context.l10n.deleteNamedPermanently(category.name)
+                            : context.l10n.cannotDeleteCategory,
                         onPressed: snapshot.data == true
                             ? () => _delete(category)
                             : null,

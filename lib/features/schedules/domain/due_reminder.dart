@@ -7,9 +7,30 @@ const reminderHour = 9;
 /// iOS keeps at most 64 pending notifications.
 const maxReminders = 60;
 
-/// One notification for a profile's planned entries due on one day.
+/// A profile's planned entries due on one day.
 class DueReminder {
   const DueReminder({
+    required this.profileId,
+    required this.at,
+    required this.names,
+    this.profileName,
+  });
+
+  final String profileId;
+
+  /// Local time.
+  final DateTime at;
+
+  /// The schedules due, sorted.
+  final List<String> names;
+
+  /// Null with a single profile, which needs no naming.
+  final String? profileName;
+}
+
+/// One notification, worded in the app's language.
+class ReminderNotice {
+  const ReminderNotice({
     required this.profileId,
     required this.at,
     required this.title,
@@ -55,34 +76,14 @@ List<DueReminder> dueReminders({
     });
   return [
     for (final key in keys.take(maxReminders))
-      _reminder(
-        profile: key.$2,
+      DueReminder(
+        profileId: key.$2.id,
         at: key.$1,
         names: days[key]!
           ..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase())),
-        showProfile: schedules.length > 1,
+        profileName: schedules.length > 1 ? key.$2.name : null,
       ),
   ];
-}
-
-DueReminder _reminder({
-  required LocalProfile profile,
-  required DateTime at,
-  required List<String> names,
-  required bool showProfile,
-}) {
-  final single = names.length == 1;
-  final body = single
-      ? 'Open the app to confirm or skip it.'
-      : names.join(', ');
-  return DueReminder(
-    profileId: profile.id,
-    at: at,
-    title: single
-        ? '${names.single} is due today'
-        : '${names.length} entries due today',
-    body: showProfile ? '${profile.name} · $body' : body,
-  );
 }
 
 /// The phone's notifications for due entries.
@@ -93,8 +94,13 @@ abstract interface class ReminderNotifications {
   /// Asks for permission if the phone still can; true when granted.
   Future<bool> requestPermission();
 
-  /// Removes every reminder, shown or pending, then schedules [reminders].
-  Future<void> replaceAll(List<DueReminder> reminders);
+  /// Removes every reminder, shown or pending, then schedules [notices]. The
+  /// channel texts are what the phone's settings show for these notifications.
+  Future<void> replaceAll(
+    List<ReminderNotice> notices, {
+    required String channelName,
+    required String channelDescription,
+  });
 
   /// The profile ID of each tapped reminder, one that launched the app included.
   Stream<String> get taps;

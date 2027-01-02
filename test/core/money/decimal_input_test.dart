@@ -1,3 +1,4 @@
+import 'package:expense_tracker_app/core/errors/user_error.dart';
 import 'package:expense_tracker_app/core/money/decimal_input.dart';
 import 'package:expense_tracker_app/core/money/money_format.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -26,7 +27,7 @@ void main() {
       '.5',
       '92233720368547758.08',
     ]) {
-      expect(() => parseScaledDecimal(value, 2), throwsFormatException);
+      expect(() => parseScaledDecimal(value, 2), throwsA(isA<UserError>()));
     }
   });
   test('Editable text is exact and uses the given separator', () {

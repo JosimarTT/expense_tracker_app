@@ -2,6 +2,7 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/errors/error_message.dart';
+import '../../../core/l10n/l10n.dart';
 import '../../../core/widgets/adaptive_form.dart';
 import '../../../core/widgets/app_dropdown.dart';
 import '../domain/transaction_import.dart';
@@ -59,23 +60,18 @@ class _ImportDialogState extends State<ImportDialog> {
     }
   }
 
-  String _count(int count, String noun) =>
-      '$count $noun${count == 1 ? '' : 's'}';
-
-  String get _addEffect {
-    final added = '${_preview.add.added} new.';
-    return switch (_preview.onDevice) {
-      0 => added,
-      1 => '$added The one already on this device stays as it is.',
-      final count =>
-        '$added The $count already on this device stay as they are.',
-    };
-  }
+  String get _addEffect => [
+    context.l10n.importNew(_preview.add.added),
+    if (_preview.onDevice > 0) context.l10n.importKept(_preview.onDevice),
+  ].join(' ');
 
   String get _replaceEffect {
     final replace = _preview.replace;
-    return 'Match the file: ${replace.added} added, ${replace.changed} '
-        'changed, ${replace.deleted} deleted. Budgets and schedules stay.';
+    return context.l10n.importMatch(
+      replace.added,
+      replace.changed,
+      replace.deleted,
+    );
   }
 
   @override
@@ -91,58 +87,59 @@ class _ImportDialogState extends State<ImportDialog> {
       title: Text(title),
       subtitle: Text(effect),
     );
+    final l10n = context.l10n;
     final notes = [
       if (categories.isNotEmpty)
-        'New categories: ${categories.join(', ')}. New expense categories '
-            'count as Wants.',
+        l10n.importNewCategories(categories.join(', ')),
       if (_preview.withoutId case final count when count > 0)
-        '${_count(count, 'row')} without an ID will be added as new, again on '
-            'every Add.',
+        l10n.importWithoutId(count),
       if (_preview.unusedMoney case final count when count > 0)
-        '${_count(count, '"Unused money" row')} skipped: the app calculates '
-            'them.',
+        l10n.importUnusedMoney(count),
     ];
     final error = _error;
     return AdaptiveForm(
       saving: false,
       dialogWidth: 400,
-      title: 'Import transactions',
+      title: l10n.importTitle,
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
-            '${_count(_preview.transactions, 'transaction')} for '
-            '"${widget.profileName}".',
-          ),
+          Text(l10n.importSummary(_preview.transactions, widget.profileName)),
           if (ambiguous != null) ...[
             const SizedBox(height: 12),
             AppDropdown<bool>(
               key: const Key('import-date-order'),
               value: _dayFirst,
-              decoration: const InputDecoration(labelText: 'Date order'),
+              decoration: InputDecoration(labelText: l10n.dateOrder),
               options: [
                 DropdownOption(
                   value: true,
-                  label:
-                      'Day first: ${ambiguous.text} is '
-                      '${date.format(ambiguous.dayFirst)}',
-                  fieldLabel: 'Day first',
+                  label: l10n.dayFirstExample(
+                    ambiguous.text,
+                    date.format(ambiguous.dayFirst),
+                  ),
+                  fieldLabel: l10n.dayFirst,
                 ),
                 DropdownOption(
                   value: false,
-                  label:
-                      'Month first: ${ambiguous.text} is '
-                      '${date.format(ambiguous.monthFirst)}',
-                  fieldLabel: 'Month first',
+                  label: l10n.monthFirstExample(
+                    ambiguous.text,
+                    date.format(ambiguous.monthFirst),
+                  ),
+                  fieldLabel: l10n.monthFirst,
                 ),
               ],
               onChanged: _loading ? null : (value) => _setDayFirst(value!),
             ),
             const SizedBox(height: 4),
             Text(
-              '${ambiguous.text} is read as '
-              '${date.format(_dayFirst ? ambiguous.dayFirst : ambiguous.monthFirst)}.',
+              l10n.dateReadAs(
+                ambiguous.text,
+                date.format(
+                  _dayFirst ? ambiguous.dayFirst : ambiguous.monthFirst,
+                ),
+              ),
               style: theme.textTheme.bodySmall,
             ),
           ],
@@ -152,8 +149,8 @@ class _ImportDialogState extends State<ImportDialog> {
             onChanged: (value) => setState(() => _mode = value!),
             child: Column(
               children: [
-                radio(ImportMode.add, 'Add', _addEffect),
-                radio(ImportMode.replace, 'Replace', _replaceEffect),
+                radio(ImportMode.add, l10n.importAdd, _addEffect),
+                radio(ImportMode.replace, l10n.replace, _replaceEffect),
               ],
             ),
           ),
@@ -161,7 +158,7 @@ class _ImportDialogState extends State<ImportDialog> {
           if (error != null) ...[
             const SizedBox(height: 12),
             Text(
-              errorMessage(error),
+              errorMessage(l10n, error),
               style: TextStyle(color: theme.colorScheme.error),
             ),
           ],
@@ -170,7 +167,7 @@ class _ImportDialogState extends State<ImportDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('Cancel'),
+          child: Text(l10n.cancel),
         ),
         FilledButton(
           onPressed:
@@ -181,7 +178,7 @@ class _ImportDialogState extends State<ImportDialog> {
                   dayFirst: _dayFirst,
                   preview: _preview,
                 )),
-          child: const Text('Import'),
+          child: Text(l10n.importAction),
         ),
       ],
     );

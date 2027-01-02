@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart';
 
+import '../../../core/errors/user_error.dart';
 import '../../../core/ids/require_id.dart';
 import '../../../core/database/app_database.dart';
 import '../../../core/database/wall_clock.dart';
@@ -359,7 +360,7 @@ class LocalTransactionRepository implements TransactionRepository {
               ))
               .getSingleOrNull();
       if (profile == null) {
-        throw StateError('The selected profile is no longer active.');
+        throw const ProblemError(Problem.profileInactive);
       }
       final existing =
           await (_database.select(_database.transactions)..where(
@@ -371,13 +372,11 @@ class LocalTransactionRepository implements TransactionRepository {
       if (existing?.savingsMonth != null ||
           transaction.savingsMonth != null ||
           transaction.categoryId == TransactionCategory.unusedMoneyId) {
-        throw StateError(
-          'Unused money savings are recalculated automatically. Edit the source transactions instead.',
-        );
+        throw const ProblemError(Problem.unusedMoneyRecalculated);
       }
       if (category?.deletedAt != null &&
           (existing == null || existing.categoryId != transaction.categoryId)) {
-        throw StateError('The selected category is no longer active.');
+        throw const ProblemError(Problem.categoryInactive);
       }
       final now = _now().toUtc().millisecondsSinceEpoch;
       await _database
@@ -426,9 +425,7 @@ class LocalTransactionRepository implements TransactionRepository {
               ))
               .getSingleOrNull();
       if (existing?.savingsMonth != null) {
-        throw StateError(
-          'Unused money savings are recalculated automatically. Edit the source transactions instead.',
-        );
+        throw const ProblemError(Problem.unusedMoneyRecalculated);
       }
       final now = _now().toUtc().millisecondsSinceEpoch;
       final count =
@@ -448,9 +445,7 @@ class LocalTransactionRepository implements TransactionRepository {
                 ),
               );
       if (count == 0) {
-        throw StateError(
-          'No active transaction found in the selected profile.',
-        );
+        throw const ProblemError(Problem.transactionMissing);
       }
       await LocalSavingsRepository(_database).recalculateUnusedMoney(
         profileId,

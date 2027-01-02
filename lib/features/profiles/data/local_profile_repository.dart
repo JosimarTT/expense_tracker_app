@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart';
 
+import '../../../core/errors/user_error.dart';
 import '../../../core/ids/require_id.dart';
 import '../../../core/database/app_database.dart';
 import '../../../core/money/currency.dart';
@@ -33,7 +34,10 @@ class LocalProfileRepository implements ProfileRepository {
   }
 
   @override
-  Future<void> create(LocalProfile profile) {
+  Future<void> create(
+    LocalProfile profile, {
+    String Function(String categoryId)? categoryName,
+  }) {
     if (profile.id.trim().isEmpty || profile.name.trim().isEmpty) {
       throw ArgumentError('Profile name and identifier are required.');
     }
@@ -65,7 +69,7 @@ class LocalProfileRepository implements ProfileRepository {
               CategoriesCompanion.insert(
                 profileId: profile.id,
                 categoryId: category.id,
-                name: category.name,
+                name: categoryName?.call(category.id) ?? category.name,
                 type: category.type.name,
                 iconKey: Value(category.iconKey),
                 colorArgb: Value(category.colorArgb),
@@ -92,7 +96,7 @@ class LocalProfileRepository implements ProfileRepository {
     return _database.transaction(() async {
       final profile = await _database.findActiveProfile(profileId);
       if (profile == null) {
-        throw StateError('The selected profile no longer exists.');
+        throw const ProblemError(Problem.profileMissing);
       }
       if (profile.name == trimmed && profile.avatarKey == avatar.name) return;
       await (_database.update(
@@ -216,7 +220,7 @@ class LocalProfileRepository implements ProfileRepository {
         _database.profiles,
       )..where((row) => row.profileId.equals(profileId))).getSingleOrNull();
       if (exists == null) {
-        throw StateError('The selected profile no longer exists.');
+        throw const ProblemError(Problem.profileMissing);
       }
       await (_database.delete(
         _database.scheduleOccurrences,

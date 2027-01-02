@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../../../core/l10n/l10n.dart';
 import '../../profiles/presentation/profile_money.dart';
 import '../../../app/providers.dart';
 import '../../../app/today_provider.dart';
@@ -29,13 +30,17 @@ class SchedulesPage extends ConsumerStatefulWidget {
 }
 
 enum _Status {
-  due('Due'),
-  upcoming('Upcoming'),
-  paused('Paused'),
-  completed('Completed');
+  due,
+  upcoming,
+  paused,
+  completed;
 
-  const _Status(this.label);
-  final String label;
+  String label(AppLocalizations l10n) => switch (this) {
+    due => l10n.statusDue,
+    upcoming => l10n.statusUpcoming,
+    paused => l10n.statusPaused,
+    completed => l10n.statusCompleted,
+  };
 
   static _Status of(TransactionSchedule schedule, DateTime now) {
     if (schedule.nextDate == null) return completed;
@@ -49,9 +54,8 @@ class _SchedulesPageState extends ConsumerState<SchedulesPage> {
   String? _error;
 
   String _recurrence(TransactionSchedule schedule) {
-    if (schedule.repeatUnit == RepeatUnit.once) return 'One-time';
-    if (schedule.interval == 1) return 'Every ${schedule.repeatUnit.name}';
-    return 'Every ${schedule.interval} ${schedule.repeatUnit.name}s';
+    if (schedule.repeatUnit == RepeatUnit.once) return context.l10n.oneTime;
+    return context.l10n.recurrence(schedule.repeatUnit.name, schedule.interval);
   }
 
   Future<void> _run(Future<void> Function() action) async {
@@ -65,7 +69,9 @@ class _SchedulesPageState extends ConsumerState<SchedulesPage> {
     } on Object catch (error) {
       if (mounted) {
         setState(
-          () => _error = 'Schedule action failed: ${errorMessage(error)}',
+          () => _error = context.l10n.scheduleActionFailed(
+            errorMessage(context.l10n, error),
+          ),
         );
       }
     } finally {
@@ -98,29 +104,30 @@ class _SchedulesPageState extends ConsumerState<SchedulesPage> {
     final missed = schedule.missedBefore(DateTime.now());
     var skip = false;
     if (missed > 0) {
-      final entries = missed == 1 ? '1 entry' : '$missed entries';
       final choice = await showDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
-          title: const Text('Resume schedule?'),
+          title: Text(context.l10n.resumeScheduleTitle),
           content: Text(
-            '"${schedule.name}" missed $entries before today. '
-            '${schedule.automatic ? 'Post them now' : 'Keep them to confirm one by one'}, '
-            'or skip them? Skipped entries cannot be brought back.',
+            schedule.automatic
+                ? context.l10n.missedPost(schedule.name, missed)
+                : context.l10n.missedConfirm(schedule.name, missed),
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context),
-              child: const Text('Stay paused'),
+              child: Text(context.l10n.stayPaused),
             ),
             TextButton(
               onPressed: () => Navigator.pop(context, true),
-              child: const Text('Skip missed'),
+              child: Text(context.l10n.skipMissed),
             ),
             FilledButton(
               onPressed: () => Navigator.pop(context, false),
               child: Text(
-                schedule.automatic ? 'Post missed' : 'Keep to confirm',
+                schedule.automatic
+                    ? context.l10n.postMissed
+                    : context.l10n.keepToConfirm,
               ),
             ),
           ],
@@ -145,10 +152,10 @@ class _SchedulesPageState extends ConsumerState<SchedulesPage> {
   Future<void> _cancel(TransactionSchedule schedule) async {
     final confirmed = await confirmDelete(
       context,
-      title: 'Cancel schedule?',
-      message: 'Future entries will stop. Transactions already posted remain unchanged.',
-      confirmLabel: 'Cancel schedule',
-      cancelLabel: 'Keep schedule',
+      title: context.l10n.cancelScheduleTitle,
+      message: context.l10n.cancelScheduleMessage,
+      confirmLabel: context.l10n.cancelSchedule,
+      cancelLabel: context.l10n.keepSchedule,
     );
     if (confirmed && mounted) {
       await _run(
@@ -166,10 +173,10 @@ class _SchedulesPageState extends ConsumerState<SchedulesPage> {
     final today = ref.watch(todayProvider);
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Scheduled transactions'),
+        title: Text(context.l10n.scheduledTransactions),
         actions: [
           IconButton(
-            tooltip: 'Process due schedules',
+            tooltip: context.l10n.processDue,
             onPressed: _busy
                 ? null
                 : () => _run(
@@ -205,7 +212,7 @@ class _SchedulesPageState extends ConsumerState<SchedulesPage> {
                   TextButton(
                     onPressed: () =>
                         ref.invalidate(categoriesProvider(widget.profile.id)),
-                    child: const Text('Could not load categories. Retry'),
+                    child: Text(context.l10n.categoriesLoadRetry),
                   ),
                 Expanded(
                   child: schedules.when(
@@ -216,9 +223,7 @@ class _SchedulesPageState extends ConsumerState<SchedulesPage> {
                         onPressed: () => ref.invalidate(
                           schedulesProvider(widget.profile.id),
                         ),
-                        child: const Text(
-                          'Could not load schedules. Tap to retry.',
-                        ),
+                        child: Text(context.l10n.schedulesLoadFailed),
                       ),
                     ),
                     data: (items) => _list(items, categories.value, today),
@@ -231,7 +236,7 @@ class _SchedulesPageState extends ConsumerState<SchedulesPage> {
                         ? null
                         : () => _edit(null, categories.requireValue),
                     icon: const Icon(Icons.add),
-                    label: const Text('Add schedule'),
+                    label: Text(context.l10n.addSchedule),
                   ),
                 ),
               ],
@@ -266,12 +271,10 @@ class _SchedulesPageState extends ConsumerState<SchedulesPage> {
     return ListView(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       children: [
-        const MessageCard(
-          'Planned entries count toward totals only after you confirm them. Automatic entries post when you open the app, or at midnight while it is open.',
-        ),
-        if (sorted.isEmpty) ...const [
-          SizedBox(height: 16),
-          MessageCard('No schedules yet.', icon: Icons.event_repeat),
+        MessageCard(context.l10n.plannedNote),
+        if (sorted.isEmpty) ...[
+          const SizedBox(height: 16),
+          MessageCard(context.l10n.noSchedules, icon: Icons.event_repeat),
         ],
         for (final status in _Status.values)
           ..._group(
@@ -295,7 +298,7 @@ class _SchedulesPageState extends ConsumerState<SchedulesPage> {
   ) {
     if (schedules.isEmpty) return const [];
     final heading = Text(
-      status.label,
+      status.label(context.l10n),
       key: ValueKey('schedule-group-${status.name}'),
       style: Theme.of(context).textTheme.labelLarge,
     );
@@ -329,7 +332,7 @@ class _SchedulesPageState extends ConsumerState<SchedulesPage> {
                           schedules: planned,
                         ),
                       ),
-                child: const Text('Confirm or skip all'),
+                child: Text(context.l10n.confirmOrSkipAll),
               ),
             ],
           ),
@@ -369,7 +372,9 @@ class _SchedulesPageState extends ConsumerState<SchedulesPage> {
     final date = nextDate == null
         ? null
         : Text(
-            '${status == _Status.due ? 'Due' : 'Next'} ${DateFormat.yMMMd().format(nextDate)}',
+            status == _Status.due
+                ? context.l10n.dueOn(DateFormat.yMMMd().format(nextDate))
+                : context.l10n.nextOn(DateFormat.yMMMd().format(nextDate)),
           );
     return Card(
       margin: EdgeInsets.zero,
@@ -408,15 +413,20 @@ class _SchedulesPageState extends ConsumerState<SchedulesPage> {
                           ),
                         ),
                         Text(
-                          '${_recurrence(schedule)}${schedule.automatic ? ' · Automatic' : ''}',
+                          [
+                            _recurrence(schedule),
+                            if (schedule.automatic) context.l10n.automatic,
+                          ].join(' · '),
                         ),
                         if (schedule.endDate != null)
                           Text(
-                            'Until ${DateFormat.yMMMd().format(schedule.endDate!)}',
+                            context.l10n.until(
+                              DateFormat.yMMMd().format(schedule.endDate!),
+                            ),
                           ),
                         if (category?.isArchived ?? false)
                           Text(
-                            'Category archived. Restore it or edit this schedule before posting.',
+                            context.l10n.categoryArchivedSchedule,
                             style: TextStyle(
                               color: semantic.onExpenseContainer,
                             ),
@@ -463,7 +473,10 @@ class _SchedulesPageState extends ConsumerState<SchedulesPage> {
             builder: (_) =>
                 ConfirmEntryDialog(profile: widget.profile, schedule: schedule),
           ),
-    child: Text('Confirm', semanticsLabel: 'Confirm ${schedule.name} entry'),
+    child: Text(
+      context.l10n.confirm,
+      semanticsLabel: context.l10n.confirmNamed(schedule.name),
+    ),
   );
 
   Widget _menu(
@@ -475,7 +488,7 @@ class _SchedulesPageState extends ConsumerState<SchedulesPage> {
   }) {
     final repository = ref.read(scheduleRepositoryProvider);
     return PopupMenuButton<VoidCallback>(
-      tooltip: 'Actions for ${schedule.name}',
+      tooltip: context.l10n.actionsFor(schedule.name),
       enabled: !_busy,
       iconColor: iconColor,
       onSelected: (action) => action(),
@@ -491,12 +504,12 @@ class _SchedulesPageState extends ConsumerState<SchedulesPage> {
                 skip: true,
               ),
             ),
-            child: const Text('Skip entry'),
+            child: Text(context.l10n.skipEntry),
           ),
         PopupMenuItem(
           enabled: _canEdit(categories),
           value: () => _edit(schedule, categories!),
-          child: const Text('Edit'),
+          child: Text(context.l10n.edit),
         ),
         if (schedule.nextDate != null)
           PopupMenuItem(
@@ -509,12 +522,14 @@ class _SchedulesPageState extends ConsumerState<SchedulesPage> {
                       paused: true,
                     ),
                   ),
-            child: Text(schedule.paused ? 'Resume' : 'Pause'),
+            child: Text(
+              schedule.paused ? context.l10n.resume : context.l10n.pause,
+            ),
           ),
         PopupMenuItem(
           value: () => _cancel(schedule),
           child: Text(
-            'Cancel schedule',
+            context.l10n.cancelSchedule,
             style: TextStyle(color: Theme.of(context).colorScheme.error),
           ),
         ),

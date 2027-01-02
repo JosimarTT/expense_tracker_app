@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../app/providers.dart';
 import '../../../app/theme/app_colors.dart';
 import '../../../core/errors/error_message.dart';
+import '../../../core/l10n/l10n.dart';
 import '../../../core/widgets/adaptive_form.dart';
 import '../../../core/widgets/amount_placement.dart';
 import '../../profiles/domain/category.dart';
@@ -67,8 +68,10 @@ class _DueEntriesDialogState extends ConsumerState<DueEntriesDialog> {
       if (!mounted) return;
       setState(() {
         _posting = _skipping = false;
-        _error =
-            'Could not ${skip ? 'skip' : 'post'} entries: ${errorMessage(error)}';
+        final reason = errorMessage(context.l10n, error);
+        _error = skip
+            ? context.l10n.skipEntriesFailed(reason)
+            : context.l10n.postEntriesFailed(reason);
       });
       WidgetsBinding.instance.addPostFrameCallback((_) {
         final shown = _errorKey.currentContext;
@@ -102,11 +105,11 @@ class _DueEntriesDialogState extends ConsumerState<DueEntriesDialog> {
       subtitle: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(count == 1 ? 'Due $first' : '$count entries since $first'),
+          Text(context.l10n.entriesSince(count, first)),
           if (!sideAmount) amount,
           if (archived)
             Text(
-              'Category archived. It can only be skipped.',
+              context.l10n.archivedSkipOnly,
               style: TextStyle(color: theme.colorScheme.error),
             ),
         ],
@@ -140,16 +143,12 @@ class _DueEntriesDialogState extends ConsumerState<DueEntriesDialog> {
     return AdaptiveForm(
       saving: _busy,
       dialogWidth: 400,
-      title: 'Due entries',
+      title: context.l10n.dueEntries,
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Text(
-            'Entries post with their scheduled amounts and due dates. Untick '
-            'any you want to change or leave for later. Skipped entries cannot '
-            'be brought back.',
-          ),
+          Text(context.l10n.dueEntriesNote),
           const SizedBox(height: 12),
           if (_error != null)
             Text(
@@ -168,19 +167,23 @@ class _DueEntriesDialogState extends ConsumerState<DueEntriesDialog> {
       actions: [
         TextButton(
           onPressed: _busy ? null : () => Navigator.pop(context),
-          child: const Text('Cancel'),
+          child: Text(context.l10n.cancel),
         ),
         TextButton(
           onPressed: _busy || entries == 0
               ? null
               : () => _postOrSkip(ticked, skip: true),
-          child: Text(_skipping ? 'Skipping...' : 'Skip $entries'),
+          child: Text(
+            _skipping ? context.l10n.skipping : context.l10n.skipCount(entries),
+          ),
         ),
         FilledButton(
           onPressed: _busy || !canPost
               ? null
               : () => _postOrSkip(ticked, skip: false),
-          child: Text(_posting ? 'Posting...' : 'Post $entries'),
+          child: Text(
+            _posting ? context.l10n.posting : context.l10n.postCount(entries),
+          ),
         ),
       ],
     );

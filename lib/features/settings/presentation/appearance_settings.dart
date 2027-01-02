@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/l10n/l10n.dart';
 import '../../../core/widgets/error_snack_bar.dart';
 import '../../../app/providers.dart';
 import '../../../app/theme/app_palette.dart';
@@ -11,18 +12,23 @@ import '../domain/settings_repository.dart';
 class AppearanceSettings extends ConsumerWidget {
   const AppearanceSettings({super.key});
 
-  static String _label(PaletteChoice choice) => switch (choice) {
-    PaletteChoice.sky => 'Sky',
-    PaletteChoice.honey => 'Honey',
-    PaletteChoice.sage => 'Sage',
-  };
+  static String _label(AppLocalizations l10n, PaletteChoice choice) =>
+      switch (choice) {
+        PaletteChoice.sky => l10n.paletteSky,
+        PaletteChoice.honey => l10n.paletteHoney,
+        PaletteChoice.sage => l10n.paletteSage,
+      };
 
   Future<void> _save(BuildContext context, Future<void> change) async {
     final messenger = ScaffoldMessenger.of(context);
     try {
       await change;
     } on Object catch (error) {
-      showErrorSnackBar(messenger, 'change the appearance', error);
+      showErrorSnackBar(
+        messenger,
+        (l10n, reason) => l10n.appearanceFailed(reason),
+        error,
+      );
     }
   }
 
@@ -41,7 +47,7 @@ class AppearanceSettings extends ConsumerWidget {
           key: const Key('dark-mode'),
           contentPadding: const EdgeInsets.symmetric(horizontal: 16),
           secondary: const Icon(Icons.dark_mode_outlined),
-          title: const Text('Dark mode'),
+          title: Text(context.l10n.darkMode),
           value: dark,
           onChanged: (on) => _save(
             context,
@@ -69,7 +75,7 @@ class AppearanceSettings extends ConsumerWidget {
                   const SizedBox(width: 16),
                   Flexible(
                     child: Text(
-                      'Color palette',
+                      context.l10n.colorPalette,
                       style: Theme.of(context).textTheme.bodyLarge,
                     ),
                   ),
@@ -81,7 +87,7 @@ class AppearanceSettings extends ConsumerWidget {
                   for (final choice in PaletteChoice.values)
                     _PaletteCircle(
                       key: ValueKey('palette-${choice.name}'),
-                      label: _label(choice),
+                      label: _label(context.l10n, choice),
                       color: AppPalette.of(choice).primary,
                       selected: choice == palette,
                       onTap: () => _save(

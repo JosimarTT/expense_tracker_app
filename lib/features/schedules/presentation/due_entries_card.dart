@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../../../core/l10n/l10n.dart';
 import '../../../core/widgets/amount_placement.dart';
 import '../../profiles/presentation/profile_money.dart';
 import '../../../core/widgets/section_header.dart';
@@ -51,7 +52,7 @@ class DueEntriesCard extends ConsumerWidget {
         ? DateFormat.MMMd()
         : DateFormat.yMMMd();
     final date = Text(
-      'Due ${format.format(due)}',
+      context.l10n.dueOn(format.format(due)),
       textAlign: TextAlign.right,
       style: theme.textTheme.labelSmall,
     );
@@ -62,7 +63,7 @@ class DueEntriesCard extends ConsumerWidget {
       color: CategoryAvatar.rowTint(theme.colorScheme, categoryColor),
       child: MergeSemantics(
         child: Semantics(
-          hint: 'Confirm ${schedule.name} entry',
+          hint: context.l10n.confirmNamed(schedule.name),
           child: ListTile(
             contentPadding: const EdgeInsets.symmetric(horizontal: 16),
             minTileHeight: 72,
@@ -103,7 +104,7 @@ class DueEntriesCard extends ConsumerWidget {
         padding: const EdgeInsets.only(top: 12),
         child: TextButton(
           onPressed: () => ref.invalidate(schedulesProvider(profile.id)),
-          child: const Text('Could not load due entries. Retry'),
+          child: Text(context.l10n.dueRetry),
         ),
       );
     }
@@ -131,7 +132,7 @@ class DueEntriesCard extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           SectionHeader(
-            title: 'Due entries (${due.length})',
+            title: context.l10n.dueCount(due.length),
             action: TextButton(
               onPressed: () => Navigator.push<void>(
                 context,
@@ -139,9 +140,9 @@ class DueEntriesCard extends ConsumerWidget {
                   builder: (_) => SchedulesPage(profile: profile),
                 ),
               ),
-              child: const Text(
-                'View all',
-                semanticsLabel: 'View all schedules',
+              child: Text(
+                context.l10n.viewAll,
+                semanticsLabel: context.l10n.viewAllSchedules,
               ),
             ),
           ),
@@ -157,7 +158,7 @@ class DueEntriesCard extends ConsumerWidget {
                 builder: (_) =>
                     DueEntriesDialog(profile: profile, schedules: due),
               ),
-              child: const Text('Confirm or skip all'),
+              child: Text(context.l10n.confirmOrSkipAll),
             ),
         ],
       ),

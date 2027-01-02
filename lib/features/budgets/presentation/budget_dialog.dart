@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 
 import '../../../app/providers.dart';
 import '../../../core/errors/error_message.dart';
+import '../../../core/l10n/l10n.dart';
 import '../../../core/money/decimal_input.dart';
 import '../../../core/money/latin_digits.dart';
 import '../../../core/widgets/adaptive_form.dart';
@@ -88,7 +89,9 @@ class _BudgetDialogState extends ConsumerState<BudgetDialog> {
       if (mounted) {
         setState(() {
           _saving = false;
-          _error = 'Could not save budget: ${errorMessage(error)}';
+          _error = context.l10n.saveBudgetFailed(
+            errorMessage(context.l10n, error),
+          );
         });
       }
     }
@@ -98,18 +101,18 @@ class _BudgetDialogState extends ConsumerState<BudgetDialog> {
   Widget build(BuildContext context) => AdaptiveForm(
     saving: _saving,
     dialogWidth: 400,
-    title: 'Monthly budget',
+    title: context.l10n.monthlyBudget,
     content: Column(
       mainAxisSize: MainAxisSize.min,
       spacing: 12,
       children: [
-        const Text(
-          'Percentages must total 100%. All savings transactions count toward the Savings target, separately from expenses.',
-        ),
+        Text(context.l10n.percentNote),
         if (widget.existing == null && widget.template != null)
           Text(
-            'Using the budget from ${DateFormat.yMMMM().format(widget.template!.month)}. '
-            'Changes apply from ${DateFormat.yMMMM().format(widget.month)}.',
+            context.l10n.usingBudgetFrom(
+              DateFormat.yMMMM().format(widget.template!.month),
+              DateFormat.yMMMM().format(widget.month),
+            ),
           ),
         for (var index = 0; index < 3; index++)
           TextField(
@@ -121,7 +124,8 @@ class _BudgetDialogState extends ConsumerState<BudgetDialog> {
             enabled: !_saving,
             keyboardType: TextInputType.number,
             decoration: InputDecoration(
-              labelText: '${_bucketNames[index]} (%)',
+              labelText:
+                  '${[context.l10n.needs, context.l10n.wants, context.l10n.typeSavings][index]} (%)',
             ),
           ),
         if (_error != null)
@@ -134,11 +138,11 @@ class _BudgetDialogState extends ConsumerState<BudgetDialog> {
     actions: [
       TextButton(
         onPressed: _saving ? null : () => Navigator.pop(context),
-        child: const Text('Cancel'),
+        child: Text(context.l10n.cancel),
       ),
       FilledButton(
         onPressed: _saving ? null : _save,
-        child: Text(_saving ? 'Saving...' : 'Save budget'),
+        child: Text(_saving ? context.l10n.saving : context.l10n.saveBudget),
       ),
     ],
   );

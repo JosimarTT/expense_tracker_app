@@ -3,6 +3,8 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/providers.dart';
+import '../../../core/errors/user_error.dart';
+import '../../../core/l10n/l10n.dart';
 import '../../../core/money/money_format.dart';
 import '../../../core/widgets/adaptive_form.dart';
 import '../../../core/widgets/confirm_delete.dart';
@@ -29,7 +31,7 @@ Future<bool> restoreBackup(
   try {
     final contents = await ref
         .read(backupFilesProvider)
-        .pick(unreadable: 'This file is not a Llamita backup.');
+        .pick(unreadable: Problem.notABackup);
     if (contents == null || !context.mounted) return false;
     final repository = ref.read(backupRepositoryProvider);
     final info = await repository.inspect(contents);
@@ -48,11 +50,11 @@ Future<bool> restoreBackup(
       if (replaced.isNotEmpty) {
         final confirmed = await confirmDelete(
           context,
-          title: 'Replace on this device?',
-          message:
-              '${replaced.map((name) => '"$name"').join(', ')} will be '
-              'replaced with the backup. This cannot be undone.',
-          confirmLabel: 'Replace',
+          title: context.l10n.replaceOnDeviceTitle,
+          message: context.l10n.replaceOnDeviceMessage(
+            replaced.map((name) => '"$name"').join(', '),
+          ),
+          confirmLabel: context.l10n.replace,
         );
         if (!confirmed) return false;
       }
@@ -63,19 +65,24 @@ Future<bool> restoreBackup(
         for (final profile in info.profiles)
           if (profile.isDamaged) '"${profile.name}"',
     ];
+    // The restore may have changed the language.
+    final l10n = messenger.context.l10n;
     messenger.showSnackBar(
       SnackBar(
         content: Text(
           skipped.isEmpty
-              ? 'Backup restored.'
-              : 'Backup restored without ${skipped.join(', ')}, which '
-                    '${skipped.length == 1 ? 'is' : 'are'} damaged.',
+              ? l10n.backupRestored
+              : l10n.backupRestoredWithout(skipped.length, skipped.join(', ')),
         ),
       ),
     );
     return true;
   } on Object catch (error) {
-    showErrorSnackBar(messenger, 'restore the backup', error);
+    showErrorSnackBar(
+      messenger,
+      (l10n, reason) => l10n.restoreBackupFailed(reason),
+      error,
+    );
     return false;
   }
 }
@@ -118,6 +125,7 @@ class _BackupSettingsState extends ConsumerState<BackupSettings> {
   Future<void> _export() async {
     setState(() => _exporting = true);
     final messenger = ScaffoldMessenger.of(context);
+    final l10n = context.l10n;
     try {
       final now = DateTime.now();
       final contents = await ref.read(backupRepositoryProvider).export(now);
@@ -129,10 +137,14 @@ class _BackupSettingsState extends ConsumerState<BackupSettings> {
             mimeType: 'application/json',
           );
       if (saved) {
-        messenger.showSnackBar(const SnackBar(content: Text('Backup saved.')));
+        messenger.showSnackBar(SnackBar(content: Text(l10n.backupSaved)));
       }
     } on Object catch (error) {
-      showErrorSnackBar(messenger, 'back up your data', error);
+      showErrorSnackBar(
+        messenger,
+        (l10n, reason) => l10n.backUpFailed(reason),
+        error,
+      );
     } finally {
       if (mounted) setState(() => _exporting = false);
     }
@@ -147,14 +159,13 @@ class _BackupSettingsState extends ConsumerState<BackupSettings> {
     final files = ref.read(backupFilesProvider);
     final separator = inputDecimalSeparator(deviceLocale(context));
     final messenger = ScaffoldMessenger.of(context);
+    final l10n = context.l10n;
     try {
       final page = await transactions
           .watchPage(profile.id, TransactionFilter())
           .first;
       if (page.items.isEmpty) {
-        messenger.showSnackBar(
-          const SnackBar(content: Text('No transactions to export.')),
-        );
+        messenger.showSnackBar(SnackBar(content: Text(l10n.nothingToExport)));
         return;
       }
       // Without characters that file names cannot hold, and short enough for
@@ -174,21 +185,20 @@ class _BackupSettingsState extends ConsumerState<BackupSettings> {
           currencyCode: profile.currencyCode,
           currencyScale: profile.currencyScale,
           decimalSeparator: separator,
+          language: l10n.localeName,
         ),
         mimeType: 'text/csv',
       );
       if (saved) {
         final count = page.items.length;
-        messenger.showSnackBar(
-          SnackBar(
-            content: Text(
-              'Exported $count transaction${count == 1 ? '' : 's'}.',
-            ),
-          ),
-        );
+        messenger.showSnackBar(SnackBar(content: Text(l10n.exported(count))));
       }
     } on Object catch (error) {
-      showErrorSnackBar(messenger, 'export the transactions', error);
+      showErrorSnackBar(
+        messenger,
+        (l10n, reason) => l10n.exportFailed(reason),
+        error,
+      );
     } finally {
       if (mounted) setState(() => _exportingCsv = false);
     }
@@ -202,14 +212,11 @@ class _BackupSettingsState extends ConsumerState<BackupSettings> {
     final files = ref.read(backupFilesProvider);
     var dayFirst = _writesDayFirst(context);
     final messenger = ScaffoldMessenger.of(context);
+    final l10n = context.l10n;
     // A leftover Undo must not add an old entry to the imported data.
     messenger.clearSnackBars();
     try {
-      final contents = await files.pick(
-        unreadable:
-            'This file is not UTF-8 text. Save it as "CSV UTF-8" and try '
-            'again.',
-      );
+      final contents = await files.pick(unreadable: Problem.notUtf8);
       if (contents == null) return;
       Future<ImportPreview> preview(bool dayFirst) =>
           repository.preview(profile.id, contents, dayFirst: dayFirst);
@@ -230,12 +237,14 @@ class _BackupSettingsState extends ConsumerState<BackupSettings> {
         final changes = choice.preview.replace;
         final confirmed = await confirmDelete(
           context,
-          title: 'Replace transactions?',
-          message:
-              'To match the file, "${profile.name}" gets ${changes.added} '
-              'added, ${changes.changed} changed and ${changes.deleted} '
-              'deleted. This cannot be undone.',
-          confirmLabel: 'Replace',
+          title: l10n.replaceTransactionsTitle,
+          message: l10n.replaceTransactionsMessage(
+            profile.name,
+            changes.added,
+            changes.changed,
+            changes.deleted,
+          ),
+          confirmLabel: l10n.replace,
         );
         if (!confirmed) return;
       }
@@ -249,14 +258,21 @@ class _BackupSettingsState extends ConsumerState<BackupSettings> {
         SnackBar(
           content: Text(
             choice.mode == ImportMode.add
-                ? 'Imported: ${written.added} added.'
-                : 'Imported: ${written.added} added, ${written.changed} '
-                      'changed, ${written.deleted} deleted.',
+                ? l10n.importedAdded(written.added)
+                : l10n.importedAll(
+                    written.added,
+                    written.changed,
+                    written.deleted,
+                  ),
           ),
         ),
       );
     } on Object catch (error) {
-      showErrorSnackBar(messenger, 'import the transactions', error);
+      showErrorSnackBar(
+        messenger,
+        (l10n, reason) => l10n.importFailed(reason),
+        error,
+      );
     } finally {
       if (mounted) setState(() => _importingCsv = false);
     }
@@ -278,17 +294,17 @@ class _BackupSettingsState extends ConsumerState<BackupSettings> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         SettingsSection(
-          title: 'Backup',
+          title: context.l10n.sectionBackup,
           rows: [
             ListTile(
               key: const Key('export-backup'),
               contentPadding: const EdgeInsets.symmetric(horizontal: 16),
               leading: const Icon(Icons.file_upload_outlined),
-              title: const Text('Back up data'),
+              title: Text(context.l10n.backUpData),
               subtitle: Text(
                 _exporting
-                    ? 'Saving…'
-                    : 'Save everything to a file. The file is not encrypted.',
+                    ? context.l10n.savingEllipsis
+                    : context.l10n.backUpHint,
               ),
               enabled: !busy,
               onTap: _export,
@@ -297,11 +313,9 @@ class _BackupSettingsState extends ConsumerState<BackupSettings> {
               key: const Key('restore-backup'),
               contentPadding: const EdgeInsets.symmetric(horizontal: 16),
               leading: const Icon(Icons.restore),
-              title: const Text('Restore backup'),
+              title: Text(context.l10n.restoreBackup),
               subtitle: Text(
-                _restoring
-                    ? 'Restoring…'
-                    : 'Get your data back from a backup file.',
+                _restoring ? context.l10n.restoring : context.l10n.restoreHint,
               ),
               enabled: !busy && widget.onRestore != null,
               onTap: _restore,
@@ -310,18 +324,17 @@ class _BackupSettingsState extends ConsumerState<BackupSettings> {
         ),
         const SizedBox(height: 12),
         SettingsSection(
-          title: 'Spreadsheet',
+          title: context.l10n.sectionSpreadsheet,
           rows: [
             ListTile(
               key: const Key('export-csv'),
               contentPadding: const EdgeInsets.symmetric(horizontal: 16),
               leading: const Icon(Icons.table_chart_outlined),
-              title: const Text('Export transactions'),
+              title: Text(context.l10n.exportTransactions),
               subtitle: Text(
                 _exportingCsv
-                    ? 'Exporting…'
-                    : 'Open "${widget.profile.name}" transactions in a '
-                          'spreadsheet.',
+                    ? context.l10n.exporting
+                    : context.l10n.exportHint(widget.profile.name),
               ),
               enabled: !busy,
               onTap: _exportCsv,
@@ -330,12 +343,11 @@ class _BackupSettingsState extends ConsumerState<BackupSettings> {
               key: const Key('import-csv'),
               contentPadding: const EdgeInsets.symmetric(horizontal: 16),
               leading: const Icon(Icons.post_add),
-              title: const Text('Import transactions'),
+              title: Text(context.l10n.importTitle),
               subtitle: Text(
                 _importingCsv
-                    ? 'Importing…'
-                    : 'Add or replace "${widget.profile.name}" transactions '
-                          'from a CSV file.',
+                    ? context.l10n.importing
+                    : context.l10n.importHint(widget.profile.name),
               ),
               enabled: !busy,
               onTap: _importCsv,

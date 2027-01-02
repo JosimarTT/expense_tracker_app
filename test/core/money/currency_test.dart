@@ -1,3 +1,4 @@
+import 'package:expense_tracker_app/core/errors/user_error.dart';
 import 'package:expense_tracker_app/core/money/currency.dart';
 import 'package:expense_tracker_app/core/money/decimal_input.dart';
 import 'package:expense_tracker_app/core/money/money_format.dart';
@@ -25,9 +26,15 @@ void main() {
     expect(Currency.fromCode('JPY').scale, 0);
     expect(Currency.fromCode('KWD').scale, 3);
     expect(parseScaledDecimal('123', 0), 123);
-    expect(() => parseScaledDecimal('123.45', 0), throwsFormatException);
+    expect(
+      () => parseScaledDecimal('123.45', 0),
+      throwsA(isA<DecimalPlacesError>()),
+    );
     expect(parseScaledDecimal('12.345', 3), 12345);
-    expect(() => parseScaledDecimal('12.3456', 3), throwsFormatException);
+    expect(
+      () => parseScaledDecimal('12.3456', 3),
+      throwsA(isA<DecimalPlacesError>()),
+    );
   });
 
   test('Currency display follows locale placement and decimal separators', () {

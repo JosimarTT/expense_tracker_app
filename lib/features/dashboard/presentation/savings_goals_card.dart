@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../app/providers.dart';
 import '../../../app/theme/app_colors.dart';
 import '../../../app/today_provider.dart';
+import '../../../core/l10n/l10n.dart';
 import '../../../core/widgets/section_header.dart';
 import '../../profiles/domain/category.dart';
 import '../../profiles/domain/profile.dart';
@@ -52,7 +53,7 @@ class SavingsGoalsCard extends ConsumerWidget {
           ref.invalidate(savingsByCategoryProvider(all));
           ref.invalidate(savingsByCategoryProvider(earlier));
         },
-        child: const Text('Could not load savings goals. Retry'),
+        child: Text(context.l10n.goalsLoadFailed),
       );
     }
     if (!saved.hasValue || !savedBefore.hasValue) {
@@ -72,7 +73,7 @@ class SavingsGoalsCard extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           SectionHeader(
-            title: 'Savings goals',
+            title: context.l10n.savingsGoals,
             action: TextButton(
               onPressed: () => Navigator.push<void>(
                 context,
@@ -83,9 +84,9 @@ class SavingsGoalsCard extends ConsumerWidget {
                   ),
                 ),
               ),
-              child: const Text(
-                'Manage',
-                semanticsLabel: 'Manage savings goals',
+              child: Text(
+                context.l10n.manage,
+                semanticsLabel: context.l10n.manageGoals,
               ),
             ),
           ),
@@ -96,7 +97,7 @@ class SavingsGoalsCard extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const Text('All time.'),
+                  Text(context.l10n.allTime),
                   for (final goal in goals) ...[
                     const SizedBox(height: 16),
                     _row(context, goal),
@@ -120,27 +121,29 @@ class SavingsGoalsCard extends ConsumerWidget {
     return BudgetBucketRow(
       title: goal.category.name,
       status: !goal.isReached
-          ? '${amount(left)} to go'
+          ? context.l10n.toGo(amount(left))
           : left == BigInt.zero
-          ? 'Reached'
-          : '${amount(-left)} extra',
-      detail:
-          '${amount(goal.savedMinor)} of '
-          '${amount(BigInt.from(goal.goalMinor))}',
+          ? context.l10n.reached
+          : context.l10n.extra(amount(-left)),
+      detail: context.l10n.amountOf(
+        amount(goal.savedMinor),
+        amount(BigInt.from(goal.goalMinor)),
+      ),
       note: goal.datePassed
-          ? 'Target date $date has passed.'
+          ? context.l10n.targetPassed(date!)
           : switch (goal.neededMinor) {
               null => null,
-              final needed when goal.monthsLeft == 1 =>
-                'Save ${amount(needed)} by $date.',
-              final needed =>
-                'Save ${amount(needed)} a month to reach it by $date.',
+              final needed when goal.monthsLeft == 1 => context.l10n.saveBy(
+                amount(needed),
+                date!,
+              ),
+              final needed => context.l10n.saveMonthlyBy(amount(needed), date!),
             },
       value: goal.progress,
       barColor: Theme.of(context)
           .extension<AppSemanticColors>()!
           .onInfoContainer,
-      semanticsLabel: '${goal.category.name} savings goal',
+      semanticsLabel: context.l10n.savingsGoalOf(goal.category.name),
     );
   }
 }

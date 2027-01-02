@@ -1,19 +1,8 @@
+import '../../../core/errors/user_error.dart';
 import '../../../core/money/decimal_input.dart';
 import '../../profiles/domain/category.dart';
+import 'csv_words.dart';
 import 'financial_transaction.dart';
-
-/// The columns of an exported file. An import needs all of them, in any order.
-const _columns = [
-  'Date',
-  'Time',
-  'Type',
-  'Category',
-  'Amount',
-  'Currency',
-  'Paid from savings',
-  'Notes',
-  'ID',
-];
 
 /// [transactions] as the text of a CSV file, for spreadsheets and a later
 /// import. A comma [decimalSeparator] separates the columns with semicolons, as
@@ -24,7 +13,9 @@ String transactionsCsv(
   required String currencyCode,
   required int currencyScale,
   required String decimalSeparator,
+  required String language,
 }) {
+  final words = csvWords(language);
   final delimiter = decimalSeparator == ',' ? ';' : ',';
   final names = {for (final category in categories) category.id: category.name};
   final needsQuotes = RegExp('["\t\r\n$delimiter]');
@@ -34,14 +25,14 @@ String transactionsCsv(
       value.toString().padLeft(width, '0');
 
   // The byte order mark makes Excel read the file as UTF-8.
-  final csv = StringBuffer('\uFEFF')..write(line(_columns));
+  final csv = StringBuffer('\uFEFF')..write(line(words.columns));
   for (final transaction in transactions) {
     final date = transaction.occurredAt.toLocal();
     csv.write(
       line([
         '${pad(date.year, 4)}-${pad(date.month)}-${pad(date.day)}',
         '${pad(date.hour)}:${pad(date.minute)}',
-        transaction.type.label,
+        words.types[transaction.type.index],
         _asText(names[transaction.categoryId] ?? transaction.categoryId),
         formatScaledDecimal(
           transaction.amountMinor,
@@ -49,7 +40,7 @@ String transactionsCsv(
           decimalSeparator: decimalSeparator,
         ),
         currencyCode,
-        transaction.paidFromSavings ? 'Yes' : 'No',
+        (transaction.paidFromSavings ? words.yes : words.no).first,
         _asText(transaction.notes),
         transaction.id,
       ]),
@@ -116,10 +107,10 @@ class TransactionCsv {
   final AmbiguousDate? ambiguousDate;
 }
 
-/// Reads an export, also after a spreadsheet saved it again. [dayFirst] applies
+/// Reads an export in any language of the app, also after a spreadsheet saved it again. [dayFirst] applies
 /// only when no date of the file settles the order of day and month.
 ///
-/// Throws a [FormatException] if any row cannot be read exactly: an import
+/// Throws a [UserError] if any row cannot be read exactly: an import
 /// that replaces must not take an unread row for a removed one.
 TransactionCsv parseTransactionsCsv(
   String text, {
@@ -137,41 +128,45 @@ TransactionCsv parseTransactionsCsv(
   final names = records.isEmpty
       ? const <String>[]
       : [for (final name in records.first) name.trim().toLowerCase()];
-  final columns = {
-    for (final column in _columns) column: names.indexOf(column.toLowerCase()),
-  };
-  final missing = [
-    for (final MapEntry(:key, :value) in columns.entries)
-      if (value < 0) key,
+  final columns = [
+    for (var column = 0; column < _Column.values.length; column++)
+      csvLanguages.values
+          .map((words) => names.indexOf(words.columns[column].toLowerCase()))
+          .firstWhere((index) => index >= 0, orElse: () => -1),
   ];
-  if (missing.isNotEmpty) {
-    throw FormatException(
-      'The file is missing these columns: ${missing.join(', ')}.',
-    );
-  }
+  final missing = [
+    for (final (column, index) in columns.indexed)
+      if (index < 0) column,
+  ];
+  if (missing.isNotEmpty) throw CsvColumnsError(missing);
 
   // Spreadsheet row numbers, from 1 for the header.
-  final data = <(int, String Function(String))>[];
+  final data = <(int, String Function(_Column))>[];
   for (var index = 1; index < records.length; index++) {
     final record = records[index];
     if (record.every((field) => field.trim().isEmpty)) continue;
     data.add((
       index + 1,
-      (column) =>
-          columns[column]! < record.length ? record[columns[column]!] : '',
+      (column) => columns[column.index] < record.length
+          ? record[columns[column.index]]
+          : '',
     ));
   }
 
-  bool isUnusedMoney(String Function(String) field) =>
-      field('Type').trim().toLowerCase() == 'savings' &&
-      field('Category').trim().toLowerCase() == 'unused money';
+  bool isUnusedMoney(String Function(_Column) field) {
+    final category = field(_Column.category).trim().toLowerCase();
+    return _type(field(_Column.type)) == TransactionType.savings &&
+        csvLanguages.values.any(
+          (words) => words.unusedMoney.toLowerCase() == category,
+        );
+  }
 
   // The order every unambiguous date requires.
   bool? required;
   AmbiguousDate? ambiguous;
   for (final (_, field) in data) {
     if (isUnusedMoney(field)) continue;
-    final date = _Date.parse(field('Date'));
+    final date = _Date.parse(field(_Column.date));
     if (date == null) continue;
     final byDay = date.read(dayFirst: true);
     final byMonth = date.read(dayFirst: false);
@@ -179,7 +174,7 @@ TransactionCsv parseTransactionsCsv(
     if (byMonth != null && byDay == null) required ??= false;
     if (byDay != null && byMonth != null && byDay != byMonth) {
       ambiguous ??= AmbiguousDate(
-        text: field('Date').trim(),
+        text: field(_Column.date).trim(),
         dayFirst: byDay,
         monthFirst: byMonth,
       );
@@ -190,7 +185,7 @@ TransactionCsv parseTransactionsCsv(
   final rows = <CsvTransaction>[];
   final ids = <String>{};
   var unusedMoneyRows = 0;
-  String? firstProblem;
+  (int, UserError)? firstProblem;
   var problems = 0;
   for (final (number, field) in data) {
     if (isUnusedMoney(field)) {
@@ -206,22 +201,16 @@ TransactionCsv parseTransactionsCsv(
         dayFirst: order,
       );
       if (row.id case final id? when !ids.add(id)) {
-        throw const FormatException('This ID is used by an earlier row.');
+        throw const ProblemError(Problem.csvRepeatedId);
       }
       rows.add(row);
-    } on FormatException catch (error) {
-      firstProblem ??= 'Row $number: ${error.message}';
+    } on UserError catch (error) {
+      firstProblem ??= (number, error);
       problems++;
     }
   }
-  if (firstProblem != null) {
-    final more = problems - 1;
-    throw FormatException(
-      more == 0
-          ? firstProblem
-          : '$firstProblem $more more row${more == 1 ? ' has' : 's have'} '
-                'problems.',
-    );
+  if (firstProblem case (final row, final cause)) {
+    throw CsvRowError(row, cause, more: problems - 1);
   }
   return TransactionCsv(
     rows: rows,
@@ -230,50 +219,70 @@ TransactionCsv parseTransactionsCsv(
   );
 }
 
+/// The columns, in the order of [CsvWords.columns].
+enum _Column {
+  date,
+  time,
+  type,
+  category,
+  amount,
+  currency,
+  paidFromSavings,
+  notes,
+  id,
+}
+
+/// The type a word of any language names, or null.
+TransactionType? _type(String text) {
+  final word = text.trim().toLowerCase();
+  for (final words in csvLanguages.values) {
+    final index = words.types.indexWhere((type) => type.toLowerCase() == word);
+    if (index >= 0) return TransactionType.values[index];
+  }
+  return null;
+}
+
 CsvTransaction _transaction(
-  String Function(String) field, {
+  String Function(_Column) field, {
   required String currencyCode,
   required int currencyScale,
   required String delimiter,
   required bool dayFirst,
 }) {
-  final date = _Date.parse(field('Date'))?.read(dayFirst: dayFirst);
+  final date = _Date.parse(field(_Column.date))?.read(dayFirst: dayFirst);
   if (date == null) {
-    throw FormatException(
-      'The date "${field('Date').trim()}" cannot be read. Use YYYY-MM-DD.',
-    );
+    throw CsvValueError(CsvField.date, field(_Column.date).trim());
   }
-  final (hour, minute, second) = _time(field('Time'));
-  final typeText = field('Type').trim().toLowerCase();
-  final type = TransactionType.values
-      .where((type) => type.label.toLowerCase() == typeText)
-      .firstOrNull;
-  if (type == null) {
-    throw const FormatException('The type must be Income, Expense or Savings.');
-  }
-  final categoryName = field('Category').trim();
+  final (hour, minute, second) = _time(field(_Column.time));
+  final type = _type(field(_Column.type));
+  if (type == null) throw const ProblemError(Problem.csvType);
+  final categoryName = field(_Column.category).trim();
   if (categoryName.isEmpty) {
-    throw const FormatException('The category is empty.');
+    throw const ProblemError(Problem.csvEmptyCategory);
   }
-  if (field('Currency').trim().toUpperCase() != currencyCode) {
-    throw FormatException('The currency must be $currencyCode.');
+  if (field(_Column.currency).trim().toUpperCase() != currencyCode) {
+    throw CsvValueError(CsvField.currency, currencyCode);
   }
-  final paid = field('Paid from savings').trim().toLowerCase();
-  if (paid != 'yes' && paid != 'no') {
-    throw const FormatException('"Paid from savings" must be Yes or No.');
+  final paidText = field(_Column.paidFromSavings).trim().toLowerCase();
+  bool says(List<String> Function(CsvWords) choices) => csvLanguages.values.any(
+    (words) => choices(words).any((word) => word.toLowerCase() == paidText),
+  );
+  final paid = says((words) => words.yes);
+  if (!paid && !says((words) => words.no)) {
+    throw const ProblemError(Problem.csvPaidValue);
   }
-  if (paid == 'yes' && type != TransactionType.expense) {
-    throw const FormatException('Only an expense can be paid from savings.');
+  if (paid && type != TransactionType.expense) {
+    throw const ProblemError(Problem.csvPaidNotExpense);
   }
-  final id = field('ID').trim();
+  final id = field(_Column.id).trim();
   return CsvTransaction(
     id: id.isEmpty ? null : id,
     occurredAt: DateTime(date.year, date.month, date.day, hour, minute, second),
     type: type,
     categoryName: categoryName,
-    amountMinor: _amount(field('Amount'), currencyScale, delimiter),
-    paidFromSavings: paid == 'yes',
-    notes: field('Notes').trim(),
+    amountMinor: _amount(field(_Column.amount), currencyScale, delimiter),
+    paidFromSavings: paid,
+    notes: field(_Column.notes).trim(),
   );
 }
 
@@ -284,15 +293,12 @@ int _amount(String text, int scale, String delimiter) {
   if (scale < 3 || !text.contains(grouping)) {
     try {
       amount = parseScaledDecimal(text, scale);
-    } on FormatException {
+    } on UserError {
       // Reported below, with the text of the file.
     }
   }
   if (amount <= 0) {
-    throw FormatException(
-      'The amount "${text.trim()}" cannot be read. Use a number above zero '
-      'without grouping, with at most $scale decimal places.',
-    );
+    throw CsvValueError(CsvField.amount, text.trim(), scale: scale);
   }
   return amount;
 }
@@ -311,7 +317,7 @@ int _amount(String text, int scale, String delimiter) {
     if (half != null) hour = hour % 12 + (half == 'p' ? 12 : 0);
     if (valid && minute < 60 && second < 60) return (hour, minute, second);
   }
-  throw FormatException('The time "${text.trim()}" cannot be read. Use HH:MM.');
+  throw CsvValueError(CsvField.time, text.trim());
 }
 
 /// The numbers of a written date, before their order is known.
@@ -394,13 +400,13 @@ List<List<String>> _records(String text, String delimiter) {
     } else if (char == '"' && field.isEmpty && !wasQuoted) {
       quoted = wasQuoted = true;
     } else if (wasQuoted) {
-      throw FormatException('Row ${records.length + 1}: A quote is misplaced.');
+      throw CsvQuoteError(records.length + 1, unclosed: false);
     } else {
       field.write(char);
     }
   }
   if (quoted) {
-    throw FormatException('Row ${records.length + 1}: A quote is not closed.');
+    throw CsvQuoteError(records.length + 1, unclosed: true);
   }
   if (record.isNotEmpty || field.isNotEmpty || wasQuoted) endRecord();
   return records;

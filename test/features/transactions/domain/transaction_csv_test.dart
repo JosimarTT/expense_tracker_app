@@ -1,8 +1,12 @@
+import 'package:expense_tracker_app/core/errors/error_message.dart';
+import 'package:expense_tracker_app/core/errors/user_error.dart';
+import 'package:expense_tracker_app/core/l10n/l10n.dart';
 import 'package:expense_tracker_app/core/money/minor_units.dart';
 import 'package:expense_tracker_app/features/profiles/domain/category.dart';
 import 'package:expense_tracker_app/features/transactions/domain/financial_transaction.dart';
 import 'package:expense_tracker_app/features/transactions/domain/transaction_csv.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 const _header =
     '\uFEFFDate,Time,Type,Category,Amount,Currency,Paid from savings,Notes,ID\r\n';
@@ -28,6 +32,7 @@ String _csv(
   int scale = 2,
   String separator = '.',
   String categoryName = 'Food',
+  String language = 'en',
 }) => transactionsCsv(
   [transaction],
   categories: [
@@ -44,6 +49,7 @@ String _csv(
   currencyCode: 'PEN',
   currencyScale: scale,
   decimalSeparator: separator,
+  language: language,
 );
 
 /// The single data row of [csv].
@@ -51,6 +57,46 @@ String _row(String csv) =>
     csv.substring(csv.indexOf('\r\n') + 2, csv.length - 2);
 
 void main() {
+  test('writes Spanish words and reads them back', () {
+    final csv = _csv(
+      _entry(paidFromSavings: true),
+      categoryName: 'Comida',
+      language: 'es',
+    );
+    expect(
+      csv,
+      '\uFEFFFecha,Hora,Tipo,Categoría,Monto,Moneda,Pagado con ahorros,Notas,ID'
+      '\r\n2026-03-05,09:07,Gasto,Comida,1234.50,PEN,Sí,,t1\r\n',
+    );
+    for (final text in [csv, csv.replaceFirst(',Sí,', ',si,')]) {
+      final row = parseTransactionsCsv(
+        text,
+        currencyCode: 'PEN',
+        currencyScale: 2,
+        dayFirst: true,
+      ).rows.single;
+      expect(row.type, TransactionType.expense);
+      expect(row.categoryName, 'Comida');
+      expect(row.paidFromSavings, isTrue);
+      expect(row.amountMinor, 123450);
+    }
+  });
+
+  test('skips automatic savings named in either language', () {
+    const header =
+        'Date,Time,Type,Category,Amount,Currency,Paid from savings,Notes,ID\n';
+    final file = parseTransactionsCsv(
+      '$header'
+      '2026-03-31,00:00,Savings,Unused money,1,PEN,No,,a\n'
+      '2026-03-31,00:00,Ahorro,Dinero sin usar,1,PEN,No,,b\n',
+      currencyCode: 'PEN',
+      currencyScale: 2,
+      dayFirst: true,
+    );
+    expect(file.rows, isEmpty);
+    expect(file.unusedMoneyRows, 2);
+  });
+
   test('writes a header and one row per transaction', () {
     expect(
       _csv(_entry(notes: 'Café')),
@@ -66,6 +112,7 @@ void main() {
         currencyCode: 'PEN',
         currencyScale: 2,
         decimalSeparator: '.',
+        language: 'en',
       ),
       _header,
     );
@@ -150,8 +197,8 @@ void main() {
   String problem(String text, {int scale = 2}) {
     try {
       parse(text, scale: scale);
-    } on FormatException catch (error) {
-      return error.message;
+    } on UserError catch (error) {
+      return errorMessage(lookupAppLocalizations(const Locale('en')), error);
     }
     return fail('The file was read.');
   }

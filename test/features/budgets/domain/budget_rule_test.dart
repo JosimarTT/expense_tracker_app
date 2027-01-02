@@ -1,3 +1,6 @@
+import '../../../support/throws_problem.dart';
+
+import 'package:expense_tracker_app/core/errors/user_error.dart';
 import 'package:expense_tracker_app/features/budgets/domain/budget_rule.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -26,20 +29,20 @@ void main() {
   });
 
   test('Rejects percentages with decimals', () {
-    expect(() => bucket('a', 6525), throwsArgumentError);
+    expect(() => bucket('a', 6525), throwsProblem(Problem.percentWhole));
   });
 
   for (final total in [9900, 10100]) {
     test('Rejects allocations totaling $total instead of 10000', () {
       expect(
         () => rule([bucket('a', 5000), bucket('b', total - 5000)]),
-        throwsArgumentError,
+        throwsProblem(Problem.percentTotal),
       );
     });
   }
 
   test('Rejects empty rules and duplicate buckets', () {
-    expect(() => rule([]), throwsArgumentError);
+    expect(() => rule([]), throwsProblem(Problem.percentTotal));
     expect(
       () => rule([bucket('a', 5000), bucket('a', 5000)]),
       throwsArgumentError,
@@ -47,8 +50,8 @@ void main() {
   });
 
   test('Rejects invalid bucket percentages and blank identifiers', () {
-    expect(() => bucket('a', -1), throwsArgumentError);
-    expect(() => bucket('a', 10001), throwsArgumentError);
+    expect(() => bucket('a', -1), throwsProblem(Problem.percentRange));
+    expect(() => bucket('a', 10001), throwsProblem(Problem.percentRange));
     expect(() => bucket(' ', 10000), throwsArgumentError);
   });
 

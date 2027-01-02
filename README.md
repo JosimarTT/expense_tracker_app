@@ -11,10 +11,12 @@ The phone's own backups (Google or iCloud) may include the database.
 
 ## Features
 
+- **Languages:** English and Spanish, following the phone unless you choose one
+  in the Settings tab or on the welcome screen.
 - **Profiles:** separate workspaces, each with an avatar and one of 18 currencies.
   The name and avatar can be edited; the currency is fixed after creation. The
   app opens on the last selected profile. Deleting a profile requires typing
-  `DELETE` and permanently removes all its data.
+  `DELETE` (`ELIMINAR` in Spanish) and permanently removes all its data.
 - **Transactions:** income, expenses, and savings with a category, date, and
   optional notes. Tap to edit; swipe left to delete, with Undo. A new entry
   starts in the viewed month with your recent category, and Duplicate copies an
@@ -54,8 +56,9 @@ Savings are records only: the app has no accounts or balances and moves no money
 
 Spreadsheet: "Export transactions" in the Settings tab saves all transactions of
 the selected profile to a CSV file. "Import transactions" reads such a file back,
-either adding its new rows or making the profile's transactions match it. A CSV
-file is not a backup.
+either adding its new rows or making the profile's transactions match it. The
+file is written in the app's language, and either language is read. A CSV file is
+not a backup.
 
 Backup: "Back up data" in the Settings tab saves all profiles and settings to one unencrypted JSON
 file. Restoring there lets you choose profiles: each one replaces its copy on the

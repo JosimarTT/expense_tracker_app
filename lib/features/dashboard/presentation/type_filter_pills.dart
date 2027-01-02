@@ -1,7 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme/app_colors.dart';
+import '../../../core/l10n/l10n.dart';
 import '../../transactions/domain/financial_transaction.dart';
+import '../../transactions/presentation/transaction_type_label.dart';
 
 /// Type pill shared by the Transactions header, the filter sheet and the Stats
 /// trend. A selected type uses its semantic container and foreground colors;
@@ -36,7 +38,7 @@ class TransactionTypePill extends StatelessWidget {
       ),
       null => (null, null),
     };
-    final label = Text(type?.label ?? 'All');
+    final label = Text(type?.label(context.l10n) ?? context.l10n.all);
     return ChoiceChip(
       shape: container == null || !selected
           ? const StadiumBorder()

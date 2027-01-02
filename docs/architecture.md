@@ -19,7 +19,8 @@ read a remote database.
 | Images | `flutter_svg` | Renders the bundled category, avatar and navigation artwork; the llama mascot images are WebP. |
 | Due reminders | `flutter_local_notifications` + `timezone` | Scheduled by the operating system, so nothing runs in the background. Times are passed as UTC instants. |
 | Backup files | `file_picker` | The system's save and open dialogs, with no storage permission. |
-| Formatting | `intl` + `material_ui` localizations | Amounts follow the device locale, or `en_US` when `intl` has no number data for its language; input accepts a comma or dot as the decimal and shows the locale's; typed Arabic, Persian, Devanagari, Bengali and Myanmar digits and the Arabic separators are read as their Latin forms; if the locale's grouping character is followed by more digits than the currency has decimals, it is dropped as grouping. With three decimals the grouping character is never a decimal. The app is in English only: dates and pickers use US order in the US region and day-first (`en_GB`) elsewhere, set in `lib/app/expense_tracker_app.dart`. |
+| Formatting | `intl` + `material_ui` localizations | Amounts follow the device locale, or `en_US` when `intl` has no number data for its language; input accepts a comma or dot as the decimal and shows the locale's; typed Arabic, Persian, Devanagari, Bengali and Myanmar digits and the Arabic separators are read as their Latin forms; if the locale's grouping character is followed by more digits than the currency has decimals, it is dropped as grouping. With three decimals the grouping character is never a decimal. In English, dates and pickers use US order in the US region and day-first (`en_GB`) elsewhere; in Spanish they use `es`. Set in `lib/app/expense_tracker_app.dart`. |
+| Translation | `gen-l10n` + `flutter_localizations` | English and Spanish, from the ARB files in `lib/core/l10n`. |
 | Code generation | `drift_dev` + `build_runner` | Generates and statically checks database bindings. |
 
 Do not add `sqflite` alongside Drift. The default `drift_flutter` opener manages
@@ -36,7 +37,9 @@ lib/
   core/
     database/           # schema.drift, connection, generated bindings
     dates/              # Month and calendar-day keys
+    errors/             # Errors the user is told about, and their wording
     ids/                # UUIDv7 generation
+    l10n/               # ARB files and the generated translations
     money/              # Currencies, exact parsing, formatting
   dev/                  # Debug data sets, used only by main_dev.dart
   features/
@@ -46,7 +49,7 @@ lib/
     profiles/           # domain, data, presentation: profiles and categories
     savings/            # domain, data: automatic unused-money savings and goals
     schedules/          # domain, data, presentation
-    settings/           # domain, data, presentation: theme, palette and due reminders
+    settings/           # domain, data, presentation: theme, palette, language and due reminders
     transactions/       # domain, data, presentation
 test/                   # Mirrors app, core, dev, and features
 ```
@@ -75,6 +78,24 @@ Presentation -> Domain <- Data -> SQLite
 Finance providers are keyed by profile, never global. UI code handles loading,
 error, and data states explicitly. Repository failures propagate to callers, and
 mutation UIs show actionable feedback instead of reporting success.
+
+## Languages
+
+- `app_en.arb` is the template and `app_es.arb` must hold the same messages.
+  `flutter gen-l10n`, also run by a build, writes the Dart files beside them;
+  they are committed and never edited.
+- The app follows the first of the phone's languages that it speaks, else
+  English, unless the user chooses one in Settings or on the welcome screen.
+  Amounts follow the phone's region either way.
+- Use `context.l10n` for every text the user sees, with whole sentences, and
+  `appLocalizationsDelegates` in every `MaterialApp`, which holds the
+  `material_ui` delegates and not Flutter's.
+- Domain and Data have no text to show. An error the user can reach is a
+  `UserError` from `lib/core/errors/user_error.dart`, worded by `errorMessage`;
+  any other error reads as "Please try again.". `ArgumentError` and `StateError`
+  are left for programming mistakes.
+- Starter category names are saved in the language in use when the profile is
+  created. They are the user's data from then on and are not renamed.
 
 ## Money, currency, and time
 
@@ -110,7 +131,7 @@ opens. Profile isolation is not authentication or encryption.
 | `budget_buckets` | `(profile_id, budget_id, bucket_id)` | Bucket labels and allocation percentages. |
 | `transaction_schedules` | `(profile_id, schedule_id)` | Transaction template, recurrence, posting mode, paused state, and the index of the next occurrence. |
 | `schedule_occurrences` | `(profile_id, schedule_id, occurrence_index)` | Log of posted and skipped occurrences. `transaction_id` is null for a skipped one. |
-| `app_settings` | `settings_id` (always 1) | Device settings: the theme choice, color palette and due reminders switch shared by all profiles, and the last selected profile (cleared when that profile is deleted). No row means all defaults. |
+| `app_settings` | `settings_id` (always 1) | Device settings: the theme choice, color palette, language (null follows the phone) and due reminders switch shared by all profiles, and the last selected profile (cleared when that profile is deleted). No row means all defaults. |
 
 ### Change metadata
 
@@ -277,7 +298,9 @@ blocks notifications.
   and the profile is named only when there are several.
 - The operating system holds the next 60 (iOS allows 64). The app replaces them
   all when it starts or resumes, when the day changes, and when schedules,
-  profiles or the switch change, which also clears reminders already shown.
+  profiles, the switch or the language change, which also clears reminders
+  already shown. A change of the phone's language reaches them when the app is
+  next opened.
 - Tapping one opens Home on its profile; a page or form on top stays.
 - Android delivery is inexact, to need no exact-alarm permission: a reminder can
   arrive up to about an hour late, or later while the phone is idle. After a time
@@ -317,8 +340,14 @@ spreadsheets and the import below; it is not a backup.
 
 `Date, Time, Type, Category, Amount, Currency, Paid from savings, Notes, ID`
 
+The column names, types and Yes/No are written in the app's language, from the
+words in `lib/features/transactions/domain/csv_words.dart`. The import reads the
+words of both languages. Category names are matched as written, so a file with
+English names adds "Groceries" beside an existing "Supermercado".
+
 - Date and time are `YYYY-MM-DD` and `HH:MM`, the local clock time shown in the
-  app. Type is Income, Expense or Savings, and "Paid from savings" is Yes or No.
+  app. Type is Income, Expense or Savings, and "Paid from savings" is Yes or No;
+  in Spanish, Ingreso, Gasto or Ahorro, and Sí or No.
 - Category is its current name. ID is the transaction ID, so an import can
   recognize rows already on the device.
 - Amounts are positive, without a symbol or grouping.

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/semantics.dart';
 import 'package:intl/intl.dart';
 
+import '../../../core/l10n/l10n.dart';
 import '../../profiles/domain/profile.dart';
 import '../../transactions/domain/financial_transaction.dart';
 import 'swipe_to_delete.dart';
@@ -46,7 +47,9 @@ List<Widget> transactionsTabItems(
       child: isDeletable(transaction)
           ? Semantics(
               customSemanticsActions: {
-                CustomSemanticsAction(label: 'Delete $title'): () =>
+                CustomSemanticsAction(
+                  label: context.l10n.deleteNamed(title),
+                ): () =>
                     onDelete(transaction),
               },
               child: SwipeToDelete(
@@ -88,11 +91,11 @@ List<Widget> transactionsTabItems(
             color: theme.colorScheme.onPrimaryContainer,
           ),
           title: Text(
-            'Swipe left to delete. Tap to edit.',
+            context.l10n.swipeHint,
             style: TextStyle(color: theme.colorScheme.onPrimaryContainer),
           ),
           trailing: IconButton(
-            tooltip: 'Dismiss hint',
+            tooltip: context.l10n.dismissHint,
             icon: Icon(
               Icons.close,
               color: theme.colorScheme.onPrimaryContainer,
@@ -113,7 +116,7 @@ List<Widget> transactionsTabItems(
         Padding(
           padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
           child: Text(
-            _dayLabel(transactions[index].occurredAt),
+            _dayLabel(context.l10n, transactions[index].occurredAt),
             style: theme.textTheme.labelLarge,
           ),
         ),
@@ -124,22 +127,22 @@ List<Widget> transactionsTabItems(
       Center(
         child: OutlinedButton(
           onPressed: onLoadMore,
-          child: const Text('Load more'),
+          child: Text(context.l10n.loadMore),
         ),
       ),
     ],
   ];
 }
 
-String _dayLabel(DateTime date) {
+String _dayLabel(AppLocalizations l10n, DateTime date) {
   final local = date.toLocal();
   final today = DateUtils.dateOnly(DateTime.now());
-  if (DateUtils.isSameDay(local, today)) return 'Today';
+  if (DateUtils.isSameDay(local, today)) return l10n.today;
   if (DateUtils.isSameDay(
     local,
     DateTime(today.year, today.month, today.day - 1),
   )) {
-    return 'Yesterday';
+    return l10n.yesterday;
   }
   return DateFormat.yMMMd().format(local);
 }

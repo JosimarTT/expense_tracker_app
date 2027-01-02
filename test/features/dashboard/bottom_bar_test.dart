@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:expense_tracker_app/app/theme/app_palette.dart';
 import 'package:expense_tracker_app/app/theme/app_theme.dart';
+import 'package:expense_tracker_app/core/l10n/l10n.dart';
 import 'package:expense_tracker_app/features/dashboard/presentation/dashboard_bottom_bar.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -17,6 +18,7 @@ void main() {
     for (final palette in [AppPalette.honey, AppPalette.sage, AppPalette.sky]) {
       await tester.pumpWidget(
         MaterialApp(
+          localizationsDelegates: appLocalizationsDelegates,
           key: ValueKey(palette),
           theme: AppTheme.build(palette, Brightness.light),
           home: Scaffold(
@@ -49,6 +51,7 @@ void main() {
     final semantics = tester.ensureSemantics();
     await tester.pumpWidget(
       MaterialApp(
+        localizationsDelegates: appLocalizationsDelegates,
         home: Scaffold(
           bottomNavigationBar: DashboardBottomBar(
             selected: DashboardTab.stats,
@@ -88,6 +91,7 @@ void main() {
       var selected = DashboardTab.home;
       await tester.pumpWidget(
         MaterialApp(
+          localizationsDelegates: appLocalizationsDelegates,
           builder: (context, child) => MediaQuery(
             data: MediaQuery.of(context)
                 .copyWith(textScaler: TextScaler.linear(scale)),

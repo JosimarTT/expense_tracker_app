@@ -4,6 +4,7 @@ import 'package:expense_tracker_app/app/providers.dart';
 import 'package:expense_tracker_app/app/theme/app_colors.dart';
 import 'package:expense_tracker_app/app/theme/app_palette.dart';
 import 'package:expense_tracker_app/app/theme/app_theme.dart';
+import 'package:expense_tracker_app/core/l10n/l10n.dart';
 import 'package:expense_tracker_app/core/widgets/selection_badge.dart';
 import 'package:expense_tracker_app/features/profiles/domain/profile.dart';
 import 'package:expense_tracker_app/features/profiles/presentation/currency_widgets.dart';
@@ -23,7 +24,10 @@ class _RecordingRepository implements ProfileRepository {
   var save = Completer<void>();
 
   @override
-  Future<void> create(LocalProfile profile) {
+  Future<void> create(
+    LocalProfile profile, {
+    String Function(String categoryId)? categoryName,
+  }) {
     created.add(profile);
     return save.future;
   }
@@ -64,6 +68,7 @@ Future<void> _openForm(
     ProviderScope(
       overrides: [profileRepositoryProvider.overrideWithValue(repository)],
       child: MaterialApp(
+        localizationsDelegates: appLocalizationsDelegates,
         theme: AppTheme.build(palette, brightness),
         builder: (context, child) => MediaQuery(
           data: MediaQuery.of(context)
@@ -475,7 +480,7 @@ void main() {
       repository.save.completeError(StateError('disk full'));
       await tester.pumpAndSettle();
       expect(find.textContaining('Could not create profile:'), findsOneWidget);
-      expect(find.textContaining('disk full'), findsOneWidget);
+      expect(find.textContaining('Please try again.'), findsOneWidget);
       expect(find.byType(ProfileDialog), findsOneWidget);
       repository.save = Completer<void>();
       await tapVisible(tester, find.text('Create'));

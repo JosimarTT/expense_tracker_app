@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 
 import '../../../app/theme/app_colors.dart';
+import '../../../core/l10n/l10n.dart';
 import '../../../core/money/currency.dart';
 import '../../../core/money/money_format.dart';
 import '../../../core/widgets/device_locale.dart';
@@ -72,7 +73,7 @@ class PopularCurrencyChips extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.only(right: 8),
               child: Tooltip(
-                message: Currency.fromCode(code).name,
+                message: context.l10n.currencyName(code),
                 child: ChoiceChip(
                   key: ValueKey('quick-currency-$code'),
                   showCheckmark: false,

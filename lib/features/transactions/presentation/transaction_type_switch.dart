@@ -2,9 +2,11 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/l10n/l10n.dart';
 import '../../../core/widgets/selected_row_fill.dart';
 import '../../../core/widgets/text_width.dart';
 import '../domain/financial_transaction.dart';
+import 'transaction_type_label.dart';
 
 /// Shows every offered type, so that changing it takes a single tap.
 class TransactionTypeSwitch extends StatelessWidget {
@@ -29,7 +31,7 @@ class TransactionTypeSwitch extends StatelessWidget {
     final colors = theme.colorScheme;
     final textStyle = theme.textTheme.bodyLarge;
     final widest = types
-        .map((type) => textWidth(context, type.label, textStyle))
+        .map((type) => textWidth(context, type.label(context.l10n), textStyle))
         .reduce(math.max);
     // A tight width fills the form. `expandedInsets` would also make stacked
     // segments ask for an endless height.
@@ -44,7 +46,7 @@ class TransactionTypeSwitch extends StatelessWidget {
               : Axis.horizontal,
           segments: [
             for (final type in types)
-              ButtonSegment(value: type, label: Text(type.label)),
+              ButtonSegment(value: type, label: Text(type.label(context.l10n))),
           ],
           selected: {selected},
           // The fill alone marks the selection, so the labels keep their room.

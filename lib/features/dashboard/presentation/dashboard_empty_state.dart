@@ -1,6 +1,7 @@
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/l10n/l10n.dart';
 import '../../../core/widgets/mascot_image.dart';
 
 class DashboardEmptyState extends StatelessWidget {
@@ -23,20 +24,17 @@ class DashboardEmptyState extends StatelessWidget {
           const MascotImage(size: 120),
           const SizedBox(height: 16),
           Text(
-            'No transactions in ${DateFormat.MMMM().format(month)}!',
+            context.l10n.emptyMonth(DateFormat.MMMM().format(month)),
             textAlign: TextAlign.center,
             style: Theme.of(context).textTheme.titleLarge,
           ),
           const SizedBox(height: 12),
-          const Text(
-            'A fresh start for your money. Log your first coffee, grocery run, or paycheck to get started.',
-            textAlign: TextAlign.center,
-          ),
+          Text(context.l10n.emptyHint, textAlign: TextAlign.center),
           const SizedBox(height: 20),
           FilledButton.icon(
             onPressed: onAdd,
             icon: const Icon(Icons.add),
-            label: const Text('Add first transaction'),
+            label: Text(context.l10n.addFirstTransaction),
           ),
         ],
       ),

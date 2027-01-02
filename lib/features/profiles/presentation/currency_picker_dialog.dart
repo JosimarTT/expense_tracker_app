@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/l10n/l10n.dart';
 import '../../../core/money/currency.dart';
 import '../../../core/widgets/selected_row_fill.dart';
 import 'currency_widgets.dart';
@@ -58,10 +59,13 @@ class _CurrencyPickerDialogState extends State<CurrencyPickerDialog> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text('Choose currency', style: theme.textTheme.titleLarge),
+              Text(
+                context.l10n.chooseCurrency,
+                style: theme.textTheme.titleLarge,
+              ),
               const SizedBox(height: 4),
               Text(
-                'Choose the currency for this profile.',
+                context.l10n.chooseCurrencyHint,
                 style: theme.textTheme.bodyMedium?.copyWith(
                   color: colors.onSurfaceVariant,
                 ),
@@ -70,13 +74,13 @@ class _CurrencyPickerDialogState extends State<CurrencyPickerDialog> {
               TextField(
                 controller: _search,
                 decoration: InputDecoration(
-                  labelText: 'Search currencies',
-                  hintText: 'Name, code, or country',
+                  labelText: context.l10n.searchCurrencies,
+                  hintText: context.l10n.currencySearchHint,
                   prefixIcon: const Icon(Icons.search),
                   suffixIcon: _search.text.isEmpty
                       ? null
                       : IconButton(
-                          tooltip: 'Clear currency search',
+                          tooltip: context.l10n.clearCurrencySearch,
                           onPressed: () {
                             _search.clear();
                             _searchChanged();
@@ -88,7 +92,10 @@ class _CurrencyPickerDialogState extends State<CurrencyPickerDialog> {
               ),
               const SizedBox(height: 16),
               if (query.isEmpty) ...[
-                Text('Popular currencies', style: theme.textTheme.titleMedium),
+                Text(
+                  context.l10n.popularCurrencies,
+                  style: theme.textTheme.titleMedium,
+                ),
                 const SizedBox(height: 8),
                 PopularCurrencyChips(
                   selectedCode: widget.selectedCode,
@@ -100,8 +107,8 @@ class _CurrencyPickerDialogState extends State<CurrencyPickerDialog> {
                 liveRegion: true,
                 child: Text(
                   query.isEmpty
-                      ? 'All currencies (${currencies.length})'
-                      : '${currencies.length} matching currencies',
+                      ? context.l10n.allCurrencies(currencies.length)
+                      : context.l10n.matchingCurrencies(currencies.length),
                   style: theme.textTheme.titleMedium,
                 ),
               ),
@@ -110,7 +117,7 @@ class _CurrencyPickerDialogState extends State<CurrencyPickerDialog> {
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 24),
                   child: Text(
-                    'No matching currencies.',
+                    context.l10n.noMatchingCurrencies,
                     textAlign: TextAlign.center,
                     style: TextStyle(color: colors.onSurfaceVariant),
                   ),
@@ -154,7 +161,9 @@ class _CurrencyPickerDialogState extends State<CurrencyPickerDialog> {
                                             ),
                                       ),
                                       Text(
-                                        currency.name,
+                                        context.l10n.currencyName(
+                                          currency.code,
+                                        ),
                                         style: theme.textTheme.bodyMedium
                                             ?.copyWith(
                                               color:
@@ -184,7 +193,7 @@ class _CurrencyPickerDialogState extends State<CurrencyPickerDialog> {
               const SizedBox(height: 8),
               TextButton(
                 onPressed: () => Navigator.pop(context),
-                child: const Text('Cancel'),
+                child: Text(context.l10n.cancel),
               ),
             ],
           ),

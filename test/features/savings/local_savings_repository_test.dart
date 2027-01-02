@@ -1,3 +1,6 @@
+import '../../support/throws_problem.dart';
+
+import 'package:expense_tracker_app/core/errors/user_error.dart';
 import 'package:expense_tracker_app/features/profiles/data/local_category_repository.dart';
 
 import 'dart:io';
@@ -323,7 +326,7 @@ void main() {
     final sweep = (await generated()).single;
     await expectLater(
       transactions.delete(profileId: 'a', transactionId: sweep.transactionId),
-      throwsStateError,
+      throwsProblem(Problem.unusedMoneyRecalculated),
     );
     await expectLater(
       transactions.save(
@@ -336,7 +339,7 @@ void main() {
           occurredAt: DateTime(2026, 10, 31),
         ),
       ),
-      throwsStateError,
+      throwsProblem(Problem.unusedMoneyRecalculated),
     );
     await expectLater(
       transactions.save(
@@ -349,7 +352,7 @@ void main() {
           occurredAt: now,
         ),
       ),
-      throwsStateError,
+      throwsProblem(Problem.unusedMoneyRecalculated),
     );
     await expectLater(
       LocalCategoryRepository(db).setArchived(
@@ -357,13 +360,13 @@ void main() {
         categoryId: TransactionCategory.unusedMoneyId,
         archived: true,
       ),
-      throwsStateError,
+      throwsProblem(Problem.unusedMoneyManaged),
     );
     await expectLater(
       LocalCategoryRepository(
         db,
       ).delete(profileId: 'a', categoryId: TransactionCategory.unusedMoneyId),
-      throwsStateError,
+      throwsProblem(Problem.unusedMoneyManaged),
     );
     expect(
       await LocalCategoryRepository(db).canDelete(

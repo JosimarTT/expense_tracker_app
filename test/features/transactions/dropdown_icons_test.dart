@@ -1,4 +1,5 @@
 import 'package:expense_tracker_app/app/theme/app_theme.dart';
+import 'package:expense_tracker_app/core/l10n/l10n.dart';
 import 'package:expense_tracker_app/core/widgets/app_dropdown.dart';
 import 'package:expense_tracker_app/features/profiles/domain/profile.dart';
 import 'package:expense_tracker_app/features/profiles/presentation/category_avatar.dart';
@@ -40,6 +41,7 @@ void main() {
   Future<void> show(WidgetTester tester, Widget form) => tester.pumpWidget(
     ProviderScope(
       child: MaterialApp(
+        localizationsDelegates: appLocalizationsDelegates,
         theme: AppTheme.light,
         home: Scaffold(body: form),
       ),
@@ -54,9 +56,7 @@ void main() {
   String categoryIcon(WidgetTester tester) =>
       tester.widget<CategoryAvatar>(find.byType(CategoryAvatar)).iconKey;
 
-  testWidgets('Transaction form type switch has no icon', (
-    tester,
-  ) async {
+  testWidgets('Transaction form type switch has no icon', (tester) async {
     await show(
       tester,
       const TransactionDialog(profile: profile, categories: categories),

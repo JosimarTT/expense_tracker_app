@@ -5,6 +5,7 @@ import 'package:expense_tracker_app/app/theme/app_theme.dart';
 import 'package:expense_tracker_app/core/database/app_database.dart'
     hide TransactionSchedule;
 import 'package:expense_tracker_app/core/ids/id_generator.dart';
+import 'package:expense_tracker_app/core/l10n/l10n.dart';
 import 'package:expense_tracker_app/core/widgets/adaptive_form.dart';
 import 'package:expense_tracker_app/features/budgets/presentation/budget_dialog.dart';
 import 'package:expense_tracker_app/features/profiles/data/local_profile_repository.dart';
@@ -191,7 +192,14 @@ void main() {
         in otherForms.entries) {
       testWidgets('$name form at $width', (tester) async {
         resize(tester);
-        await pump(tester, MaterialApp(theme: AppTheme.light, home: page));
+        await pump(
+          tester,
+          MaterialApp(
+            localizationsDelegates: appLocalizationsDelegates,
+            theme: AppTheme.light,
+            home: page,
+          ),
+        );
         await tester.ensureVisible(find.text(label));
         await tester.pumpAndSettle();
         await tester.tap(find.text(label));
@@ -233,6 +241,7 @@ void main() {
         await pump(
           tester,
           MaterialApp(
+            localizationsDelegates: appLocalizationsDelegates,
             theme: AppTheme.light,
             home: Builder(
               builder: (context) => TextButton(
@@ -285,6 +294,7 @@ void main() {
     await pump(
       tester,
       MaterialApp(
+        localizationsDelegates: appLocalizationsDelegates,
         theme: AppTheme.light,
         home: const Scaffold(body: CategoryManagerPage(profile: profile)),
       ),
@@ -316,6 +326,7 @@ void main() {
       await pump(
         tester,
         MaterialApp(
+          localizationsDelegates: appLocalizationsDelegates,
           theme: AppTheme.light,
           home: const Scaffold(body: CategoryManagerPage(profile: profile)),
         ),
@@ -365,6 +376,7 @@ void main() {
       await pump(
         tester,
         MaterialApp(
+          localizationsDelegates: appLocalizationsDelegates,
           theme: AppTheme.light,
           home: Scaffold(body: form),
         ),
@@ -384,6 +396,7 @@ void main() {
     await pump(
       tester,
       MaterialApp(
+        localizationsDelegates: appLocalizationsDelegates,
         theme: AppTheme.light,
         home: const Scaffold(
           body: TransactionDialog(profile: profile, categories: categories),

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../../../core/l10n/l10n.dart';
 import '../../../core/widgets/device_locale.dart';
 import '../../../app/providers.dart';
 import '../../../core/errors/error_message.dart';
@@ -78,8 +79,10 @@ class _ConfirmEntryDialogState extends ConsumerState<ConfirmEntryDialog> {
       if (mounted) {
         setState(() {
           _posting = _skipping = false;
-          _error =
-              'Could not ${skip ? 'skip' : 'post'} entry: ${errorMessage(error)}';
+          final reason = errorMessage(context.l10n, error);
+          _error = skip
+              ? context.l10n.skipEntryFailed(reason)
+              : context.l10n.postEntryFailed(reason);
         });
       }
     }
@@ -88,7 +91,7 @@ class _ConfirmEntryDialogState extends ConsumerState<ConfirmEntryDialog> {
   @override
   Widget build(BuildContext context) => AdaptiveForm(
     saving: _busy,
-    title: 'Confirm entry',
+    title: context.l10n.confirmEntry,
     content: Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -97,7 +100,11 @@ class _ConfirmEntryDialogState extends ConsumerState<ConfirmEntryDialog> {
           widget.schedule.name,
           style: Theme.of(context).textTheme.titleMedium,
         ),
-        Text('Due ${DateFormat.yMMMd().format(widget.schedule.nextDate!)}'),
+        Text(
+          context.l10n.dueOn(
+            DateFormat.yMMMd().format(widget.schedule.nextDate!),
+          ),
+        ),
         const SizedBox(height: 16),
         TextField(
           controller: _amount,
@@ -107,8 +114,8 @@ class _ConfirmEntryDialogState extends ConsumerState<ConfirmEntryDialog> {
             decimal: widget.profile.currencyScale > 0,
           ),
           decoration: InputDecoration(
-            labelText: 'Amount (${widget.profile.currencyCode})',
-            helperText: 'Changes this entry only, not the schedule.',
+            labelText: context.l10n.amountIn(widget.profile.currencyCode),
+            helperText: context.l10n.changesThisOnly,
             helperMaxLines: 3,
             errorText: _error,
             errorMaxLines: 5,
@@ -119,15 +126,15 @@ class _ConfirmEntryDialogState extends ConsumerState<ConfirmEntryDialog> {
     actions: [
       TextButton(
         onPressed: _busy ? null : () => Navigator.pop(context),
-        child: const Text('Cancel'),
+        child: Text(context.l10n.cancel),
       ),
       TextButton(
         onPressed: _busy ? null : () => _postOrSkip(skip: true),
-        child: const Text('Skip entry'),
+        child: Text(context.l10n.skipEntry),
       ),
       FilledButton(
         onPressed: _busy ? null : () => _postOrSkip(skip: false),
-        child: Text(_posting ? 'Posting...' : 'Post entry'),
+        child: Text(_posting ? context.l10n.posting : context.l10n.postEntry),
       ),
     ],
   );

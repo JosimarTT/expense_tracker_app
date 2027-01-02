@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/l10n/l10n.dart';
 import '../../../core/widgets/mascot_image.dart';
+import '../../settings/presentation/language_dropdown.dart';
 
 class WelcomeView extends StatelessWidget {
   const WelcomeView({
@@ -37,13 +39,13 @@ class WelcomeView extends StatelessWidget {
                         const MascotImage(size: 140),
                         const SizedBox(height: 8),
                         Text(
-                          'Welcome to Llamita!',
+                          context.l10n.welcome,
                           textAlign: TextAlign.center,
                           style: theme.textTheme.headlineMedium,
                         ),
                         const SizedBox(height: 8),
                         Text(
-                          'A simple way to track your spending.',
+                          context.l10n.tagline,
                           textAlign: TextAlign.center,
                           style: theme.textTheme.bodyLarge?.copyWith(
                             color: colors.onSurfaceVariant,
@@ -54,30 +56,30 @@ class WelcomeView extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 16),
-                const _FeatureCard(
+                _FeatureCard(
                   icon: Icons.donut_large_outlined,
-                  title: 'See your spending clearly',
-                  description: 'Income, expenses and budgets.',
+                  title: context.l10n.featureClearTitle,
+                  description: context.l10n.featureClearText,
                 ),
                 const SizedBox(height: 10),
-                const _FeatureCard(
+                _FeatureCard(
                   icon: Icons.shield_outlined,
-                  title: 'Saved on this device',
-                  description: 'No account, no ads.',
+                  title: context.l10n.featureLocalTitle,
+                  description: context.l10n.featureLocalText,
                 ),
                 const SizedBox(height: 10),
-                const _FeatureCard(
+                _FeatureCard(
                   icon: Icons.folder_shared_outlined,
-                  title: 'Separate profiles',
-                  description: 'A separate space for each budget.',
+                  title: context.l10n.featureProfilesTitle,
+                  description: context.l10n.featureProfilesText,
                 ),
                 const SizedBox(height: 24),
                 FilledButton(
                   onPressed: onCreateProfile,
-                  child: const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 12),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 12),
                     child: Text(
-                      'Create your first profile',
+                      context.l10n.createFirstProfile,
                       textAlign: TextAlign.center,
                     ),
                   ),
@@ -88,11 +90,15 @@ class WelcomeView extends StatelessWidget {
                   child: Padding(
                     padding: const EdgeInsets.symmetric(vertical: 12),
                     child: Text(
-                      restoring ? 'Restoring…' : 'Restore backup',
+                      restoring
+                          ? context.l10n.restoring
+                          : context.l10n.restoreBackup,
                       textAlign: TextAlign.center,
                     ),
                   ),
                 ),
+                const SizedBox(height: 24),
+                const LanguageDropdown(),
               ],
             ),
           ),

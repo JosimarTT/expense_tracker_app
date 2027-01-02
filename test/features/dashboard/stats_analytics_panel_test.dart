@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:expense_tracker_app/app/theme/app_colors.dart';
 import 'package:expense_tracker_app/app/theme/app_theme.dart';
+import 'package:expense_tracker_app/core/l10n/l10n.dart';
 import 'package:expense_tracker_app/features/dashboard/domain/spending_analytics.dart';
 import 'package:expense_tracker_app/features/dashboard/presentation/spending_charts.dart';
 import 'package:expense_tracker_app/features/dashboard/presentation/stats_analytics_panel.dart';
@@ -66,6 +67,7 @@ void main() {
               ),
             ],
             child: MaterialApp(
+              localizationsDelegates: appLocalizationsDelegates,
               theme: theme,
               builder: (context, child) => MediaQuery(
                 data: MediaQuery.of(context)
@@ -144,6 +146,7 @@ void main() {
           ),
         ],
         child: MaterialApp(
+          localizationsDelegates: appLocalizationsDelegates,
           theme: AppTheme.light,
           home: Scaffold(
             body: ListView(
@@ -242,6 +245,7 @@ void main() {
           statsPeriodsProvider.overrideWith((ref, key) => Stream.value([])),
         ],
         child: MaterialApp(
+          localizationsDelegates: appLocalizationsDelegates,
           theme: AppTheme.light,
           home: Scaffold(
             body: SingleChildScrollView(
@@ -282,6 +286,7 @@ void main() {
           statsPeriodsProvider.overrideWith((ref, key) => Stream.value([])),
         ],
         child: MaterialApp(
+          localizationsDelegates: appLocalizationsDelegates,
           theme: AppTheme.light,
           home: Scaffold(
             body: SingleChildScrollView(
@@ -354,6 +359,7 @@ void main() {
             statsPeriodsProvider.overrideWith((ref, key) => Stream.value([])),
           ],
           child: MaterialApp(
+            localizationsDelegates: appLocalizationsDelegates,
             theme: theme,
             home: Scaffold(
               body: SingleChildScrollView(
@@ -420,6 +426,7 @@ void main() {
   testWidgets('A yearly trend labels its points with years', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
+        localizationsDelegates: appLocalizationsDelegates,
         theme: AppTheme.light,
         home: Scaffold(
           body: SpendingTrendChart(
@@ -465,6 +472,7 @@ void main() {
           statsPeriodsProvider.overrideWith((ref, key) => Stream.value([])),
         ],
         child: MaterialApp(
+          localizationsDelegates: appLocalizationsDelegates,
           home: Scaffold(
             body: StatsAnalyticsPanel(
               profile: profile,
@@ -522,6 +530,7 @@ void main() {
             ),
           ],
           child: MaterialApp(
+            localizationsDelegates: appLocalizationsDelegates,
             theme: AppTheme.light,
             home: Scaffold(
               body: SingleChildScrollView(

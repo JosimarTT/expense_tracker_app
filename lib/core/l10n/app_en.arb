@@ -1,0 +1,1537 @@
+{
+  "@@locale": "en",
+  "language": "Language",
+  "phoneLanguage": "Phone language",
+  "problemProfileInactive": "The selected profile is no longer active.",
+  "problemProfileMissing": "The selected profile no longer exists.",
+  "problemCategoryInactive": "The selected category is no longer active.",
+  "problemCategoryMissing": "No category found.",
+  "problemCategoryTypeLocked": "A category with history cannot change transaction type. Archive it and create a new category instead.",
+  "problemCategoryInUse": "This category has transactions or unfinished schedules. Archive it instead.",
+  "problemUnusedMoneyManaged": "Unused money is managed by automatic savings and cannot be changed.",
+  "problemUnusedMoneyRecalculated": "Unused money savings are recalculated automatically. Edit the source transactions instead.",
+  "problemUnusedMoneyOutOfRange": "Unused money exceeds the supported amount range.",
+  "problemTransactionMissing": "No active transaction found in the selected profile.",
+  "problemAmountNotPositive": "Enter an amount greater than zero.",
+  "problemAmountTooLarge": "The amount is too large.",
+  "problemTotalsOutOfRange": "Monthly totals exceed the supported range.",
+  "problemBudgetExists": "This profile already has a budget for this month.",
+  "problemBudgetMissing": "No active budget found in the selected profile.",
+  "problemPercentRange": "Each percentage must be between 0% and 100%.",
+  "problemPercentWhole": "Each percentage must be a whole number.",
+  "problemPercentTotal": "Percentages must total exactly 100%.",
+  "problemChooseCategory": "Choose an active category.",
+  "problemScheduleMissing": "The schedule no longer exists.",
+  "problemScheduleUnusedMoney": "Unused money is reserved for automatic month-end savings.",
+  "problemScheduleNeedsCategory": "Choose an active profile and a matching active category.",
+  "problemScheduleCanceled": "A canceled schedule cannot be restored.",
+  "problemScheduleDatesFixed": "Create a new schedule to change its first date or recurrence.",
+  "problemScheduleAmountInterval": "Enter a positive amount and an interval from 1 to 999.",
+  "problemScheduleEndBeforeStart": "End date cannot be before the first date.",
+  "problemScheduleDateRange": "Schedule dates must be between 1900 and 2200.",
+  "problemOccurrenceNotDue": "This occurrence is not due or the schedule is paused.",
+  "problemOccurrenceProcessed": "This occurrence was already processed. Refresh and try again.",
+  "problemFileTooLarge": "This file is too large.",
+  "problemNotABackup": "This file is not a Llamita backup.",
+  "problemDamagedBackup": "This backup is damaged or incomplete.",
+  "problemIncompatibleBackup": "This backup was made by an incompatible version of the app.",
+  "problemBackupNotWritten": "The backup could not be written. Your data was not changed.",
+  "problemNotUtf8": "This file is not UTF-8 text. Save it as \"CSV UTF-8\" and try again.",
+  "problemCsvRepeatedId": "This ID is used by an earlier row.",
+  "problemCsvType": "The type must be Income, Expense or Savings.",
+  "problemCsvEmptyCategory": "The category is empty.",
+  "problemCsvPaidValue": "\"Paid from savings\" must be Yes or No.",
+  "problemCsvPaidNotExpense": "Only an expense can be paid from savings.",
+  "tryAgain": "Please try again.",
+  "decimalPlaces": "Use a positive number with at most {scale} decimal places.",
+  "@decimalPlaces": {
+    "placeholders": {
+      "scale": {
+        "type": "int"
+      }
+    }
+  },
+  "csvMissingColumns": "The file is missing these columns: {columns}.",
+  "@csvMissingColumns": {
+    "placeholders": {
+      "columns": {
+        "type": "String"
+      }
+    }
+  },
+  "csvRow": "Row {row}: {problem}",
+  "@csvRow": {
+    "placeholders": {
+      "row": {
+        "type": "int"
+      },
+      "problem": {
+        "type": "String"
+      }
+    }
+  },
+  "csvMoreRows": "{count, plural, =1{1 more row has problems.} other{{count} more rows have problems.}}",
+  "@csvMoreRows": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "csvQuoteMisplaced": "A quote is misplaced.",
+  "csvQuoteUnclosed": "A quote is not closed.",
+  "csvBadDate": "The date \"{text}\" cannot be read. Use YYYY-MM-DD.",
+  "@csvBadDate": {
+    "placeholders": {
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "csvBadTime": "The time \"{text}\" cannot be read. Use HH:MM.",
+  "@csvBadTime": {
+    "placeholders": {
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "csvBadCurrency": "The currency must be {code}.",
+  "@csvBadCurrency": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "csvBadAmount": "The amount \"{text}\" cannot be read. Use a number above zero without grouping, with at most {scale} decimal places.",
+  "@csvBadAmount": {
+    "placeholders": {
+      "text": {
+        "type": "String"
+      },
+      "scale": {
+        "type": "int"
+      }
+    }
+  },
+  "cancel": "Cancel",
+  "delete": "Delete",
+  "save": "Save",
+  "saving": "Saving...",
+  "retry": "Retry",
+  "clearDate": "Clear date",
+  "typeIncome": "Income",
+  "typeExpense": "Expense",
+  "typeSavings": "Savings",
+  "saveTransactionFailed": "Could not save transaction: {reason}",
+  "@saveTransactionFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "overLimit": "{category} is {amount} over its monthly limit.",
+  "@overLimit": {
+    "placeholders": {
+      "category": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "paidFromSavings": "Paid from savings",
+  "savingsLeft": "Savings left: {amount}",
+  "@savingsLeft": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "addTransaction": "Add transaction",
+  "editTransaction": "Edit transaction",
+  "amountIn": "Amount ({code})",
+  "@amountIn": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "category": "Category",
+  "date": "Date",
+  "notesOptional": "Notes (optional)",
+  "transactionNotesHint": "Add details about this transaction",
+  "duplicate": "Duplicate",
+  "importNew": "{count, plural, other{{count} new.}}",
+  "@importNew": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "importKept": "{count, plural, =1{The one already on this device stays as it is.} other{The {count} already on this device stay as they are.}}",
+  "@importKept": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "importMatch": "Match the file: {added} added, {changed} changed, {deleted} deleted. Budgets and schedules stay.",
+  "@importMatch": {
+    "placeholders": {
+      "added": {
+        "type": "int"
+      },
+      "changed": {
+        "type": "int"
+      },
+      "deleted": {
+        "type": "int"
+      }
+    }
+  },
+  "importNewCategories": "New categories: {names}. New expense categories count as Wants.",
+  "@importNewCategories": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "importWithoutId": "{count, plural, =1{1 row without an ID will be added as new, again on every Add.} other{{count} rows without an ID will be added as new, again on every Add.}}",
+  "@importWithoutId": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "importUnusedMoney": "{count, plural, =1{1 \"Unused money\" row skipped: the app calculates them.} other{{count} \"Unused money\" rows skipped: the app calculates them.}}",
+  "@importUnusedMoney": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "importTitle": "Import transactions",
+  "importSummary": "{count, plural, =1{1 transaction for \"{profile}\".} other{{count} transactions for \"{profile}\".}}",
+  "@importSummary": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "profile": {
+        "type": "String"
+      }
+    }
+  },
+  "dateOrder": "Date order",
+  "dayFirstExample": "Day first: {text} is {date}",
+  "@dayFirstExample": {
+    "placeholders": {
+      "text": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "dayFirst": "Day first",
+  "monthFirstExample": "Month first: {text} is {date}",
+  "@monthFirstExample": {
+    "placeholders": {
+      "text": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "monthFirst": "Month first",
+  "dateReadAs": "{text} is read as {date}.",
+  "@dateReadAs": {
+    "placeholders": {
+      "text": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "importAdd": "Add",
+  "replace": "Replace",
+  "importAction": "Import",
+  "replaceOnDeviceTitle": "Replace on this device?",
+  "replaceOnDeviceMessage": "{names} will be replaced with the backup. This cannot be undone.",
+  "@replaceOnDeviceMessage": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "backupRestored": "Backup restored.",
+  "backupRestoredWithout": "{count, plural, =1{Backup restored without {names}, which is damaged.} other{Backup restored without {names}, which are damaged.}}",
+  "@backupRestoredWithout": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "restoreBackupFailed": "Could not restore the backup: {reason}",
+  "@restoreBackupFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "backUpFailed": "Could not back up your data: {reason}",
+  "@backUpFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "exportFailed": "Could not export the transactions: {reason}",
+  "@exportFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "importFailed": "Could not import the transactions: {reason}",
+  "@importFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "automaticSavingsFailed": "Could not update automatic savings: {reason}",
+  "@automaticSavingsFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "deleteProfileFailed": "Could not delete profile: {reason}",
+  "@deleteProfileFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "appearanceFailed": "Could not change the appearance: {reason}",
+  "@appearanceFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "languageFailed": "Could not change the language: {reason}",
+  "@languageFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "backupSaved": "Backup saved.",
+  "nothingToExport": "No transactions to export.",
+  "exported": "{count, plural, =1{Exported 1 transaction.} other{Exported {count} transactions.}}",
+  "@exported": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "replaceTransactionsTitle": "Replace transactions?",
+  "replaceTransactionsMessage": "To match the file, \"{profile}\" gets {added} added, {changed} changed and {deleted} deleted. This cannot be undone.",
+  "@replaceTransactionsMessage": {
+    "placeholders": {
+      "profile": {
+        "type": "String"
+      },
+      "added": {
+        "type": "int"
+      },
+      "changed": {
+        "type": "int"
+      },
+      "deleted": {
+        "type": "int"
+      }
+    }
+  },
+  "importedAdded": "Imported: {added} added.",
+  "@importedAdded": {
+    "placeholders": {
+      "added": {
+        "type": "int"
+      }
+    }
+  },
+  "importedAll": "Imported: {added} added, {changed} changed, {deleted} deleted.",
+  "@importedAll": {
+    "placeholders": {
+      "added": {
+        "type": "int"
+      },
+      "changed": {
+        "type": "int"
+      },
+      "deleted": {
+        "type": "int"
+      }
+    }
+  },
+  "sectionBackup": "Backup",
+  "backUpData": "Back up data",
+  "savingEllipsis": "Saving…",
+  "backUpHint": "Save everything to a file. The file is not encrypted.",
+  "restoreBackup": "Restore backup",
+  "restoring": "Restoring…",
+  "restoreHint": "Get your data back from a backup file.",
+  "sectionSpreadsheet": "Spreadsheet",
+  "exportTransactions": "Export transactions",
+  "exporting": "Exporting…",
+  "exportHint": "Open \"{profile}\" transactions in a spreadsheet.",
+  "@exportHint": {
+    "placeholders": {
+      "profile": {
+        "type": "String"
+      }
+    }
+  },
+  "importing": "Importing…",
+  "importHint": "Add or replace \"{profile}\" transactions from a CSV file.",
+  "@importHint": {
+    "placeholders": {
+      "profile": {
+        "type": "String"
+      }
+    }
+  },
+  "damagedProfile": "Damaged, cannot be restored",
+  "replacesOnDevice": "{count, plural, =1{Replaces \"{name}\" on this device\nDevice: {device} · Backup: 1 transaction} other{Replaces \"{name}\" on this device\nDevice: {device} · Backup: {count} transactions}}",
+  "@replacesOnDevice": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "name": {
+        "type": "String"
+      },
+      "device": {
+        "type": "int"
+      }
+    }
+  },
+  "addsProfile": "{count, plural, =1{Adds a new profile · 1 transaction} other{Adds a new profile · {count} transactions}}",
+  "@addsProfile": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "addsProfileSameName": "{count, plural, =1{Adds a new profile with the same name · 1 transaction} other{Adds a new profile with the same name · {count} transactions}}",
+  "@addsProfileSameName": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "backupOf": "Backup of {date}. Profiles you leave unticked stay as they are.",
+  "@backupOf": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "restore": "Restore",
+  "paletteSky": "Sky",
+  "paletteHoney": "Honey",
+  "paletteSage": "Sage",
+  "darkMode": "Dark mode",
+  "colorPalette": "Color palette",
+  "sectionProfile": "Profile",
+  "editProfile": "Edit profile",
+  "createProfile": "Create profile",
+  "autoSaveTitle": "Automatically save unused money",
+  "autoSaveHint": "Starting this month, record any money left over as savings after month-end, while the app is open or when you next open it. No money is moved between accounts.",
+  "sectionManage": "Manage",
+  "manageCategories": "Manage categories",
+  "scheduledTransactions": "Scheduled transactions",
+  "sectionApp": "App",
+  "deleteProfile": "Delete profile",
+  "profileDeleted": "Profile \"{name}\" was permanently deleted.",
+  "@profileDeleted": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "tabHome": "Home",
+  "tabTransactions": "Transactions",
+  "tabStats": "Stats",
+  "tabSettings": "Settings",
+  "backToMonths": "Back to monthly view",
+  "previousMonth": "Previous month",
+  "previousYear": "Previous year",
+  "nextMonth": "Next month",
+  "nextYear": "Next year",
+  "searchHint": "Category, notes or amount",
+  "closeSearch": "Close search",
+  "clearSearch": "Clear search",
+  "searchStats": "Search statistics",
+  "searchTransactions": "Search transactions",
+  "filterStats": "Filter statistics",
+  "filterTransactions": "Filter and sort transactions",
+  "rememberProfileFailed": "Could not remember the selected profile: {reason}",
+  "@rememberProfileFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "restoreTransactionFailed": "Could not restore transaction: {reason}",
+  "@restoreTransactionFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "deleteTransactionFailed": "Could not delete transaction: {reason}",
+  "@deleteTransactionFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "deleteBudgetFailed": "Could not delete budget: {reason}",
+  "@deleteBudgetFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "profilesLoadFailed": "Could not load local profiles. Your data has not been reset.",
+  "transactionDeleted": "Transaction deleted.",
+  "undo": "Undo",
+  "deleteBudgetTitle": "Delete budget?",
+  "deleteBudgetMessage": "Delete the budget set in {month}? Months that use it go back to the budget before it, or to none. Your transactions are kept.",
+  "@deleteBudgetMessage": {
+    "placeholders": {
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "profileLoadFailed": "Could not load this profile. Try again.",
+  "totalsExceeded": "Monthly totals exceed the supported range. Edit or delete an entry to calculate totals.",
+  "transactionsLoadFailed": "Could not load transactions. Try again.",
+  "noFilterMatches": "No transactions match your filters.",
+  "notFiltered": "Not affected by filters",
+  "needs": "Needs",
+  "wants": "Wants",
+  "removeFilter": "Remove {label} filter",
+  "@removeFilter": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "clear": "Clear",
+  "clearFilters": "Clear filters",
+  "archivedName": "{name} (archived)",
+  "@archivedName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "categoryLimits": "Category limits",
+  "amountOver": "{amount} over",
+  "@amountOver": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "amountLeft": "{amount} left",
+  "@amountLeft": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "amountOf": "{amount} of {total}",
+  "@amountOf": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "spendingOf": "{name} spending",
+  "@spendingOf": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "emptyMonth": "No transactions in {month}!",
+  "@emptyMonth": {
+    "placeholders": {
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "emptyHint": "A fresh start for your money. Log your first coffee, grocery run, or paycheck to get started.",
+  "addFirstTransaction": "Add first transaction",
+  "expenses": "Expenses",
+  "incomeLabel": "Income",
+  "savingsLabel": "Savings",
+  "fromIncomeAndSavings": "From income {income} · From savings {savings}",
+  "@fromIncomeAndSavings": {
+    "placeholders": {
+      "income": {
+        "type": "String"
+      },
+      "savings": {
+        "type": "String"
+      }
+    }
+  },
+  "savedLeft": "{amount} left",
+  "@savedLeft": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "percentOfIncome": "{percent}% of income",
+  "@percentOfIncome": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "recentTransactions": "Recent transactions",
+  "viewAll": "View all",
+  "today": "Today",
+  "yesterday": "Yesterday",
+  "daysAgo": "{days} days ago",
+  "@daysAgo": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "all": "All",
+  "goalsLoadFailed": "Could not load savings goals. Retry",
+  "savingsGoals": "Savings goals",
+  "manage": "Manage",
+  "manageGoals": "Manage savings goals",
+  "allTime": "All time.",
+  "toGo": "{amount} to go",
+  "@toGo": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "reached": "Reached",
+  "extra": "{amount} extra",
+  "@extra": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "targetPassed": "Target date {date} has passed.",
+  "@targetPassed": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "saveBy": "Save {amount} by {date}.",
+  "@saveBy": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "saveMonthlyBy": "Save {amount} a month to reach it by {date}.",
+  "@saveMonthlyBy": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "savingsGoalOf": "{name} savings goal",
+  "@savingsGoalOf": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "monthlyBudget": "Monthly budget",
+  "editBudget": "Edit monthly budget",
+  "deleteBudget": "Delete budget",
+  "noBudget": "No budget for this month. Set one to see progress. Later months use it until you change it.",
+  "setBudget": "Set monthly budget",
+  "customBuckets": "This rule has custom buckets. The current editor supports Needs/Wants/Savings only and will not overwrite it.",
+  "addIncome": "Add this month's income to see your limits. You can use a future date.",
+  "amountSpent": "{amount} spent",
+  "@amountSpent": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "noSavingsTarget": "This budget has no savings target",
+  "recordIncome": "Record income to get a target",
+  "zeroTarget": "The target is zero for this month",
+  "savedNoTarget": "{amount} saved · {reason}",
+  "@savedNoTarget": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "savingsProgress": "Savings progress",
+  "deleteNamed": "Delete {name}",
+  "@deleteNamed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "swipeHint": "Swipe left to delete. Tap to edit.",
+  "dismissHint": "Dismiss hint",
+  "loadMore": "Load more",
+  "automaticSavingsNote": "Automatic; edit source transactions to recalculate",
+  "spendingOverview": "Spending overview",
+  "other": "Other",
+  "otherCategories": "Other: {count} categories. {names}",
+  "@otherCategories": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "openStats": "{description}. Open Stats for the full breakdown.",
+  "@openStats": {
+    "placeholders": {
+      "description": {
+        "type": "String"
+      }
+    }
+  },
+  "chartTotal": "Total expenses: {amount}. Category breakdown follows.",
+  "@chartTotal": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "noExpensesMonth": "No expenses this month. Your category breakdown will appear here.",
+  "noExpensesPeriod": "No expenses in this period. Your category breakdown will appear here.",
+  "expensesInPeriod": "Expenses in the selected period.",
+  "noPreviousExpenses": "No expenses recorded in the previous month to compare.",
+  "timesPrevious": "{times}x the previous month.",
+  "@timesPrevious": {
+    "placeholders": {
+      "times": {
+        "type": "String"
+      }
+    }
+  },
+  "unchanged": "Unchanged vs previous month.",
+  "spendingUp": "Up {percent}% vs previous month.",
+  "@spendingUp": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "spendingDown": "Down {percent}% vs previous month.",
+  "@spendingDown": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "totalExpenses": "Total expenses",
+  "runningTotal": "Running total",
+  "trendTitle": "{frequency, select, day{Daily trend} week{Weekly trend} month{Monthly trend} other{Yearly trend}}",
+  "@trendTitle": {
+    "placeholders": {
+      "frequency": {
+        "type": "String"
+      }
+    }
+  },
+  "trendEmpty": "Record {type, select, expense{an expense} income{income} savings{savings} other{a transaction}} to see your {frequency, select, day{daily} week{weekly} month{monthly} other{yearly}} trend.",
+  "@trendEmpty": {
+    "placeholders": {
+      "type": {
+        "type": "String"
+      },
+      "frequency": {
+        "type": "String"
+      }
+    }
+  },
+  "trendSemantics": "{frequency, select, day{Daily} week{Weekly} month{Monthly} other{Yearly}} {type, select, expense{expenses} income{income} savings{savings} other{expenses, income and savings}}",
+  "@trendSemantics": {
+    "placeholders": {
+      "type": {
+        "type": "String"
+      },
+      "frequency": {
+        "type": "String"
+      }
+    }
+  },
+  "statsLoadFailed": "Could not load statistics. Try again.",
+  "retryStats": "Retry statistics",
+  "expensesByCategory": "Expenses by category",
+  "monthlySummary": "Monthly summary",
+  "periodSummary": "Period summary",
+  "clearFiltersToAllocate": "Clear type, category and search filters to see what remains to allocate.",
+  "periodTotalsExceeded": "Period totals exceed the supported range. Narrow your filters to calculate totals.",
+  "budgetMonthOnly": "Budget targets are available in Month view only.",
+  "remainingToAllocate": "Remaining to allocate",
+  "filterAndSort": "Filter & sort",
+  "reset": "Reset",
+  "month": "Month",
+  "year": "Year",
+  "customRange": "Custom range",
+  "sortBy": "Sort by",
+  "newestFirst": "Newest first",
+  "oldestFirst": "Oldest first",
+  "type": "Type",
+  "categories": "Categories",
+  "showArchived": "Show archived",
+  "selectAll": "Select all",
+  "categoriesLoadFailed": "Could not load categories. Try again.",
+  "retryCategories": "Retry categories",
+  "noCategoriesForType": "No categories for this type.",
+  "countFailed": "Could not count transactions. Try again.",
+  "retryCount": "Retry count",
+  "showTransactions": "Show transactions",
+  "showCount": "{count, plural, =1{Show 1 transaction} other{Show {count} transactions}}",
+  "@showCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "iconName": "{icon, select, grocery{grocery} restaurant{restaurant} coffee{coffee} fast_food{fast food} pizza{pizza} bakery{bakery} fruit{fruit} meat{meat} ice_cream{ice cream} beer{beer} wine{wine} lunch_box{lunch box} home{home} bolt{bolt} water{water} heating{heating} internet{internet} phone{phone} furniture{furniture} bed{bed} laundry{laundry} cleaning{cleaning} tools{tools} garden{garden} key{key} trash{trash} directions_car{directions car} bus{bus} train{train} taxi{taxi} bicycle{bicycle} motorcycle{motorcycle} scooter{scooter} fuel{fuel} parking{parking} car_repair{car repair} shopping_bag{shopping bag} clothes{clothes} shoes{shoes} handbag{handbag} jewelry{jewelry} glasses{glasses} headphones{headphones} camera{camera} gift{gift} package{package} health_and_safety{health and safety} fitness_center{fitness center} medicine{medicine} stethoscope{stethoscope} tooth{tooth} hospital{hospital} haircut{haircut} cosmetics{cosmetics} spa{spa} yoga{yoga} pets{pets} pet_food{pet food} baby{baby} toys{toys} family{family} heart{heart} wedding{wedding} birthday{birthday} charity{charity} movie{movie} subscriptions{subscriptions} television{television} music{music} games{games} books{books} sports{sports} swimming{swimming} art{art} knitting{knitting} ticket{ticket} party{party} camping{camping} flight{flight} hotel{hotel} beach{beach} suitcase{suitcase} map{map} passport{passport} work{work} school{school} office{office} computer{computer} pencil{pencil} calculator{calculator} newspaper{newspaper} category{category} payments{payments} piggy_bank{piggy bank} bank{bank} credit_card{credit card} coins{coins} investments{investments} tax{tax} insurance{insurance} other{icon}}",
+  "@iconName": {
+    "placeholders": {
+      "icon": {
+        "type": "String"
+      }
+    }
+  },
+  "iconGroup": "{group, select, food{Food and drink} bills{Home and bills} transport{Transport} shopping{Shopping} health{Health and care} family{Family and pets} leisure{Leisure} travel{Travel} work{Work and education} money{Money and other} other{Other}}",
+  "@iconGroup": {
+    "placeholders": {
+      "group": {
+        "type": "String"
+      }
+    }
+  },
+  "problemAmountAboveZeroOrEmpty": "Enter an amount above zero, or leave empty.",
+  "archivedNameTaken": "An archived category has this name. Restore it or choose another name.",
+  "categoryNameTaken": "A category with this name already exists.",
+  "enterCategoryName": "Enter a category name.",
+  "enterGoalOrClear": "Enter a goal amount, or clear the date.",
+  "newCategory": "New category",
+  "editCategory": "Edit category",
+  "categoryHistoryNote": "Name, icon, and color changes also update how historical transactions appear. A category with history cannot change transaction type.",
+  "categoryName": "Category name",
+  "transactionType": "Transaction type",
+  "targetDate": "Target date (optional)",
+  "budgetClass": "Budget classification",
+  "color": "Color",
+  "icon": "Icon",
+  "saveCategory": "Save category",
+  "savingsGoalIn": "Savings goal ({code})",
+  "@savingsGoalIn": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "monthlyLimitIn": "Monthly limit ({code})",
+  "@monthlyLimitIn": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "colorValue": "Color {value}",
+  "@colorValue": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "saveCategoryFailed": "Could not save category: {reason}",
+  "@saveCategoryFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "checkSchedulesFailed": "Could not check schedules: {reason}",
+  "@checkSchedulesFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "archiveCategoryFailed": "Could not archive category: {reason}",
+  "@archiveCategoryFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "restoreCategoryFailed": "Could not restore category: {reason}",
+  "@restoreCategoryFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "deleteCategoryFailed": "Could not delete category: {reason}",
+  "@deleteCategoryFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "loadCategoriesFailed": "Could not load categories: {reason}",
+  "@loadCategoriesFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "checkReferencesFailed": "Could not check category references: {reason}",
+  "@checkReferencesFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "archiveTitle": "Archive \"{name}\"?",
+  "@archiveTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "archiveMessage": "It will no longer appear when adding transactions. Existing transactions and budget totals will remain unchanged.",
+  "archiveSchedules": "Used by schedules: {names}. Their entries cannot post until you restore this category or choose another one for them.",
+  "@archiveSchedules": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "archive": "Archive",
+  "deleteCategoryTitle": "Delete category permanently?",
+  "deleteCategoryMessage": "Permanently delete \"{name}\"? This cannot be undone.",
+  "@deleteCategoryMessage": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "deleteCategorySchedules": "Its completed schedules will also be deleted: {names}.",
+  "@deleteCategorySchedules": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "deleteCategoryRecords": "Previously deleted records linked to this category will also be permanently removed.",
+  "deletePermanently": "Delete permanently",
+  "noCategories": "No categories yet.",
+  "addCategory": "Add category",
+  "archived": "Archived",
+  "editNamed": "Edit {name}",
+  "@editNamed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "archiveNamed": "Archive {name}",
+  "@archiveNamed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "restoreNamed": "Restore {name}",
+  "@restoreNamed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "deleteNamedPermanently": "Delete {name} permanently",
+  "@deleteNamedPermanently": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "cannotDeleteCategory": "Transactions or unfinished schedules prevent permanent deletion",
+  "currencyName": "{code, select, ARS{Argentine peso} AUD{Australian dollar} BHD{Bahraini dinar} BRL{Brazilian real} CAD{Canadian dollar} CHF{Swiss franc} CLP{Chilean peso} CNY{Chinese yuan} COP{Colombian peso} EUR{Euro} GBP{British pound} INR{Indian rupee} JPY{Japanese yen} KRW{South Korean won} KWD{Kuwaiti dinar} MXN{Mexican peso} PEN{Peruvian sol} USD{US dollar} other{{code}}}",
+  "@currencyName": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "chooseCurrency": "Choose currency",
+  "chooseCurrencyHint": "Choose the currency for this profile.",
+  "searchCurrencies": "Search currencies",
+  "currencySearchHint": "Name, code, or country",
+  "clearCurrencySearch": "Clear currency search",
+  "popularCurrencies": "Popular currencies",
+  "noMatchingCurrencies": "No matching currencies.",
+  "allCurrencies": "All currencies ({count})",
+  "@allCurrencies": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "matchingCurrencies": "{count, plural, other{{count} matching currencies}}",
+  "@matchingCurrencies": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "deleteProfileTitle": "Permanently delete profile?",
+  "deleteProfileMessage": "Delete \"{name}\" and permanently erase all of its transactions, schedules, categories, and budgets from this device. This cannot be undone.",
+  "@deleteProfileMessage": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "deleteWord": "DELETE",
+  "typeToConfirm": "Type {word} to confirm.",
+  "@typeToConfirm": {
+    "placeholders": {
+      "word": {
+        "type": "String"
+      }
+    }
+  },
+  "confirmation": "Confirmation",
+  "totalOutOfRange": "Total exceeds supported range",
+  "activeProfile": "Active profile",
+  "avatarNamed": "{name} avatar",
+  "@avatarNamed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "enterProfileName": "Enter a profile name.",
+  "profileNameTaken": "A profile with this name already exists.",
+  "createLocalProfile": "Create local profile",
+  "closeProfileEditing": "Close profile editing",
+  "closeProfileCreation": "Close profile creation",
+  "chooseAvatar": "CHOOSE AVATAR",
+  "profileName": "PROFILE NAME",
+  "profileNameHint": "e.g. Personal",
+  "profileNameAvailable": "Profile name is available",
+  "profileCurrency": "PROFILE CURRENCY",
+  "currencyFixed": "Currency cannot be changed later.",
+  "verifyNamesFailed": "Could not load profiles to verify the name.",
+  "create": "Create",
+  "example": "Example: {amount}",
+  "@example": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "verifyNameFailed": "Could not verify profile name: {reason}",
+  "@verifyNameFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "createProfileFailed": "Could not create profile: {reason}",
+  "@createProfileFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "updateProfileFailed": "Could not update profile: {reason}",
+  "@updateProfileFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "starterCategory": "{id, select, investments{Investments} retirement{Retirement} emergency_fund{Emergency fund} unused_money{Unused money} salary{Salary} other_income{Other income} housing{Housing} groceries{Groceries} transport{Transport} dining{Dining out} entertainment{Entertainment} other_expense{Other expense} other{{id}}}",
+  "@starterCategory": {
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  },
+  "welcome": "Welcome to Llamita!",
+  "tagline": "A simple way to track your spending.",
+  "featureClearTitle": "See your spending clearly",
+  "featureClearText": "Income, expenses and budgets.",
+  "featureLocalTitle": "Saved on this device",
+  "featureLocalText": "No account, no ads.",
+  "featureProfilesTitle": "Separate profiles",
+  "featureProfilesText": "A separate space for each budget.",
+  "createFirstProfile": "Create your first profile",
+  "statusDue": "Due",
+  "statusUpcoming": "Upcoming",
+  "statusPaused": "Paused",
+  "statusCompleted": "Completed",
+  "oneTime": "One-time",
+  "resumeScheduleTitle": "Resume schedule?",
+  "stayPaused": "Stay paused",
+  "skipMissed": "Skip missed",
+  "postMissed": "Post missed",
+  "keepToConfirm": "Keep to confirm",
+  "cancelScheduleTitle": "Cancel schedule?",
+  "cancelScheduleMessage": "Future entries will stop. Transactions already posted remain unchanged.",
+  "cancelSchedule": "Cancel schedule",
+  "keepSchedule": "Keep schedule",
+  "processDue": "Process due schedules",
+  "categoriesLoadRetry": "Could not load categories. Retry",
+  "schedulesLoadFailed": "Could not load schedules. Tap to retry.",
+  "addSchedule": "Add schedule",
+  "plannedNote": "Planned entries count toward totals only after you confirm them. Automatic entries post when you open the app, or at midnight while it is open.",
+  "noSchedules": "No schedules yet.",
+  "confirmOrSkipAll": "Confirm or skip all",
+  "automatic": "Automatic",
+  "categoryArchivedSchedule": "Category archived. Restore it or edit this schedule before posting.",
+  "confirm": "Confirm",
+  "skipEntry": "Skip entry",
+  "edit": "Edit",
+  "resume": "Resume",
+  "pause": "Pause",
+  "recurrence": "{unit, select, day{{count, plural, =1{Every day} other{Every {count} days}}} week{{count, plural, =1{Every week} other{Every {count} weeks}}} month{{count, plural, =1{Every month} other{Every {count} months}}} other{{count, plural, =1{Every year} other{Every {count} years}}}}",
+  "@recurrence": {
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "missedPost": "{count, plural, =1{\"{name}\" missed 1 entry before today. Post them now, or skip them? Skipped entries cannot be brought back.} other{\"{name}\" missed {count} entries before today. Post them now, or skip them? Skipped entries cannot be brought back.}}",
+  "@missedPost": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "missedConfirm": "{count, plural, =1{\"{name}\" missed 1 entry before today. Keep them to confirm one by one, or skip them? Skipped entries cannot be brought back.} other{\"{name}\" missed {count} entries before today. Keep them to confirm one by one, or skip them? Skipped entries cannot be brought back.}}",
+  "@missedConfirm": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "scheduleActionFailed": "Schedule action failed: {reason}",
+  "@scheduleActionFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "dueOn": "Due {date}",
+  "@dueOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "nextOn": "Next {date}",
+  "@nextOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "until": "Until {date}",
+  "@until": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "confirmNamed": "Confirm {name} entry",
+  "@confirmNamed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "actionsFor": "Actions for {name}",
+  "@actionsFor": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "intervalRange": "Enter a whole number from 1 to 999.",
+  "hintFewer": "To post fewer, go back and choose a later first date.",
+  "hintOneByOne": "To confirm them one by one, go back and turn off automatic posting.",
+  "postPastTitle": "Post past entries?",
+  "goBack": "Go back",
+  "saveAndPost": "Save and post",
+  "newSchedule": "New schedule",
+  "editSchedule": "Edit schedule",
+  "scheduleName": "Schedule name",
+  "scheduleNameHint": "Salary, rent, subscription...",
+  "wholeNumbers": "Whole numbers only.",
+  "automaticPosting": "Automatic posting",
+  "automaticPostingHint": "Off: confirm each due entry. On: post when the app opens or resumes, or at midnight while it is open.",
+  "repeat": "Repeat",
+  "daily": "Daily",
+  "weekly": "Weekly",
+  "monthly": "Monthly",
+  "yearly": "Yearly",
+  "intervalBounds": "1 to 999",
+  "firstDate": "First date",
+  "datesFixed": "First date and recurrence are fixed. Changes affect only unposted entries. Cancel and create a new schedule to change recurrence.",
+  "endDate": "End date (optional)",
+  "automaticNote": "Automatic entries post this exact amount for every missed date. You can change the amount when confirming an entry yourself. Resuming a paused schedule asks whether to skip missed dates.",
+  "saveSchedule": "Save schedule",
+  "saveScheduleFailed": "Could not save schedule: {reason}",
+  "@saveScheduleFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "postPastMessage": "{count, plural, =1{Saving posts 1 entry of {amount} now, starting from {date}.} other{Saving posts {count} entries of {amount} now, starting from {date}.}}",
+  "@postPastMessage": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "amount": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "decimalHint": "{count, plural, other{Up to {count} decimal places.}}",
+  "@decimalHint": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "everyN": "{unit, select, day{Every N days} week{Every N weeks} month{Every N months} other{Every N years}}",
+  "@everyN": {
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "confirmEntry": "Confirm entry",
+  "changesThisOnly": "Changes this entry only, not the schedule.",
+  "posting": "Posting...",
+  "postEntry": "Post entry",
+  "skipping": "Skipping...",
+  "skipEntryFailed": "Could not skip entry: {reason}",
+  "@skipEntryFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "postEntryFailed": "Could not post entry: {reason}",
+  "@postEntryFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "dueRetry": "Could not load due entries. Retry",
+  "dueCount": "Due entries ({count})",
+  "@dueCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "viewAllSchedules": "View all schedules",
+  "skipEntriesFailed": "Could not skip entries: {reason}",
+  "@skipEntriesFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "postEntriesFailed": "Could not post entries: {reason}",
+  "@postEntriesFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "entriesSince": "{count, plural, =1{Due {date}} other{{count} entries since {date}}}",
+  "@entriesSince": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "archivedSkipOnly": "Category archived. It can only be skipped.",
+  "dueEntries": "Due entries",
+  "dueEntriesNote": "Entries post with their scheduled amounts and due dates. Untick any you want to change or leave for later. Skipped entries cannot be brought back.",
+  "skipCount": "Skip {count}",
+  "@skipCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "postCount": "Post {count}",
+  "@postCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "savingsNotUpdated": "Unused money savings for \"{profile}\" could not be updated. Check transaction amounts and try again.\n{reason}",
+  "@savingsNotUpdated": {
+    "placeholders": {
+      "profile": {
+        "type": "String"
+      },
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "retrySavings": "Retry savings",
+  "postingNeedsAttention": "Automatic transactions in \"{profile}\" need attention. Review your schedules to check categories and resolve posting issues.\n{reason}",
+  "@postingNeedsAttention": {
+    "placeholders": {
+      "profile": {
+        "type": "String"
+      },
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "reviewSchedules": "Review schedules",
+  "allowNotifications": "Allow notifications for this app in your phone's settings.",
+  "remindersFailed": "Could not change due reminders: {reason}",
+  "@remindersFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "dueReminders": "Due reminders",
+  "dueRemindersHint": "At 9:00 on the day a planned transaction is due. Applies to all profiles.",
+  "saveBudgetFailed": "Could not save budget: {reason}",
+  "@saveBudgetFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "percentNote": "Percentages must total 100%. All savings transactions count toward the Savings target, separately from expenses.",
+  "usingBudgetFrom": "Using the budget from {from}. Changes apply from {to}.",
+  "@usingBudgetFrom": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "saveBudget": "Save budget",
+  "dueTodayOne": "{name} is due today",
+  "@dueTodayOne": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "dueTodayMany": "{count} entries due today",
+  "@dueTodayMany": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "dueTodayBody": "Open the app to confirm or skip it.",
+  "dueChannelDescription": "Planned transactions that are due",
+  "updateRemindersFailed": "Could not update due reminders: {reason}",
+  "@updateRemindersFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  }
+}

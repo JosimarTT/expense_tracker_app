@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/l10n/l10n.dart';
 import '../../../core/money/minor_units.dart';
 import '../../../core/money/money_format.dart';
 import '../../../core/widgets/device_locale.dart';
@@ -23,5 +24,5 @@ String formatProfileTotal(
   LocalProfile profile,
   BigInt minor,
 ) => minor.abs() > maxMinorUnitsBig
-    ? 'Total exceeds supported range'
+    ? context.l10n.totalOutOfRange
     : formatProfileMoney(context, profile, minor.toInt());

@@ -1,3 +1,5 @@
+import '../../../core/errors/user_error.dart';
+
 /// What a backup file holds, compared with the data on this device.
 class BackupInfo {
   const BackupInfo({required this.createdAt, required this.profiles});
@@ -62,7 +64,7 @@ abstract interface class BackupFiles {
   });
 
   /// The chosen file's text, or null if the user cancels. Throws a
-  /// [FormatException] for a file too large to read, or with the message
-  /// [unreadable] for one that is not UTF-8 text.
-  Future<String?> pick({required String unreadable});
+  /// [UserError] for a file too large to read, or one for [unreadable] if it
+  /// is not UTF-8 text.
+  Future<String?> pick({required Problem unreadable});
 }

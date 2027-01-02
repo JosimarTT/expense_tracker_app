@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/dates/calendar_date.dart';
+import '../../../core/errors/user_error.dart';
+import '../../../core/l10n/l10n.dart';
 import '../../../core/widgets/device_locale.dart';
 import '../../../app/providers.dart';
 import '../../../core/errors/error_message.dart';
@@ -19,6 +21,7 @@ import '../../profiles/presentation/category_avatar.dart';
 import '../../profiles/presentation/profile_money.dart';
 import '../../transactions/domain/financial_transaction.dart';
 import '../../transactions/presentation/transaction_type_icon.dart';
+import '../../transactions/presentation/transaction_type_label.dart';
 import '../domain/transaction_schedule.dart';
 import '../../profiles/domain/category.dart';
 
@@ -117,7 +120,7 @@ class _ScheduleEditorDialogState extends ConsumerState<ScheduleEditorDialog> {
         ? 1
         : int.tryParse(_interval.text.trim());
     if (interval == null || interval < 1 || interval > 999) {
-      setState(() => _intervalError = 'Enter a whole number from 1 to 999.');
+      setState(() => _intervalError = context.l10n.intervalRange);
       await WidgetsBinding.instance.endOfFrame;
       final field = _intervalKey.currentContext;
       if (field != null && field.mounted) {
@@ -131,7 +134,9 @@ class _ScheduleEditorDialogState extends ConsumerState<ScheduleEditorDialog> {
       _intervalError = null;
     });
     try {
-      if (_categoryId == null) throw StateError('Choose an active category.');
+      if (_categoryId == null) {
+        throw const ProblemError(Problem.chooseCategory);
+      }
       final schedule = TransactionSchedule(
         id: widget.existing?.id ?? ref.read(idGeneratorProvider).generate(),
         profileId: widget.profile.id,
@@ -163,7 +168,9 @@ class _ScheduleEditorDialogState extends ConsumerState<ScheduleEditorDialog> {
       if (mounted) {
         setState(() {
           _saving = false;
-          _error = 'Could not save schedule: ${errorMessage(error)}';
+          _error = context.l10n.saveScheduleFailed(
+            errorMessage(context.l10n, error),
+          );
         });
       }
     }
@@ -179,32 +186,28 @@ class _ScheduleEditorDialogState extends ConsumerState<ScheduleEditorDialog> {
       return true;
     }
     final count = schedule.dueCount(now);
-    final entries = count == 1 ? '1 entry' : '$count entries';
     final amount = formatProfileMoney(
       context,
       widget.profile,
       schedule.amountMinor,
     );
     final first = DateFormat.yMMMd().format(schedule.nextDate!);
-    final hint = widget.existing == null
-        ? 'To post fewer, go back and choose a later first date.'
-        : 'To confirm them one by one, go back and turn off automatic posting.';
+    final l10n = context.l10n;
+    final hint = widget.existing == null ? l10n.hintFewer : l10n.hintOneByOne;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         scrollable: true,
-        title: const Text('Post past entries?'),
-        content: Text(
-          'Saving posts $entries of $amount now, starting from $first. $hint',
-        ),
+        title: Text(l10n.postPastTitle),
+        content: Text('${l10n.postPastMessage(count, amount, first)} $hint'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Go back'),
+            child: Text(l10n.goBack),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Save and post'),
+            child: Text(l10n.saveAndPost),
           ),
         ],
       ),
@@ -216,7 +219,9 @@ class _ScheduleEditorDialogState extends ConsumerState<ScheduleEditorDialog> {
   Widget build(BuildContext context) => AdaptiveForm(
     saving: _saving,
     dialogWidth: 440,
-    title: widget.existing == null ? 'New schedule' : 'Edit schedule',
+    title: widget.existing == null
+        ? context.l10n.newSchedule
+        : context.l10n.editSchedule,
     content: Column(
       mainAxisSize: MainAxisSize.min,
       spacing: 12,
@@ -226,14 +231,14 @@ class _ScheduleEditorDialogState extends ConsumerState<ScheduleEditorDialog> {
           controller: _name,
           enabled: !_saving,
           inputFormatters: [nameLengthFormatter],
-          decoration: const InputDecoration(
-            labelText: 'Schedule name',
-            hintText: 'Salary, rent, subscription...',
+          decoration: InputDecoration(
+            labelText: context.l10n.scheduleName,
+            hintText: context.l10n.scheduleNameHint,
           ),
         ),
         AppDropdown<TransactionType>(
           value: _type,
-          decoration: const InputDecoration(labelText: 'Type'),
+          decoration: InputDecoration(labelText: context.l10n.type),
           options: [
             for (final type in TransactionType.values)
               if (type == _type ||
@@ -245,7 +250,7 @@ class _ScheduleEditorDialogState extends ConsumerState<ScheduleEditorDialog> {
                   ))
                 DropdownOption(
                   value: type,
-                  label: type.label,
+                  label: type.label(context.l10n),
                   leading: TransactionTypeIcon(type: type),
                 ),
           ],
@@ -275,7 +280,7 @@ class _ScheduleEditorDialogState extends ConsumerState<ScheduleEditorDialog> {
               )
               ? _categoryId
               : null,
-          decoration: const InputDecoration(labelText: 'Category'),
+          decoration: InputDecoration(labelText: context.l10n.category),
           options: [
             for (final category in widget.categories)
               if (!category.isArchived &&
@@ -303,18 +308,16 @@ class _ScheduleEditorDialogState extends ConsumerState<ScheduleEditorDialog> {
             decimal: widget.profile.currencyScale > 0,
           ),
           decoration: InputDecoration(
-            labelText: 'Amount (${widget.profile.currencyCode})',
+            labelText: context.l10n.amountIn(widget.profile.currencyCode),
             helperText: widget.profile.currencyScale == 0
-                ? 'Whole numbers only.'
-                : 'Up to ${widget.profile.currencyScale} decimal places.',
+                ? context.l10n.wholeNumbers
+                : context.l10n.decimalHint(widget.profile.currencyScale),
           ),
         ),
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
-          title: const Text('Automatic posting'),
-          subtitle: const Text(
-            'Off: confirm each due entry. On: post when the app opens or resumes, or at midnight while it is open.',
-          ),
+          title: Text(context.l10n.automaticPosting),
+          subtitle: Text(context.l10n.automaticPostingHint),
           value: _automatic,
           onChanged: _saving
               ? null
@@ -322,17 +325,17 @@ class _ScheduleEditorDialogState extends ConsumerState<ScheduleEditorDialog> {
         ),
         AppDropdown<RepeatUnit>(
           value: _unit,
-          decoration: const InputDecoration(labelText: 'Repeat'),
+          decoration: InputDecoration(labelText: context.l10n.repeat),
           options: [
             for (final unit in RepeatUnit.values)
               DropdownOption(
                 value: unit,
                 label: switch (unit) {
-                  RepeatUnit.once => 'One-time',
-                  RepeatUnit.day => 'Daily',
-                  RepeatUnit.week => 'Weekly',
-                  RepeatUnit.month => 'Monthly',
-                  RepeatUnit.year => 'Yearly',
+                  RepeatUnit.once => context.l10n.oneTime,
+                  RepeatUnit.day => context.l10n.daily,
+                  RepeatUnit.week => context.l10n.weekly,
+                  RepeatUnit.month => context.l10n.monthly,
+                  RepeatUnit.year => context.l10n.yearly,
                 },
               ),
           ],
@@ -349,23 +352,20 @@ class _ScheduleEditorDialogState extends ConsumerState<ScheduleEditorDialog> {
             inputFormatters: const [LatinDigitsFormatter()],
             keyboardType: TextInputType.number,
             decoration: InputDecoration(
-              labelText: 'Every N ${_unit.name}s',
-              helperText: '1 to 999',
+              labelText: context.l10n.everyN(_unit.name),
+              helperText: context.l10n.intervalBounds,
               errorText: _intervalError,
               errorMaxLines: 3,
             ),
           ),
         DateField(
-          label: 'First date',
+          label: context.l10n.firstDate,
           value: _start,
           onTap: _saving || widget.existing != null ? null : () => _date(false),
         ),
-        if (widget.existing != null)
-          const Text(
-            'First date and recurrence are fixed. Changes affect only unposted entries. Cancel and create a new schedule to change recurrence.',
-          ),
+        if (widget.existing != null) Text(context.l10n.datesFixed),
         DateField(
-          label: 'End date (optional)',
+          label: context.l10n.endDate,
           value: _end,
           onTap: _saving ? null : () => _date(true),
           onClear: () => setState(() => _end = null),
@@ -373,11 +373,9 @@ class _ScheduleEditorDialogState extends ConsumerState<ScheduleEditorDialog> {
         TextField(
           controller: _notes,
           enabled: !_saving,
-          decoration: const InputDecoration(labelText: 'Notes (optional)'),
+          decoration: InputDecoration(labelText: context.l10n.notesOptional),
         ),
-        const Text(
-          'Automatic entries post this exact amount for every missed date. You can change the amount when confirming an entry yourself. Resuming a paused schedule asks whether to skip missed dates.',
-        ),
+        Text(context.l10n.automaticNote),
         if (_error != null)
           Text(
             _error!,
@@ -388,11 +386,11 @@ class _ScheduleEditorDialogState extends ConsumerState<ScheduleEditorDialog> {
     actions: [
       TextButton(
         onPressed: _saving ? null : () => Navigator.pop(context),
-        child: const Text('Cancel'),
+        child: Text(context.l10n.cancel),
       ),
       FilledButton(
         onPressed: _saving ? null : _save,
-        child: Text(_saving ? 'Saving...' : 'Save schedule'),
+        child: Text(_saving ? context.l10n.saving : context.l10n.saveSchedule),
       ),
     ],
   );

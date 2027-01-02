@@ -1,11 +1,15 @@
 import 'package:expense_tracker_app/app/theme/app_colors.dart';
 import 'package:expense_tracker_app/app/theme/app_theme.dart';
+import 'package:expense_tracker_app/core/l10n/l10n.dart';
 import 'package:expense_tracker_app/features/dashboard/presentation/type_filter_pills.dart';
 import 'package:expense_tracker_app/features/transactions/domain/financial_transaction.dart';
+import 'package:expense_tracker_app/features/transactions/presentation/transaction_type_label.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  final en = lookupAppLocalizations(const Locale('en'));
+
   for (final theme in [AppTheme.light, AppTheme.dark]) {
     final dark = theme.brightness == Brightness.dark;
     testWidgets('Type pills use semantic colors when selected (dark: $dark)', (
@@ -30,6 +34,7 @@ void main() {
       late StateSetter update;
       await tester.pumpWidget(
         MaterialApp(
+          localizationsDelegates: appLocalizationsDelegates,
           theme: theme,
           home: Scaffold(
             body: StatefulBuilder(
@@ -51,10 +56,10 @@ void main() {
         ),
       );
       for (final entry in expected.entries) {
-        await tester.tap(find.text(entry.key.label));
+        await tester.tap(find.text(entry.key.label(en)));
         await tester.pumpAndSettle();
         final chip = tester.widget<ChoiceChip>(
-          find.widgetWithText(ChoiceChip, entry.key.label),
+          find.widgetWithText(ChoiceChip, entry.key.label(en)),
         );
         expect(chip.selected, isTrue);
         expect(chip.selectedColor, entry.value.$1);
@@ -62,7 +67,7 @@ void main() {
         final text = tester.widget<Text>(
           find.descendant(
             of: find.byWidget(chip),
-            matching: find.text(entry.key.label),
+            matching: find.text(entry.key.label(en)),
           ),
         );
         final style = DefaultTextStyle.of(tester.element(find.byWidget(text)));

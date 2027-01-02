@@ -2,18 +2,22 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme/app_palette.dart';
+import '../../../core/l10n/l10n.dart';
 import '../../../core/widgets/text_width.dart';
 
 /// The dashboard's tabs, in bottom bar order. The names match the artwork.
 enum DashboardTab {
-  home('Home'),
-  transactions('Transactions'),
-  stats('Stats'),
-  settings('Settings');
+  home,
+  transactions,
+  stats,
+  settings;
 
-  const DashboardTab(this.label);
-
-  final String label;
+  String label(AppLocalizations l10n) => switch (this) {
+    home => l10n.tabHome,
+    transactions => l10n.tabTransactions,
+    stats => l10n.tabStats,
+    settings => l10n.tabSettings,
+  };
 }
 
 class DashboardBottomBar extends StatelessWidget {
@@ -41,7 +45,8 @@ class DashboardBottomBar extends StatelessWidget {
             final style = Theme.of(context).textTheme.labelSmall
                 ?.copyWith(fontWeight: FontWeight.w700);
             final showLabels = DashboardTab.values.every(
-              (tab) => textWidth(context, tab.label, style) <= slot,
+              (tab) =>
+                  textWidth(context, tab.label(context.l10n), style) <= slot,
             );
             Widget destination(DashboardTab tab) =>
                 _destination(context, tab, showLabels);
@@ -56,7 +61,7 @@ class DashboardBottomBar extends StatelessWidget {
                     height: 54,
                     child: IconButton.filled(
                       key: const Key('add-transaction'),
-                      tooltip: 'Add transaction',
+                      tooltip: context.l10n.addTransaction,
                       onPressed: onAdd,
                       icon: const Icon(Icons.add, size: 28),
                     ),
@@ -73,7 +78,7 @@ class DashboardBottomBar extends StatelessWidget {
   );
 
   Widget _destination(BuildContext context, DashboardTab tab, bool showLabel) {
-    final label = tab.label;
+    final label = tab.label(context.l10n);
     final theme = Theme.of(context);
     final active = selected == tab;
     final content = Padding(

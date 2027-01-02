@@ -1,4 +1,5 @@
 import 'package:clock/clock.dart';
+import 'package:expense_tracker_app/core/l10n/l10n.dart';
 import 'package:expense_tracker_app/features/profiles/data/local_category_repository.dart';
 import 'package:drift/native.dart';
 import 'package:expense_tracker_app/app/expense_tracker_app.dart';
@@ -71,6 +72,7 @@ void main() {
         child: dashboard
             ? const ExpenseTrackerApp()
             : MaterialApp(
+                localizationsDelegates: appLocalizationsDelegates,
                 theme: AppTheme.light,
                 home: const SchedulesPage(profile: personal),
               ),
@@ -747,6 +749,7 @@ void main() {
       ProviderScope(
         overrides: [databaseProvider.overrideWithValue(db)],
         child: MaterialApp(
+          localizationsDelegates: appLocalizationsDelegates,
           theme: AppTheme.light,
           home: const Scaffold(
             body: SingleChildScrollView(
@@ -1201,6 +1204,7 @@ void main() {
         ProviderScope(
           overrides: [databaseProvider.overrideWithValue(db)],
           child: MaterialApp(
+            localizationsDelegates: appLocalizationsDelegates,
             theme: AppTheme.light,
             home: const Scaffold(
               body: SingleChildScrollView(

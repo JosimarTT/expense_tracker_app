@@ -1,4 +1,5 @@
 import 'package:expense_tracker_app/app/theme/app_theme.dart';
+import 'package:expense_tracker_app/core/l10n/l10n.dart';
 import 'package:expense_tracker_app/core/money/currency.dart';
 import 'package:expense_tracker_app/features/profiles/presentation/currency_picker_dialog.dart';
 import 'package:expense_tracker_app/features/profiles/presentation/currency_widgets.dart';
@@ -18,6 +19,7 @@ Future<void> _openPicker(
   addTearDown(tester.view.resetDevicePixelRatio);
   await tester.pumpWidget(
     MaterialApp(
+      localizationsDelegates: appLocalizationsDelegates,
       theme: brightness == Brightness.dark ? AppTheme.dark : AppTheme.light,
       builder: (context, child) => MediaQuery(
         data: MediaQuery.of(context)

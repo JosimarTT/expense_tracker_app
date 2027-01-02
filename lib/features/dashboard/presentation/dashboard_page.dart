@@ -7,6 +7,8 @@ import 'package:intl/intl.dart';
 
 import '../../../app/providers.dart';
 import '../../../app/today_provider.dart';
+import '../../../core/errors/user_error.dart';
+import '../../../core/l10n/l10n.dart';
 import '../../../core/widgets/adaptive_form.dart';
 import '../../../core/widgets/confirm_delete.dart';
 import '../../../core/widgets/error_snack_bar.dart';
@@ -111,7 +113,11 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
       await ref.read(settingsRepositoryProvider).setActiveProfileId(id);
     } on Object catch (error) {
       if (mounted) {
-        showErrorSnackBar(messenger, 'remember the selected profile', error);
+        showErrorSnackBar(
+          messenger,
+          (l10n, reason) => l10n.rememberProfileFailed(reason),
+          error,
+        );
       }
     }
   }
@@ -130,8 +136,7 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
       loading: () => const _Loading(),
       error: (error, stack) => Scaffold(
         body: _LoadError(
-          message:
-              'Could not load local profiles. Your data has not been reset.',
+          message: context.l10n.profilesLoadFailed,
           onRetry: () => ref.invalidate(profilesProvider),
         ),
       ),
@@ -257,6 +262,7 @@ class _ProfileDashboardState extends ConsumerState<_ProfileDashboard> {
     // Read now: Undo may be tapped after this dashboard is gone.
     final repository = ref.read(transactionRepositoryProvider);
     final messenger = ScaffoldMessenger.of(context);
+    final l10n = context.l10n;
     // A screen reader needs longer than the message would stay.
     final persist = MediaQuery.accessibleNavigationOf(context);
     setState(() => _hiddenIds.add(transaction.id));
@@ -269,7 +275,11 @@ class _ProfileDashboardState extends ConsumerState<_ProfileDashboard> {
         await repository.save(transaction);
         show();
       } on Object catch (error) {
-        showErrorSnackBar(messenger, 'restore transaction', error);
+        showErrorSnackBar(
+          messenger,
+          (l10n, reason) => l10n.restoreTransactionFailed(reason),
+          error,
+        );
       }
     }
 
@@ -280,7 +290,11 @@ class _ProfileDashboardState extends ConsumerState<_ProfileDashboard> {
       );
     } on Object catch (error) {
       show();
-      showErrorSnackBar(messenger, 'delete transaction', error);
+      showErrorSnackBar(
+        messenger,
+        (l10n, reason) => l10n.deleteTransactionFailed(reason),
+        error,
+      );
       return;
     }
     // Only the latest deletion can be undone.
@@ -288,10 +302,10 @@ class _ProfileDashboardState extends ConsumerState<_ProfileDashboard> {
       ..clearSnackBars()
       ..showSnackBar(
         SnackBar(
-          content: const Text('Transaction deleted.'),
+          content: Text(l10n.transactionDeleted),
           duration: const Duration(seconds: 6),
           persist: persist,
-          action: SnackBarAction(label: 'Undo', onPressed: undo),
+          action: SnackBarAction(label: l10n.undo, onPressed: undo),
         ),
       );
   }
@@ -299,11 +313,10 @@ class _ProfileDashboardState extends ConsumerState<_ProfileDashboard> {
   Future<void> _deleteBudget(BudgetRule budget) async {
     final confirmed = await confirmDelete(
       context,
-      title: 'Delete budget?',
-      message:
-          'Delete the budget set in ${DateFormat.yMMMM().format(budget.month)}? '
-          'Months that use it go back to the budget before it, or to none. '
-          'Your transactions are kept.',
+      title: context.l10n.deleteBudgetTitle,
+      message: context.l10n.deleteBudgetMessage(
+        DateFormat.yMMMM().format(budget.month),
+      ),
     );
     if (!confirmed || !mounted) return;
     try {
@@ -314,7 +327,7 @@ class _ProfileDashboardState extends ConsumerState<_ProfileDashboard> {
       if (mounted) {
         showErrorSnackBar(
           ScaffoldMessenger.of(context),
-          'delete budget',
+          (l10n, reason) => l10n.deleteBudgetFailed(reason),
           error,
         );
       }
@@ -341,7 +354,7 @@ class _ProfileDashboardState extends ConsumerState<_ProfileDashboard> {
     if (categories.hasError || transactions.hasError || budgets.hasError) {
       return Scaffold(
         body: _LoadError(
-          message: 'Could not load this profile. Try again.',
+          message: context.l10n.profileLoadFailed,
           onRetry: () {
             ref.invalidate(categoriesProvider(id));
             ref.invalidate(monthWindowTransactionsProvider(window));
@@ -404,7 +417,7 @@ class _ProfileDashboardState extends ConsumerState<_ProfileDashboard> {
         },
         transactions: monthTransactions,
       );
-    } on StateError {
+    } on UserError {
       // Keep entries editable even when an aggregate cannot be represented.
       summary = null;
     }
@@ -451,9 +464,7 @@ class _ProfileDashboardState extends ConsumerState<_ProfileDashboard> {
       transactions: loaded,
     );
     final isMonthScope = scope.dates.mode == DateRangeMode.month;
-    const totalsExceeded = MessageCard(
-      'Monthly totals exceed the supported range. Edit or delete an entry to calculate totals.',
-    );
+    final totalsExceeded = MessageCard(context.l10n.totalsExceeded);
 
     List<Widget> transactionItems() {
       final rangedFilter = scope.rangedFilter;
@@ -482,10 +493,10 @@ class _ProfileDashboardState extends ConsumerState<_ProfileDashboard> {
         emptyState = Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const MessageCard('Could not load transactions. Try again.'),
+            MessageCard(context.l10n.transactionsLoadFailed),
             TextButton(
               onPressed: () => ref.invalidate(filteredTransactionsProvider),
-              child: const Text('Retry'),
+              child: Text(context.l10n.retry),
             ),
           ],
         );
@@ -510,8 +521,8 @@ class _ProfileDashboardState extends ConsumerState<_ProfileDashboard> {
                 month: scope.dates.month!,
                 onAdd: canAdd ? addTransaction : null,
               )
-            : const MessageCard(
-                'No transactions match your filters.',
+            : MessageCard(
+                context.l10n.noFilterMatches,
                 icon: Icons.search_off_rounded,
               );
       }
@@ -570,7 +581,7 @@ class _ProfileDashboardState extends ConsumerState<_ProfileDashboard> {
           Padding(
             padding: const EdgeInsets.fromLTRB(4, 24, 4, 0),
             child: Text(
-              'Not affected by filters',
+              context.l10n.notFiltered,
               style: Theme.of(context).textTheme.bodySmall,
             ),
           ),
@@ -693,7 +704,7 @@ class _LoadError extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         Text(message, textAlign: TextAlign.center),
-        TextButton(onPressed: onRetry, child: const Text('Retry')),
+        TextButton(onPressed: onRetry, child: Text(context.l10n.retry)),
       ],
     ),
   );

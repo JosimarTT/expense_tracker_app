@@ -1,4 +1,5 @@
 import 'package:expense_tracker_app/app/theme/app_theme.dart';
+import 'package:expense_tracker_app/core/l10n/l10n.dart';
 import 'package:expense_tracker_app/core/widgets/selection_badge.dart';
 import 'package:expense_tracker_app/features/profiles/domain/category.dart';
 import 'package:expense_tracker_app/features/profiles/presentation/category_avatar.dart';
@@ -29,6 +30,7 @@ void main() {
     var selected = names.first;
     await tester.pumpWidget(
       MaterialApp(
+        localizationsDelegates: appLocalizationsDelegates,
         theme: AppTheme.light,
         home: Scaffold(
           body: Align(
@@ -210,6 +212,7 @@ void main() {
     final names = [for (var i = 0; i < 6; i++) 'Category number $i'];
     await tester.pumpWidget(
       MaterialApp(
+        localizationsDelegates: appLocalizationsDelegates,
         theme: AppTheme.light,
         home: Scaffold(
           body: Center(

@@ -6,6 +6,7 @@ import 'package:expense_tracker_app/app/providers.dart';
 import 'package:expense_tracker_app/core/database/app_database.dart'
     hide TransactionSchedule;
 import 'package:expense_tracker_app/core/database/wall_clock.dart';
+import 'package:expense_tracker_app/core/errors/user_error.dart';
 import 'package:expense_tracker_app/core/ids/id_generator.dart';
 import 'package:expense_tracker_app/features/backup/data/local_backup_repository.dart';
 import 'package:expense_tracker_app/features/backup/domain/backup_repository.dart';
@@ -46,7 +47,7 @@ class FakeFiles implements BackupFiles {
   }
 
   @override
-  Future<String?> pick({required String unreadable}) async {
+  Future<String?> pick({required Problem unreadable}) async {
     if (pickError case final error?) throw error;
     return picked;
   }
@@ -465,7 +466,7 @@ void main() {
     files.saveError = StateError('No space left.');
     await tapSettingsRow(tester, 'export-csv');
     expect(
-      find.text('Could not export the transactions: No space left.'),
+      find.text('Could not export the transactions: Please try again.'),
       findsOneWidget,
     );
     ScaffoldMessenger.of(tester.element(find.byType(SnackBar)))

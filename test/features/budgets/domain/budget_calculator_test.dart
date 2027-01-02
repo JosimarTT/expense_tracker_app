@@ -1,3 +1,6 @@
+import '../../../support/throws_problem.dart';
+
+import 'package:expense_tracker_app/core/errors/user_error.dart';
 import 'package:expense_tracker_app/features/budgets/domain/budget_calculator.dart';
 import 'package:expense_tracker_app/features/budgets/domain/budget_rule.dart';
 import 'package:expense_tracker_app/features/transactions/domain/financial_transaction.dart';
@@ -154,7 +157,7 @@ void main() {
           entry('saving', 9223372036854775807, TransactionType.savings),
         ],
       ),
-      throwsStateError,
+      throwsProblem(Problem.totalsOutOfRange),
     );
   });
   test('Uses actual income, distinguishes spending and savings, exposes overspending', () {
@@ -251,7 +254,7 @@ void main() {
             entry('b', 1, TransactionType.income),
           ],
         ),
-        throwsStateError,
+        throwsProblem(Problem.totalsOutOfRange),
       );
     },
   );

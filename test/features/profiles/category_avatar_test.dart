@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:expense_tracker_app/app/theme/app_theme.dart';
+import 'package:expense_tracker_app/core/l10n/l10n.dart';
 import 'package:expense_tracker_app/core/widgets/mascot_image.dart';
 import 'package:expense_tracker_app/features/profiles/domain/category_options.dart';
 import 'package:expense_tracker_app/features/profiles/domain/profile.dart';
@@ -35,6 +36,7 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           child: MaterialApp(
+            localizationsDelegates: appLocalizationsDelegates,
             theme: AppTheme.light,
             home: const Scaffold(body: CategoryEditorDialog(profile: profile)),
           ),
@@ -109,13 +111,15 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         child: MaterialApp(
+          localizationsDelegates: appLocalizationsDelegates,
           theme: AppTheme.light,
           home: const Scaffold(body: CategoryEditorDialog(profile: profile)),
         ),
       ),
     );
+    final en = lookupAppLocalizations(const Locale('en'));
     for (final group in CategoryOptions.iconGroups.keys) {
-      expect(find.text(group), findsOneWidget);
+      expect(find.text(en.iconGroup(group)), findsOneWidget);
     }
     expect(
       tester.getRect(find.text('Color')).top,
@@ -155,7 +159,12 @@ void main() {
     expect(assets.toSet(), hasLength(assets.length));
     for (final asset in assets) {
       expect(File(asset).existsSync(), isTrue, reason: asset);
-      await tester.pumpWidget(MaterialApp(home: SvgPicture.asset(asset)));
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: appLocalizationsDelegates,
+          home: SvgPicture.asset(asset),
+        ),
+      );
       await tester.runAsync(() => SvgAssetLoader(asset).loadBytes(null));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull, reason: asset);
@@ -229,6 +238,7 @@ void main() {
     for (final key in ['home', 'unknown']) {
       await tester.pumpWidget(
         MaterialApp(
+          localizationsDelegates: appLocalizationsDelegates,
           home: Center(
             child: CategoryAvatar(iconKey: key, colorArgb: 0xFF93B7E0),
           ),

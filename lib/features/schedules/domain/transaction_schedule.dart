@@ -1,4 +1,5 @@
 import '../../../core/dates/calendar_date.dart';
+import '../../../core/errors/user_error.dart';
 import '../../transactions/domain/financial_transaction.dart';
 
 enum RepeatUnit { once, day, week, month, year }
@@ -28,17 +29,15 @@ class TransactionSchedule {
       throw ArgumentError('Schedule name and identifiers are required.');
     }
     if (amountMinor <= 0 || interval < 1 || interval > 999 || nextIndex < 0) {
-      throw ArgumentError(
-        'Enter a positive amount and an interval from 1 to 999.',
-      );
+      throw const ProblemError(Problem.scheduleAmountInterval);
     }
     if (this.endDate != null && this.endDate!.isBefore(this.startDate)) {
-      throw ArgumentError('End date cannot be before the first date.');
+      throw const ProblemError(Problem.scheduleEndBeforeStart);
     }
     if (this.startDate.year < 1900 ||
         this.startDate.year > 2200 ||
         (this.endDate != null && this.endDate!.year > 2200)) {
-      throw ArgumentError('Schedule dates must be between 1900 and 2200.');
+      throw const ProblemError(Problem.scheduleDateRange);
     }
   }
 

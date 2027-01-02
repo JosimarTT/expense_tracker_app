@@ -1,3 +1,6 @@
+import '../../../support/throws_problem.dart';
+
+import 'package:expense_tracker_app/core/errors/user_error.dart';
 import 'package:expense_tracker_app/features/profiles/data/local_category_repository.dart';
 import 'package:drift/native.dart';
 import 'package:expense_tracker_app/core/database/app_database.dart'
@@ -223,7 +226,7 @@ void main() {
       expect(() => repository.deletePermanently(' '), throwsArgumentError);
       await expectLater(
         repository.deletePermanently('missing'),
-        throwsStateError,
+        throwsProblem(Problem.profileMissing),
       );
       expect(await repository.watchProfiles().first, hasLength(2));
     },
@@ -275,7 +278,7 @@ void main() {
         name: 'Name',
         avatar: ProfileAvatar.neko,
       ),
-      throwsStateError,
+      throwsProblem(Problem.profileMissing),
     );
   });
 }

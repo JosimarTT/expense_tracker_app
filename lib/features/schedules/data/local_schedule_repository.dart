@@ -5,7 +5,7 @@ import '../../../core/database/app_database.dart'
     as rows
     show TransactionSchedule;
 import '../../../core/dates/calendar_date.dart';
-import '../../../core/errors/error_message.dart';
+import '../../../core/errors/user_error.dart';
 import '../../../core/ids/id_generator.dart';
 import '../../transactions/data/local_transaction_repository.dart';
 import '../../transactions/domain/financial_transaction.dart';
@@ -57,7 +57,7 @@ class LocalScheduleRepository implements ScheduleRepository {
                   row.deletedAt.isNull(),
             ))
             .getSingleOrNull();
-    if (row == null) throw StateError('The schedule no longer exists.');
+    if (row == null) throw const ProblemError(Problem.scheduleMissing);
     return row;
   }
 
@@ -65,9 +65,7 @@ class LocalScheduleRepository implements ScheduleRepository {
   Future<void> save(TransactionSchedule schedule) =>
       _database.transaction(() async {
         if (schedule.categoryId == TransactionCategory.unusedMoneyId) {
-          throw StateError(
-            'Unused money is reserved for automatic month-end savings.',
-          );
+          throw const ProblemError(Problem.scheduleUnusedMoney);
         }
         final profile = await _database.findActiveProfile(schedule.profileId);
         final category =
@@ -80,9 +78,7 @@ class LocalScheduleRepository implements ScheduleRepository {
                 ))
                 .getSingleOrNull();
         if (profile == null || category == null) {
-          throw StateError(
-            'Choose an active profile and a matching active category.',
-          );
+          throw const ProblemError(Problem.scheduleNeedsCategory);
         }
         final existing =
             await (_database.select(_database.transactionSchedules)..where(
@@ -93,14 +89,12 @@ class LocalScheduleRepository implements ScheduleRepository {
                 .getSingleOrNull();
         if (existing != null) {
           if (existing.deletedAt != null) {
-            throw StateError('A canceled schedule cannot be restored.');
+            throw const ProblemError(Problem.scheduleCanceled);
           }
           if (existing.startDate != calendarDateText(schedule.startDate) ||
               existing.repeatUnit != schedule.repeatUnit.name ||
               existing.repeatInterval != schedule.interval) {
-            throw StateError(
-              'Create a new schedule to change its first date or recurrence.',
-            );
+            throw const ProblemError(Problem.scheduleDatesFixed);
           }
         }
         final now = DateTime.now().toUtc().millisecondsSinceEpoch;
@@ -143,7 +137,7 @@ class LocalScheduleRepository implements ScheduleRepository {
     final schedule = scheduleFromRow(row);
     final due = schedule.nextDate;
     if (due == null || !schedule.isDue(now)) {
-      throw StateError('This occurrence is not due or the schedule is paused.');
+      throw const ProblemError(Problem.occurrenceNotDue);
     }
     String? transactionId;
     if (!skip) {
@@ -196,9 +190,7 @@ class LocalScheduleRepository implements ScheduleRepository {
     final row = await _find(profileId, scheduleId);
     // A stale confirmation must never post the following occurrence.
     if (row.nextIndex != expectedIndex) {
-      throw StateError(
-        'This occurrence was already processed. Refresh and try again.',
-      );
+      throw const ProblemError(Problem.occurrenceProcessed);
     }
     return row;
   }
@@ -232,7 +224,7 @@ class LocalScheduleRepository implements ScheduleRepository {
           row = await _find(profileId, id);
         } while (scheduleFromRow(row).isDue(now));
       } on Object catch (error) {
-        throw StateError('$name: ${errorMessage(error)}');
+        throw ScheduleErrors([(name: name, error: error)]);
       }
     }
   });
@@ -248,7 +240,7 @@ class LocalScheduleRepository implements ScheduleRepository {
                   row.paused.equals(0),
             ))
             .get();
-    final failures = <String>[];
+    final failures = <({String name, Object error})>[];
     for (final candidate in rows) {
       try {
         await _database.transaction(() async {
@@ -259,10 +251,10 @@ class LocalScheduleRepository implements ScheduleRepository {
           }
         });
       } on Object catch (error) {
-        failures.add('${candidate.name}: ${errorMessage(error)}');
+        failures.add((name: candidate.name, error: error));
       }
     }
-    if (failures.isNotEmpty) throw StateError(failures.join('\n'));
+    if (failures.isNotEmpty) throw ScheduleErrors(failures);
   }
 
   @override

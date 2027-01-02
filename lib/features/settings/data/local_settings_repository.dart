@@ -33,6 +33,17 @@ class LocalSettingsRepository implements SettingsRepository {
       _save(AppSettingsCompanion(palette: Value(choice.name)));
 
   @override
+  Stream<LanguageChoice> watchLanguageChoice() => _watch().map(
+    (row) => LanguageChoice.values.firstWhere(
+      (choice) => choice.code == row?.language,
+    ),
+  );
+
+  @override
+  Future<void> setLanguageChoice(LanguageChoice choice) =>
+      _save(AppSettingsCompanion(language: Value(choice.code)));
+
+  @override
   Stream<String?> watchActiveProfileId() =>
       _watch().map((row) => row?.activeProfileId);
 

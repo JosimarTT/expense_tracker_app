@@ -2,6 +2,7 @@ import 'package:drift/drift.dart';
 
 import '../../../core/database/app_database.dart';
 import '../../../core/database/wall_clock.dart';
+import '../../../core/errors/user_error.dart';
 import '../../../core/ids/id_generator.dart';
 import '../../../core/ids/require_id.dart';
 import '../../profiles/data/local_category_repository.dart';
@@ -126,7 +127,7 @@ class LocalTransactionImportRepository implements TransactionImportRepository {
     requireId(profileId);
     final profile = await _database.findActiveProfile(profileId);
     if (profile == null) {
-      throw StateError('The selected profile is no longer active.');
+      throw const ProblemError(Problem.profileInactive);
     }
     final file = parseTransactionsCsv(
       contents,

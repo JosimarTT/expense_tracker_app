@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/l10n/l10n.dart';
 import '../../profiles/presentation/category_avatar.dart';
 import '../../profiles/domain/category.dart';
 
@@ -32,7 +33,9 @@ class CategoryFilterPill extends StatelessWidget {
           : CategoryIcon(iconKey: category.iconKey, size: 20),
       labelStyle: selected ? TextStyle(color: foreground) : null,
       label: Text(
-        category.isArchived ? '${category.name} (archived)' : category.name,
+        category.isArchived
+            ? context.l10n.archivedName(category.name)
+            : category.name,
       ),
     );
   }

@@ -1,3 +1,4 @@
+import '../../../core/errors/user_error.dart';
 import '../../../core/money/minor_units.dart';
 import '../../transactions/domain/financial_transaction.dart';
 import 'budget_rule.dart';
@@ -43,9 +44,7 @@ class BudgetCalculator {
   int _add(int left, int right) {
     final result = BigInt.from(left) + BigInt.from(right);
     if (result > maxMinorUnitsBig) {
-      throw StateError(
-        'Monthly totals exceed the supported 64-bit minor-unit range.',
-      );
+      throw const ProblemError(Problem.totalsOutOfRange);
     }
     return result.toInt();
   }
@@ -87,9 +86,7 @@ class BudgetCalculator {
           BigInt.from(expenses - fromSavings) -
           BigInt.from(savings);
       if (remaining < -maxMinorUnitsBig - BigInt.one) {
-        throw StateError(
-          'Remaining amount exceeds the supported 64-bit minor-unit range.',
-        );
+        throw const ProblemError(Problem.totalsOutOfRange);
       }
     }
     // BigInt prevents intermediate overflow; largest remainders preserve cents.

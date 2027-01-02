@@ -12,15 +12,23 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/intl.dart' hide TextDirection;
 
 void main() {
-  for (final (locale, date, time, firstDay) in [
-    (const Locale('en', 'US'), 'Dec 7, 2026', '2:30\u202fPM', 0),
-    (const Locale('en'), 'Dec 7, 2026', '2:30\u202fPM', 0),
-    (const Locale('es', 'PE'), '7 Dec 2026', '14:30', 1),
-    (const Locale('en', 'GB'), '7 Dec 2026', '14:30', 1),
-    (const Locale('ar', 'EG'), '7 Dec 2026', '14:30', 1),
+  const us = 'Dec 7, 2026';
+  const gb = '7 Dec 2026';
+  const es = '7 dic 2026';
+  const twelveHour = '2:30\u202fPM';
+  for (final (locales, date, time, firstDay) in [
+    ([const Locale('en', 'US')], us, twelveHour, 0),
+    ([const Locale('en')], us, twelveHour, 0),
+    ([const Locale('es', 'PE')], es, '14:30', 1),
+    ([const Locale('es', 'US')], es, '14:30', 1),
+    // The first language the app speaks, not the first of the phone.
+    ([const Locale('fr', 'FR'), const Locale('es', 'PE')], es, '14:30', 1),
+    ([const Locale('fr', 'FR')], gb, '14:30', 1),
+    ([const Locale('en', 'GB')], gb, '14:30', 1),
+    ([const Locale('ar', 'EG')], gb, '14:30', 1),
   ]) {
-    testWidgets('Dates on a $locale device', (tester) async {
-      tester.platformDispatcher.localesTestValue = [locale];
+    testWidgets('Dates on a $locales device', (tester) async {
+      tester.platformDispatcher.localesTestValue = locales;
       addTearDown(tester.platformDispatcher.clearLocalesTestValue);
       addTearDown(() => Intl.defaultLocale = null);
       final db = AppDatabase.forTesting(NativeDatabase.memory());

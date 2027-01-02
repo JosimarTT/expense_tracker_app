@@ -612,8 +612,8 @@ user data.
   a page or form also have a chevron.
   - "Profile": Edit profile, Create profile and the automatic savings switch.
   - "Manage": Manage categories and Scheduled transactions.
-  - "App", for choices that apply to all profiles: the "Due reminders" switch and
-    the appearance rows. The switch reads "At 9:00 on the day a planned transaction
+  - "App", for choices that apply to all profiles: the "Due reminders" switch,
+    the appearance rows and the "Language" dropdown. The switch reads "At 9:00 on the day a planned transaction
     is due. Applies to all profiles." and shows as off while the phone blocks
     notifications; refusing permission leaves it off with a snackbar pointing to
     the phone's settings.
@@ -652,6 +652,10 @@ user data.
   touch targets with a tooltip and semantic label. The selected name is not written
   out. When the circles do not fit, they move below the title. These choices apply
   to all profiles.
+- Language: an `AppDropdown` with a leading globe icon, labeled "Language", in
+  the "App" section of Settings and below the actions on the welcome screen. It
+  offers "Phone language" (the default), "English" and "Español"; the two names
+  are never translated. A choice applies to the whole app at once.
 - Schedules page: Due, Upcoming, Paused and Completed sections with the category
   manager's headings; empty sections are hidden, and each is sorted by next date,
   then name. One card per schedule, 8px apart: tinted under Due and Upcoming (3.6),
@@ -694,7 +698,8 @@ user data.
   keep the income, expense and info accents.
 - Transaction amounts show + for income, - for expenses, and no sign for savings,
   which are set aside rather than earned or spent.
-- Dates use English month names: month first in the US region, day first elsewhere.
+- Dates follow the app's language. English uses month first in the US region and
+  day first elsewhere; Spanish uses day first and 24-hour time.
 - Add transaction starts on today. When another month is viewed (Home's month, or
   the month scope on Transactions and Stats), it starts on the same day and time
   in that month, limited to its last day. It preselects, per type, the category
@@ -914,7 +919,7 @@ user data.
 - Welcome screen: a hero card (mascot, "Welcome to Llamita!" and one line),
   three separate feature cards with a one-line description each (spending, saved
   on this device, profiles, in that order), then the two actions. It has no header
-  row.
+  row. The Language dropdown follows the actions.
 - Mascot: the llama (`MascotImage`) on the welcome screen at 140px and on the
   dashboard's empty state at 120px, over a circle 86% of its size in the primary
   container. The Stats total card shows the llama saving into a piggy bank
