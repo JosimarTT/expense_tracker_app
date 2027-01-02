@@ -65,6 +65,34 @@ void main() {
     expect(paste('1,234.56').text, '');
   });
 
+  for (final (keys, result) in [
+    // Arabic, Persian, Devanagari, Bengali and Myanmar digits.
+    ('١٢٫٥٠', '12.50'),
+    ('۱۲٫۵۰', '12.50'),
+    ('१२.५०', '12.50'),
+    ('১২.৫০', '12.50'),
+    ('၁၂.၅၀', '12.50'),
+    ('٠١٢٣٤٥٦٧٨٩', '0123456789'),
+    ('١٬٠٠٠', '1000'),
+  ]) {
+    test('Typing $keys gives $result', () => expect(type(keys), result));
+  }
+
+  test('The Arabic separators keep their meaning with three decimals', () {
+    expect(type('١٫٥٠٠', scale: 3, separator: ','), '1,500');
+    expect(type('١٬٠٠٠', scale: 3), '1000');
+  });
+
+  test('A local digit typed in the middle keeps the cursor', () {
+    const selection = TextSelection.collapsed(offset: 2);
+    final value = AmountInputFormatter(2, decimalSeparator: '.')
+        .formatEditUpdate(
+          const TextEditingValue(text: '13'),
+          const TextEditingValue(text: '1٢3', selection: selection),
+        );
+    expect(value, const TextEditingValue(text: '123', selection: selection));
+  });
+
   for (final scale in [0, 2, 3]) {
     group('Amount input with $scale decimal places', () {
       late AmountInputFormatter formatter;

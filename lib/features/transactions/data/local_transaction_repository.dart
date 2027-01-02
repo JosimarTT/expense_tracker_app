@@ -4,6 +4,7 @@ import '../../../core/ids/require_id.dart';
 import '../../../core/database/app_database.dart';
 import '../../../core/database/wall_clock.dart';
 import '../../../core/dates/month_key.dart';
+import '../../../core/money/latin_digits.dart';
 import '../domain/financial_transaction.dart';
 import '../domain/transaction_repository.dart';
 import '../domain/transaction_filter.dart';
@@ -321,7 +322,10 @@ class LocalTransactionRepository implements TransactionRepository {
   /// grouping separators; empty if it does not look like an amount. A comma or
   /// dot can be the decimal, so "1,250" yields both 1250 and 1.250.
   List<String> _amountQueries(String query) {
-    final cleaned = query.replaceAll(RegExp(r'\s'), '');
+    // U+066B and U+066C are the Arabic decimal and grouping separators.
+    final cleaned = latinDigits(query)
+        .replaceAll('\u066B', '.')
+        .replaceAll(RegExp('[\\s\u066C]'), '');
     final text = RegExp(r'^[^\d.,]{0,3}([\d.,]*\d[\d.,]*)$')
         .firstMatch(cleaned)
         ?.group(1);

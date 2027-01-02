@@ -368,7 +368,7 @@ void main() {
         String text() => tester.widget<TextField>(needs).controller!.text;
         expect(text(), '50');
         // Separators are dropped: percentages are whole numbers.
-        await tester.enterText(needs, '6,0.');
+        await tester.enterText(needs, '٦,٠.');
         expect(text(), '60');
         await tester.tap(find.text('Save budget'));
         await settle(tester);
@@ -379,7 +379,7 @@ void main() {
         );
         await tester.enterText(
           find.widgetWithText(TextField, 'Wants (%)'),
-          '20',
+          '۲۰',
         );
         await tester.tap(find.text('Save budget'));
         await settle(tester);

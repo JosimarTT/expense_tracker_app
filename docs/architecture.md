@@ -19,7 +19,7 @@ read a remote database.
 | Images | `flutter_svg` | Renders the bundled category, avatar and navigation artwork; the llama mascot images are WebP. |
 | Due reminders | `flutter_local_notifications` + `timezone` | Scheduled by the operating system, so nothing runs in the background. Times are passed as UTC instants. |
 | Backup files | `file_picker` | The system's save and open dialogs, with no storage permission. |
-| Formatting | `intl` + `material_ui` localizations | Amounts follow the device locale, or `en_US` when `intl` has no number data for its language; input accepts a comma or dot as the decimal and shows the locale's; if the locale's grouping character is followed by more digits than the currency has decimals, it is dropped as grouping. With three decimals the grouping character is never a decimal. The app is in English only: dates and pickers use US order in the US region and day-first (`en_GB`) elsewhere, set in `lib/app/expense_tracker_app.dart`. |
+| Formatting | `intl` + `material_ui` localizations | Amounts follow the device locale, or `en_US` when `intl` has no number data for its language; input accepts a comma or dot as the decimal and shows the locale's; typed Arabic, Persian, Devanagari, Bengali and Myanmar digits and the Arabic separators are read as their Latin forms; if the locale's grouping character is followed by more digits than the currency has decimals, it is dropped as grouping. With three decimals the grouping character is never a decimal. The app is in English only: dates and pickers use US order in the US region and day-first (`en_GB`) elsewhere, set in `lib/app/expense_tracker_app.dart`. |
 | Code generation | `drift_dev` + `build_runner` | Generates and statically checks database bindings. |
 
 Do not add `sqflite` alongside Drift. The default `drift_flutter` opener manages
@@ -360,6 +360,7 @@ spreadsheet saved it again. The form shows the effect before anything is written
   browsed one stays.
 - Search matches notes, category names, and amounts. It ignores case, including
   accented letters, and accepts a comma or dot as the decimal separator.
+  Amounts may also be typed in the local digits that amounts can show.
 - Entries with the same date and time are ordered by when they were added, in
   the chosen sort direction.
 - `TransactionFilter` drives both the list and the SQL aggregates. The list loads

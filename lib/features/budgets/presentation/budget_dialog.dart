@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 import '../../../app/providers.dart';
 import '../../../core/errors/error_message.dart';
 import '../../../core/money/decimal_input.dart';
+import '../../../core/money/latin_digits.dart';
 import '../../../core/widgets/adaptive_form.dart';
 import '../domain/budget_rule.dart';
 
@@ -113,7 +114,10 @@ class _BudgetDialogState extends ConsumerState<BudgetDialog> {
         for (var index = 0; index < 3; index++)
           TextField(
             controller: _percentages[index],
-            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+            inputFormatters: [
+              const LatinDigitsFormatter(),
+              FilteringTextInputFormatter.digitsOnly,
+            ],
             enabled: !_saving,
             keyboardType: TextInputType.number,
             decoration: InputDecoration(

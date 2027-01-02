@@ -8,6 +8,7 @@ import '../../../app/providers.dart';
 import '../../../core/errors/error_message.dart';
 import '../../../core/money/amount_input_formatter.dart';
 import '../../../core/money/decimal_input.dart';
+import '../../../core/money/latin_digits.dart';
 import '../../../core/money/money_format.dart';
 import '../../../core/widgets/adaptive_form.dart';
 import '../../../core/widgets/app_dropdown.dart';
@@ -345,6 +346,7 @@ class _ScheduleEditorDialogState extends ConsumerState<ScheduleEditorDialog> {
             controller: _interval,
             enabled: !_saving && widget.existing == null,
             onChanged: (_) => setState(() => _intervalError = null),
+            inputFormatters: const [LatinDigitsFormatter()],
             keyboardType: TextInputType.number,
             decoration: InputDecoration(
               labelText: 'Every N ${_unit.name}s',

@@ -162,6 +162,16 @@ void main() {
     expect(await found(','), isEmpty);
   });
 
+  test('Amount search reads local digits and separators', () async {
+    await add('small', 1250);
+    await add('large', 125000);
+    final base = TransactionFilter();
+    for (final query in ['١٢٫٥٠', '۱۲٫۵', '१२.५०']) {
+      expect(await ids(base.withQuery(query)), ['small'], reason: query);
+    }
+    expect(await ids(base.withQuery('١٬٢٥٠٫٠٠')), ['large']);
+  });
+
   test('Ambiguous amount search also matches three-decimal amounts', () async {
     await (database.update(database.profiles)
           ..where((row) => row.profileId.equals('a')))

@@ -1,6 +1,9 @@
 import 'package:flutter/services.dart';
 
-/// Limits input to a decimal with at most `scale` places. A typed comma or dot
+import 'latin_digits.dart';
+
+/// Limits input to a decimal with at most `scale` places. Local digits and
+/// Arabic separators are read as their Latin forms. A typed comma or dot
 /// becomes [decimalSeparator], because a keypad may only offer the other one.
 /// If the one typed is the region's grouping character and more digits follow
 /// than `scale` allows, it was meant as grouping and is dropped, so "1,000" is
@@ -28,6 +31,12 @@ class AmountInputFormatter extends TextInputFormatter {
     TextEditingValue newValue,
   ) {
     final grouping = decimalSeparator == ',' ? '.' : ',';
+    // U+066B and U+066C are the Arabic decimal and grouping separators.
+    newValue = newValue.copyWith(
+      text: latinDigits(newValue.text)
+          .replaceAll('\u066B', decimalSeparator)
+          .replaceAll('\u066C', grouping),
+    );
     if (scale >= 3 && newValue.text.contains(grouping)) {
       return _withoutGrouping(oldValue, newValue, grouping);
     }

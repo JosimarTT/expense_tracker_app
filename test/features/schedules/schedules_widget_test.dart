@@ -1040,7 +1040,11 @@ void main() {
       isEmpty,
     );
 
-    await submit('2');
+    await tester.ensureVisible(interval);
+    await tester.enterText(interval, '٢');
+    expect(tester.widget<TextField>(interval).controller!.text, '2');
+    await tester.tap(find.text('Save schedule'));
+    await settle(tester);
     expect(find.text('New schedule'), findsNothing);
     final saved = await tester.runAsync(
       () => db.select(db.transactionSchedules).get(),
