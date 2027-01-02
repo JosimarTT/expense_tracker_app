@@ -190,7 +190,7 @@ void main() {
     expect(files.savedMimeType, 'application/json');
     expect(
       files.savedName,
-      matches(r'^expense-tracker-backup-\d{4}-\d{2}-\d{2}\.json$'),
+      matches(r'^llamita-backup-\d{4}-\d{2}-\d{2}\.json$'),
     );
     // Read on another database: inspecting writes, and a write from runAsync to
     // the database the app is watching never completes in a widget test.
@@ -358,7 +358,7 @@ void main() {
     expect(
       find.text(
         'Could not restore the backup: '
-        'This file is not an Expense Tracker backup.',
+        'This file is not a Llamita backup.',
       ),
       findsOneWidget,
     );
@@ -425,7 +425,7 @@ void main() {
 
     expect(
       files.savedName,
-      matches(r'^expense-tracker-Home-Work-\d{4}-\d{2}-\d{2}\.csv$'),
+      matches(r'^llamita-Home-Work-\d{4}-\d{2}-\d{2}\.csv$'),
     );
     expect(files.savedMimeType, 'text/csv');
     final rows = files.savedContents!.trimRight().split('\r\n').skip(1);
@@ -446,10 +446,7 @@ void main() {
     await openOnSettingsTab(tester);
     await tapSettingsRow(tester, 'export-csv');
 
-    expect(
-      files.savedName,
-      startsWith('expense-tracker-${'a' * 49}\u{1F9FE}-'),
-    );
+    expect(files.savedName, startsWith('llamita-${'a' * 49}\u{1F9FE}-'));
     expect(files.savedName, isNot(contains('b')));
     await close(tester);
   });

@@ -1,6 +1,7 @@
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
+
+import '../../../core/widgets/mascot_image.dart';
 
 class DashboardEmptyState extends StatelessWidget {
   const DashboardEmptyState({
@@ -19,12 +20,7 @@ class DashboardEmptyState extends StatelessWidget {
       padding: const EdgeInsets.all(24),
       child: Column(
         children: [
-          SvgPicture.asset(
-            'assets/images/mascot/welcome.svg',
-            width: 140,
-            height: 100,
-            excludeFromSemantics: true,
-          ),
+          const MascotImage(size: 120),
           const SizedBox(height: 16),
           Text(
             'No transactions in ${DateFormat.MMMM().format(month)}!',

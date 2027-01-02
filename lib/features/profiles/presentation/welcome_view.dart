@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../../core/money/currency.dart';
+import '../../../core/widgets/mascot_image.dart';
 
 class WelcomeView extends StatelessWidget {
   const WelcomeView({
@@ -45,10 +45,7 @@ class WelcomeView extends StatelessWidget {
                     ),
                     const SizedBox(width: 12),
                     Expanded(
-                      child: Text(
-                        'Expense Tracker',
-                        style: theme.textTheme.titleLarge,
-                      ),
+                      child: Text('Llamita', style: theme.textTheme.titleLarge),
                     ),
                   ],
                 ),
@@ -59,12 +56,7 @@ class WelcomeView extends StatelessWidget {
                     padding: const EdgeInsets.all(20),
                     child: Column(
                       children: [
-                        SvgPicture.asset(
-                          'assets/images/mascot/welcome.svg',
-                          width: 200,
-                          height: 160,
-                          excludeFromSemantics: true,
-                        ),
+                        const MascotImage(size: 180),
                         const SizedBox(height: 8),
                         Text(
                           'Hi there, friend!',

@@ -5,6 +5,7 @@ import 'package:drift/native.dart';
 import 'package:expense_tracker_app/app/expense_tracker_app.dart';
 import 'package:expense_tracker_app/app/providers.dart';
 import 'package:expense_tracker_app/app/theme/app_theme.dart';
+import 'package:expense_tracker_app/core/widgets/mascot_image.dart';
 import 'package:expense_tracker_app/app/theme/app_colors.dart';
 import 'package:expense_tracker_app/core/database/app_database.dart'
     hide BudgetBucket;
@@ -1126,6 +1127,13 @@ void main() {
       checkCards();
       await tester.scrollUntilVisible(find.byType(DashboardEmptyState), 200);
       checkCards();
+      expect(
+        find.descendant(
+          of: find.byType(DashboardEmptyState),
+          matching: find.byType(MascotImage),
+        ),
+        findsOneWidget,
+      );
       await tester.tap(find.byKey(const Key('dashboard-tab-3')));
       await tester.pumpAndSettle();
       final toggle = find.byKey(const Key('automatic-unused-savings'));

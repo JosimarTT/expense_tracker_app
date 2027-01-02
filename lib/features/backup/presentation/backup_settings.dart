@@ -29,7 +29,7 @@ Future<bool> restoreBackup(
   try {
     final contents = await ref
         .read(backupFilesProvider)
-        .pick(unreadable: 'This file is not an Expense Tracker backup.');
+        .pick(unreadable: 'This file is not a Llamita backup.');
     if (contents == null || !context.mounted) return false;
     final repository = ref.read(backupRepositoryProvider);
     final info = await repository.inspect(contents);
@@ -124,7 +124,7 @@ class _BackupSettingsState extends ConsumerState<BackupSettings> {
       final saved = await ref
           .read(backupFilesProvider)
           .save(
-            'expense-tracker-backup-${DateFormat('yyyy-MM-dd').format(now)}.json',
+            'llamita-backup-${DateFormat('yyyy-MM-dd').format(now)}.json',
             contents,
             mimeType: 'application/json',
           );
@@ -166,7 +166,7 @@ class _BackupSettingsState extends ConsumerState<BackupSettings> {
             .take(50),
       ).trim();
       final saved = await files.save(
-        'expense-tracker-$name-'
+        'llamita-$name-'
         '${DateFormat('yyyy-MM-dd', 'en_US').format(DateTime.now())}.csv',
         transactionsCsv(
           page.items,

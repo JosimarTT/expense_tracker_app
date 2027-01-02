@@ -4,11 +4,11 @@ import 'package:expense_tracker_app/app/expense_tracker_app.dart';
 import 'package:expense_tracker_app/app/providers.dart';
 import 'package:expense_tracker_app/app/theme/app_theme.dart';
 import 'package:expense_tracker_app/core/money/currency.dart';
+import 'package:expense_tracker_app/core/widgets/mascot_image.dart';
 import 'package:expense_tracker_app/features/profiles/domain/profile.dart';
 import 'package:expense_tracker_app/features/profiles/presentation/welcome_view.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -57,7 +57,20 @@ void main() {
           find.textContaining(RegExp('offline|private', caseSensitive: false)),
           findsNothing,
         );
-        expect(find.byType(SvgPicture), findsOneWidget);
+        expect(find.text('Llamita'), findsOneWidget);
+        expect(find.byType(MascotImage), findsOneWidget);
+        final circle = tester.widget<Container>(
+          find.descendant(
+            of: find.byType(MascotImage),
+            matching: find.byType(Container),
+          ),
+        );
+        expect(
+          (circle.decoration! as BoxDecoration).color,
+          (brightness == Brightness.dark ? AppTheme.dark : AppTheme.light)
+              .colorScheme
+              .primaryContainer,
+        );
         expect(find.byType(FilledButton), findsOneWidget);
         expect(find.textContaining('150+'), findsNothing);
         expect(find.textContaining('Spending Rings'), findsNothing);

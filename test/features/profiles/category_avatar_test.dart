@@ -1,11 +1,13 @@
 import 'dart:io';
 
 import 'package:expense_tracker_app/app/theme/app_theme.dart';
+import 'package:expense_tracker_app/core/widgets/mascot_image.dart';
 import 'package:expense_tracker_app/features/profiles/domain/category_options.dart';
 import 'package:expense_tracker_app/features/profiles/domain/profile.dart';
 import 'package:expense_tracker_app/features/profiles/presentation/category_avatar.dart';
 import 'package:expense_tracker_app/features/profiles/presentation/category_editor_dialog.dart';
 import 'package:expense_tracker_app/features/profiles/presentation/profile_avatar.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -149,8 +151,7 @@ void main() {
         'assets/images/nav/$tab.svg',
         'assets/images/nav/${tab}_selected.svg',
       ],
-      for (final scene in ['welcome', 'piggy_bank'])
-        'assets/images/mascot/$scene.svg',
+      'assets/images/mascot/piggy_bank.svg',
     ];
     expect(assets.toSet(), hasLength(assets.length));
     for (final asset in assets) {
@@ -162,11 +163,17 @@ void main() {
     }
   });
 
+  testWidgets('The llama mascot is bundled', (tester) async {
+    final data = await tester.runAsync(
+      () => rootBundle.load(MascotImage.asset),
+    );
+    expect(data!.lengthInBytes, greaterThan(0));
+  });
+
   test('Avatars and mascots use the soft outline and flat fills', () {
     final assets = [
       for (final avatar in ProfileAvatar.values) avatar.asset,
-      for (final scene in ['welcome', 'piggy_bank'])
-        'assets/images/mascot/$scene.svg',
+      'assets/images/mascot/piggy_bank.svg',
     ];
     for (final asset in assets) {
       final svg = File(asset).readAsStringSync();

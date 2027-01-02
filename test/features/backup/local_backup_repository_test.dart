@@ -127,8 +127,8 @@ void main() {
 
     final repository = LocalBackupRepository(target);
     for (final (contents, message) in [
-      ('not json', 'not an Expense Tracker backup'),
-      (changed((file) => file['app'] = 'other'), 'not an Expense Tracker'),
+      ('not json', 'not a Llamita backup'),
+      (changed((file) => file['app'] = 'other'), 'not a Llamita'),
       (changed((file) => file['format_version'] = 1), 'incompatible version'),
       (changed((file) => (file['tables'] as Map).remove('budgets')), 'damaged'),
       (

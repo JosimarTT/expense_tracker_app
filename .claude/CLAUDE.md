@@ -1,4 +1,4 @@
-# Expense Tracker
+# Llamita
 
 Agent instructions for this Flutter app: local-first, Android and iOS, Riverpod and Drift (SQLite).
 

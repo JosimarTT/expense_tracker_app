@@ -1,39 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 120" fill="none">
   <g stroke="#8C6A58" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-    <ellipse cx="80" cy="110" rx="68" ry="7" fill="#FEF0D5" stroke="none"/>
-    <!-- Kitten Tail -->
-    <path d="M132 102C148 108 158 94 152 78" stroke-width="12"/>
-    <path d="M132 102C148 108 158 94 152 78" stroke="#F9BE85" stroke-width="8"/>
-    <!-- Kitten Body -->
-    <path d="M88 108C86 84 96 70 110 70C128 70 140 86 138 108Z" fill="#FFFFFF" stroke="none"/>
-    <path d="M128 76C136 84 139 96 138 108H128C132 97 132 86 128 76Z" fill="#F3E8DF" stroke="none"/>
-    <path d="M88 108C86 84 96 70 110 70C128 70 140 86 138 108Z" fill="none"/>
-
-    <!-- Kitten Head -->
-    <g transform="translate(68 8) scale(1.75)" stroke-width="1.14">
-      <path d="M9.5 24C7.5 17 7.5 10 9.5 8C11.5 6.3 17 10 21 13.5Z" fill="#FFFFFF"/>
-      <path d="M38.5 24C40.5 17 40.5 10 38.5 8C36.5 6.3 31 10 27 13.5Z" fill="#FFFFFF"/>
-      <path d="M11 17.5C10.3 14 10.4 11 11.3 10.3C12.6 10 15.3 12 16.8 13.8Z" fill="#F9B8AB" stroke="none"/>
-      <path d="M37 17.5C37.7 14 37.6 11 36.7 10.3C35.4 10 32.7 12 31.2 13.8Z" fill="#F9B8AB" stroke="none"/>
-      <path d="M24 12.5C35 12.5 42 19.5 42 28C42 37 35 41.5 24 41.5C13 41.5 6 37 6 28C6 19.5 13 12.5 24 12.5Z" fill="#FFFFFF" stroke="none"/>
-      <path d="M8 34.5C11 39.8 17 41.3 24 41.3C31 41.3 37 39.8 40 34.5C36.5 37.8 31 38.3 24 38.3C17 38.3 11.5 37.8 8 34.5Z" fill="#F3E8DF" stroke="none"/>
-      <path d="M19 12.9C20 15.8 21.5 17.3 24 17.3C26.5 17.3 28 15.8 29 12.9C26 12.4 22 12.4 19 12.9Z" fill="#F9BE85" stroke="none"/>
-      <path d="M24 12.5C35 12.5 42 19.5 42 28C42 37 35 41.5 24 41.5C13 41.5 6 37 6 28C6 19.5 13 12.5 24 12.5Z" fill="none"/>
-      <g stroke-width="0.8">
-        <path d="M10 29.5L2.5 28M10 33.5L3 35.5M38 29.5L45.5 28M38 33.5L45 35.5" fill="none"/>
-      </g>
-      <ellipse cx="13" cy="31.8" rx="3.2" ry="2.1" fill="#F9B8AB" stroke="none"/>
-      <ellipse cx="35" cy="31.8" rx="3.2" ry="2.1" fill="#F9B8AB" stroke="none"/>
-      <ellipse cx="17" cy="27.5" rx="2.2" ry="2.2" fill="#4A3E36" stroke="none"/>
-      <ellipse cx="31" cy="27.5" rx="2.2" ry="2.2" fill="#4A3E36" stroke="none"/>
-      <ellipse cx="17.8" cy="26.7" rx="0.7" ry="0.7" fill="#FFFFFF" stroke="none"/>
-      <ellipse cx="31.8" cy="26.7" rx="0.7" ry="0.7" fill="#FFFFFF" stroke="none"/>
-      <path d="M22.7 30.6H25.3L24 32.1Z" fill="#F79C8C" stroke="none"/>
-      <path d="M21 33.3C21.8 35 24 34.8 24 32.8C24 34.8 26.2 35 27 33.3" fill="none" stroke="#4A3E36" stroke-width="1.2"/>
-    </g>
-
+    <ellipse cx="80" cy="110" rx="46" ry="7" fill="#FEF0D5" stroke="none"/>
     <!-- Piggy Bank Group -->
-    <g transform="translate(-10 0)" stroke-width="2">
+    <g transform="translate(27 0)" stroke-width="2">
       <!-- Fixed Left/Far Ear (Base tucks directly onto the head outline at 22, 66) -->
       <path d="M22 66C18.5 60 19 54 22.5 53.5C25.5 53.5 29 56.5 31 60.5Z" fill="#EBA9C4"/>
 
@@ -69,16 +38,10 @@
       <ellipse cx="55" cy="42" rx="6.05" ry="6.05" fill="#FDC46A" stroke="none"/>
     </g>
 
-    <!-- Kitten Paws & Sparkles -->
-    <ellipse cx="99" cy="108" rx="9" ry="6" fill="#FFFFFF"/>
-    <path d="M96.03 109.5V113.4" fill="none"/>
-    <path d="M101.97 109.5V113.4" fill="none"/>
-    <ellipse cx="123" cy="108" rx="9" ry="6" fill="#FFFFFF"/>
-    <path d="M120.03 109.5V113.4" fill="none"/>
-    <path d="M125.97 109.5V113.4" fill="none"/>
-    <ellipse cx="151" cy="36" rx="8" ry="8" fill="#F8DC8C"/>
-    <ellipse cx="151" cy="36" rx="4.4" ry="4.4" fill="#FDC46A" stroke="none"/>
-    <path d="M28 20L30.24 25.76L36 28L30.24 30.24L28 36L25.76 30.24L20 28L25.76 25.76Z" fill="#FDC46A" stroke="none"/>
-    <path d="M146 9L147.68 13.32L152 15L147.68 16.68L146 21L144.32 16.68L140 15L144.32 13.32Z" fill="#8CCFCB" stroke="none"/>
+    <!-- Loose Coin & Sparkles -->
+    <ellipse cx="128" cy="56" rx="8" ry="8" fill="#F8DC8C"/>
+    <ellipse cx="128" cy="56" rx="4.4" ry="4.4" fill="#FDC46A" stroke="none"/>
+    <path d="M40 24L42.24 29.76L48 32L42.24 34.24L40 40L37.76 34.24L32 32L37.76 29.76Z" fill="#FDC46A" stroke="none"/>
+    <path d="M121 22L122.68 26.32L127 28L122.68 29.68L121 34L119.32 29.68L115 28L119.32 26.32Z" fill="#8CCFCB" stroke="none"/>
   </g>
 </svg>

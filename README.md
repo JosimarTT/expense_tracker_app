@@ -1,4 +1,4 @@
-# Expense Tracker
+# Llamita
 
 A local-first expense tracker for Android and iOS, built with Flutter. Data
 is saved on the device in SQLite; there is no account, server, or network request.
@@ -79,8 +79,9 @@ Themes are in `lib/app/theme/app_theme.dart`, palettes in
 source of truth for visual rules; propose palette changes separately instead of
 changing its colors silently.
 
-Category icons, profile avatars, bottom-bar icons and the cat mascot are SVGs in
-`assets/images`, drawn for this app.
+Category icons, profile avatars, bottom-bar icons and the piggy bank are SVGs in
+`assets/images`, drawn for this app. The llama mascot is a WebP image there, made
+from artwork generated for this app and kept in `design`.
 
 Nunito is bundled in `assets/fonts` with its SIL Open Font License, so text never
 needs a network request.

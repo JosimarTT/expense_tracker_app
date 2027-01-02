@@ -22,7 +22,7 @@ class ExpenseTrackerApp extends ConsumerWidget {
     );
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      title: 'Expense Tracker',
+      title: 'Llamita',
       theme: AppTheme.build(palette, Brightness.light),
       darkTheme: AppTheme.build(palette, Brightness.dark),
       themeMode: switch (theme) {

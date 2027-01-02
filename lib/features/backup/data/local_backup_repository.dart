@@ -14,7 +14,7 @@ const _app = 'expense_tracker';
 /// Increase after any schema change, so older files are rejected, not misread.
 const backupFormatVersion = 5;
 
-const _notABackup = 'This file is not an Expense Tracker backup.';
+const _notABackup = 'This file is not a Llamita backup.';
 const _damaged = 'This backup is damaged or incomplete.';
 
 class LocalBackupRepository implements BackupRepository {
