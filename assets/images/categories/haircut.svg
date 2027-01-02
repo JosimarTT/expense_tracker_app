@@ -1,12 +1,20 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none">
   <g stroke="#4A3E36" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M12 5l18 25-5 4L11 10c-1-2-1-4 1-5z" fill="#B5DCF5"/>
-    <path d="M36 5L18 30l5 4 14-24c1-2 1-4-1-5z" fill="#B5DCF5"/>
-    <path d="M26 31l5 3M22 31l-5 3" fill="none" stroke-width="4"/>
-    <circle cx="34" cy="37.5" r="6.5" fill="#5FC2BC"/>
-    <circle cx="14" cy="37.5" r="6.5" fill="#5FC2BC"/>
-    <circle cx="34" cy="37.5" r="2.5" fill="#FFF6EA"/>
-    <circle cx="14" cy="37.5" r="2.5" fill="#FFF6EA"/>
-    <circle cx="24" cy="25" r="2" fill="#4A3E36" stroke="none"/>
+    <!-- Left Blade (Pointed tip, extends directly into right handle ring) -->
+    <path d="M13 6.5c2 0 4.2 1.4 5.3 3.3L31 30.5l-4.5 2.5L13 11.5c-.8-1.3-1.2-3.5 0-5z" fill="#6FA3E0"/>
+
+    <!-- Right Blade (Pointed tip, extends directly into left handle ring) -->
+    <path d="M35 6.5c-2 0-4.2 1.4-5.3 3.3L17 30.5l4.5 2.5L35 11.5c.8-1.3 1.2-3.5 0-5z" fill="#6FA3E0"/>
+
+    <!-- Left Handle Outer Ring -->
+    <circle cx="14.5" cy="36" r="7" fill="#F27988"/>
+    <circle cx="14.5" cy="36" r="2.8" fill="#FFF6EA"/>
+
+    <!-- Right Handle Outer Ring -->
+    <circle cx="33.5" cy="36" r="7" fill="#F27988"/>
+    <circle cx="33.5" cy="36" r="2.8" fill="#FFF6EA"/>
+
+    <!-- Center Pivot Screw -->
+    <circle cx="24" cy="23.5" r="2.2" fill="#FACF57" stroke-width="2"/>
   </g>
 </svg>

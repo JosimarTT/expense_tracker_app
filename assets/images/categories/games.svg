@@ -1,8 +1,23 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none">
   <g stroke="#4A3E36" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M15 13h18c7 0 10 8 11 17 1 8-6 11-10 5l-3-4H17l-3 4c-4 6-11 3-10-5 1-9 4-17 11-17z" fill="#BC90E3"/>
-    <path d="M15 18v8M11 22h8" fill="none" stroke="#4A3E36" stroke-width="3"/>
-    <circle cx="31" cy="24.5" r="2.6" fill="#FACF57" stroke="none"/>
-    <circle cx="36" cy="19.5" r="2.6" fill="#F47C68" stroke="none"/>
+    <!-- Subtle Top Cord -->
+    <path d="M24 14v-3.5c0-2 2-2.5 2-4.5" fill="none"/>
+
+    <!-- Slim Shoulder Bumpers (Warm Cream) -->
+    <path d="M12.5 14v-1a2 2 0 0 1 2-2h3.5a2 2 0 0 1 2 2v1" fill="#FFF6EA"/>
+    <path d="M28 14v-1a2 2 0 0 1 2-2h3.5a2 2 0 0 1 2 2v1" fill="#FFF6EA"/>
+
+    <!-- Plump Original Controller Body (Pastel Lavender) -->
+    <path d="M15 14h18c7 0 10 8 11 17 1 8-6 11-10 5l-3-4H17l-3 4c-4 6-11 3-10-5 1-9 4-17 11-17z" fill="#BC90E3"/>
+
+    <!-- Crisp D-Pad (Warm Cream) -->
+    <path d="M15 19.5v7M11.5 23h7" fill="none" stroke="#FFF6EA" stroke-width="2.8"/>
+
+    <!-- Center Pill Accent (Warm Cream) -->
+    <path d="M22.5 25.5h3" fill="none" stroke="#FFF6EA" stroke-width="2.2"/>
+
+    <!-- Borderless Pastel Action Buttons -->
+    <circle cx="30.5" cy="25" r="2.5" fill="#FACF57" stroke="none"/>
+    <circle cx="35.5" cy="20.5" r="2.5" fill="#F27988" stroke="none"/>
   </g>
 </svg>

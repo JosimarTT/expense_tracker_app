@@ -1,8 +1,20 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none">
   <g stroke="#4A3E36" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-    <circle cx="31" cy="12" r="5.5" fill="#F9A352"/>
-    <path d="M8 26l10-10c3-3 6-2 8 1l6 9" fill="none" stroke-width="4"/>
-    <path d="M4 30c5-4 8 4 13 0s9 4 14 0 8 4 13 0v12H4z" fill="#6FA3E0"/>
-    <path d="M11 37c3 2 6-2 9 0" fill="none" stroke="#FFFFFF" stroke-width="2.4"/>
+    <!-- Plump Swim Ring Outer Body (Warm Cream) -->
+    <circle cx="24" cy="22.5" r="15" fill="#FFF6EA"/>
+
+    <!-- Bold Coral Pink Stripes on Swim Ring (4 Cardinal Bands) -->
+    <path d="M21 7.8a15 15 0 0 1 6 0l-1 6.8a8 8 0 0 0-4 0l-1-6.8z" fill="#F27988"/>
+    <path d="M38.7 19.5a15 15 0 0 1 0 6l-6.8-1a8 8 0 0 0 0-4l6.8-1z" fill="#F27988"/>
+    <path d="M9.3 19.5a15 15 0 0 0 0 6l6.8-1a8 8 0 0 1 0-4l-6.8-1z" fill="#F27988"/>
+
+    <!-- Inner Hole of Swim Ring (Soft Sky Blue water showing inside) -->
+    <circle cx="24" cy="22.5" r="7" fill="#6FA3E0"/>
+
+    <!-- Gentle Pool Water Wave Across the Bottom (Soft Sky Blue) -->
+    <path d="M4 33.5c5-3 8.5 3 13.5 0s9 3 13.5 0 8.5 3 13 0v4.5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5v-4.5z" fill="#6FA3E0"/>
+
+    <!-- Crisp Cream Water Ripple Accent -->
+    <path d="M13 38.5c3.5 1.8 7-1.8 11 0s7.5-1.8 11 0" fill="none" stroke="#FFF6EA" stroke-width="2"/>
   </g>
 </svg>

@@ -1,9 +1,18 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none">
   <g stroke="#4A3E36" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M37 17h6v20a5 5 0 0 1-5 5" fill="#B5DCF5"/>
-    <path d="M5 8h32v29a5 5 0 0 0 5 5H10a5 5 0 0 1-5-5z" fill="#FFF6EA"/>
-    <rect x="11" y="14" width="20" height="6" rx="1" fill="#F47C68"/>
-    <rect x="11" y="25" width="8" height="9" rx="1" fill="#B5DCF5"/>
-    <path d="M24 26h7M24 33h7" fill="none"/>
+    <!-- Rolled Back Page Flap (Aligned seamlessly with bottom edge) -->
+    <path d="M36 16h5a2 2 0 0 1 2 2v20.5a3.5 3.5 0 0 1-3.5 3.5H36V16z" fill="#6FA3E0"/>
+
+    <!-- Main Newspaper Sheet (Bottom edge terminates cleanly at x=39.5) -->
+    <path d="M5 10a3 3 0 0 1 3-3h25a3 3 0 0 1 3 3v28.5a3.5 3.5 0 0 0 3.5 3.5H10.5A5.5 5.5 0 0 1 5 36.5V10z" fill="#FFF6EA"/>
+
+    <!-- Top Headline Banner (Coral Pink) -->
+    <rect x="10.5" y="13" width="20" height="6" rx="2" fill="#F27988"/>
+
+    <!-- Left Photo Box (Soft Sky Blue) -->
+    <rect x="10.5" y="24" width="8.5" height="9.5" rx="2" fill="#6FA3E0"/>
+
+    <!-- Right Article Text Lines -->
+    <path d="M23.5 25.5h7M23.5 31.5h7" fill="none"/>
   </g>
 </svg>

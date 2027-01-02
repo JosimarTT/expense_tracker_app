@@ -1,9 +1,16 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none">
   <g stroke="#4A3E36" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M10 5h21l7 7v31l-4.500-3-5 3-4.500-3-5 3-4.500-3-4.500 3z" fill="#FFF6EA"/>
-    <path d="M31 5v7h7" fill="none"/>
-    <path d="M30 19L18 33" fill="none" stroke-width="3"/>
-    <circle cx="18.5" cy="21" r="3.5" fill="#F47C68"/>
-    <circle cx="29.5" cy="31" r="3.5" fill="#F47C68"/>
+    <!-- Plump Receipt Body (Warm Cream with Rounded Top-Left Corner & Even Bottom Zigzag) -->
+    <path d="M10 8a3 3 0 0 1 3-3h18l7 7v30.5l-4.6-2.5-4.7 2.5-4.7-2.5-4.7 2.5-4.7-2.5L10 42.5V8z" fill="#FFF6EA"/>
+
+    <!-- Folded Top-Right Dog-Ear Flap (Sunny Yellow for crisp pastel color pop) -->
+    <path d="M31 5v5a2 2 0 0 0 2 2h5L31 5z" fill="#FACF57"/>
+
+    <!-- Clean Percent Slash (Matches 2.4px stroke weight so it doesn't look bulky) -->
+    <path d="M29.5 19.5l-11 13" fill="none" stroke-width="2.4"/>
+
+    <!-- Plump Coral-Pink Percent Circles -->
+    <circle cx="18.5" cy="21.5" r="3.3" fill="#F27988"/>
+    <circle cx="29.5" cy="30.5" r="3.3" fill="#F27988"/>
   </g>
 </svg>

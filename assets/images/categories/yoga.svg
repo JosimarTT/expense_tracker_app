@@ -1,7 +1,20 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none">
   <g stroke="#4A3E36" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-    <circle cx="24" cy="10" r="5.5" fill="#F9A352"/>
-    <path d="M24 17c-6 0-8 5-9 11l-7 5 3 3 9-5 1-5v7h6v-7l1 5 9 5 3-3-7-5c-1-6-3-11-9-11z" fill="#BC90E3"/>
-    <path d="M7 39c5-6 12-6 17-3 5-3 12-3 17 3-5 4-12 4-17 1-5 3-12 3-17-1z" fill="#5FC2BC"/>
+    <!-- Yoga Mat Base -->
+    <rect x="6" y="38.5" width="36" height="4.5" rx="2.25" fill="#7AD39B"/>
+
+    <!-- Crossed Lotus Legs -->
+    <path d="M9 34.5c0-2.8 6-4.5 15-4.5s15 1.7 15 4.5c0 2.4-5 3.8-15 3.8S9 36.9 9 34.5z" fill="#6FA3E0"/>
+    <path d="M21 34.5c2 1 4 1 6 0" fill="none" stroke-width="2"/>
+
+    <!-- Torso & Arms (Rounded sleeve cuffs + clean waist flush at y=30) -->
+    <path d="M21 16.5h6c3 0 5 1.8 6.5 4.3l6 9.5a2.2 2.2 0 0 1-3.6 2.5L28 23v7h-8v-7l-7.9 9.8a2.2 2.2 0 0 1-3.6-2.5l6-9.5c1.5-2.5 3.5-4.3 6.5-4.3z" fill="#BC90E3"/>
+
+    <!-- Hands Capping the Sleeve Ends -->
+    <circle cx="9.8" cy="32" r="2.5" fill="#FAD2A8"/>
+    <circle cx="38.2" cy="32" r="2.5" fill="#FAD2A8"/>
+
+    <!-- Head -->
+    <circle cx="24" cy="10.5" r="4.8" fill="#FAD2A8"/>
   </g>
 </svg>

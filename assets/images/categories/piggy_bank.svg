@@ -1,14 +1,34 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none">
   <g stroke="#4A3E36" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M13 34v8h6v-5M31 37v5h6v-9" fill="#EC85B0"/>
-    <path d="M42 24c3 0 3-4 1-4" fill="none"/>
-    <ellipse cx="25" cy="27" rx="18" ry="13" fill="#EC85B0"/>
-    <path d="M12 18l-1-9 10 6" fill="#EC85B0"/>
-    <ellipse cx="9.5" cy="28" rx="5.5" ry="5" fill="#FFF6EA"/>
-    <circle cx="8" cy="28" r="1.2" fill="#4A3E36" stroke="none"/>
-    <circle cx="11.5" cy="28" r="1.2" fill="#4A3E36" stroke="none"/>
-    <circle cx="17" cy="22" r="2" fill="#4A3E36" stroke="none"/>
-    <path d="M23 18h10" fill="none"/>
-    <circle cx="28" cy="8" r="5" fill="#FACF57"/>
+    <!-- Back Ear (Tucked behind the head for 3/4 depth) -->
+    <path d="M18 16c-1.2-3.8 1.5-6.5 4.8-4.8l2 2" fill="#F27988"/>
+
+    <!-- Stubby Rounded Legs -->
+    <rect x="14.5" y="36" width="5.5" height="6.5" rx="2.75" fill="#F27988"/>
+    <rect x="29.5" y="36" width="5.5" height="6.5" rx="2.75" fill="#F27988"/>
+
+    <!-- Cute Curly Tail -->
+    <path d="M41.5 26c2.5-.5 3.5-2.5 2-3.5s-3 1-1.5 2.5" fill="none"/>
+
+    <!-- Gold Coin Dropping Into Top Slot (Drawn behind body so bottom tucks in) -->
+    <circle cx="29.5" cy="9.5" r="5" fill="#FACF57"/>
+
+    <!-- Plump Side-Perspective Piggy Body (Soft Coral Pink) -->
+    <ellipse cx="25" cy="27" rx="17" ry="12.5" fill="#F27988"/>
+
+    <!-- Front Ear (Overlapping top-left of head cleanly) -->
+    <path d="M12.5 18.5c-2.2-3.5 0-7.5 3.8-6l3.2 2.2" fill="#F27988"/>
+
+    <!-- Top Coin Slot -->
+    <path d="M26 18h7" fill="none" stroke-width="2.5"/>
+
+    <!-- Happy Kawaii Eye -->
+    <circle cx="16.5" cy="23.5" r="2" fill="#4A3E36" stroke="none"/>
+
+    <!-- Soft Cream Piggy Snout -->
+    <ellipse cx="10" cy="28" rx="5.5" ry="4.6" fill="#FFF6EA"/>
+    <!-- Nostrils -->
+    <circle cx="8.3" cy="28" r="1.2" fill="#4A3E36" stroke="none"/>
+    <circle cx="11.7" cy="28" r="1.2" fill="#4A3E36" stroke="none"/>
   </g>
 </svg>

@@ -1,8 +1,17 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none">
   <g stroke="#4A3E36" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M24 36C12 34 6 26 5 17c9 0 16 5 19 19z" fill="#EC85B0"/>
-    <path d="M24 36c12-2 18-10 19-19-9 0-16 5-19 19z" fill="#EC85B0"/>
-    <path d="M24 36c-9-8-9-20 0-29 9 9 9 21 0 29z" fill="#FFF6EA"/>
-    <path d="M8 41c10-4 22-4 32 0" fill="none" stroke="#4A3E36"/>
+    <!-- Outer Base Lotus Leaves (Soft Mint Green for calm spa feel) -->
+    <path d="M24 36c-11 0-18-5-19-12 7 0 13 3.5 19 12z" fill="#7AD39B"/>
+    <path d="M24 36c11 0 18-5 19-12-7 0-13 3.5-19 12z" fill="#7AD39B"/>
+
+    <!-- Left & Right Middle Petals (Soft Coral Pink) -->
+    <path d="M24 36c-10-2-15-10-14-19 8 1 13 7 14 19z" fill="#F27988"/>
+    <path d="M24 36c10-2 15-10 14-19-8 1-13 7-14 19z" fill="#F27988"/>
+
+    <!-- Center Plump Lotus Petal (Warm Cream) -->
+    <path d="M24 36c-8-7.5-8-18.5 0-26.5 8 8 8 19 0 26.5z" fill="#FFF6EA"/>
+
+    <!-- Gentle Water Ripple Line Beneath -->
+    <path d="M10 41c9-2.5 19-2.5 28 0" fill="none"/>
   </g>
 </svg>

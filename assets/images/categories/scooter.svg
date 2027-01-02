@@ -1,8 +1,23 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none">
   <g stroke="#4A3E36" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M32 9h8M34 9l6 28" fill="none"/>
-    <rect x="9" y="31" width="28" height="5" rx="2.5" fill="#5FC2BC"/>
-    <circle cx="11" cy="39" r="4.5" fill="#FACF57"/>
-    <circle cx="39" cy="39" r="4.5" fill="#FACF57"/>
+    <!-- Rear Wheel (Sunny Yellow with Borderless Cream Hub) -->
+    <circle cx="11.5" cy="37.5" r="5" fill="#FACF57"/>
+    <circle cx="11.5" cy="37.5" r="1.7" fill="#FFF6EA" stroke="none"/>
+
+    <!-- Front Wheel (Sunny Yellow with Borderless Cream Hub) -->
+    <circle cx="37.5" cy="37.5" r="5" fill="#FACF57"/>
+    <circle cx="37.5" cy="37.5" r="1.7" fill="#FFF6EA" stroke="none"/>
+
+    <!-- Steering Stem (Stops cleanly at the top rim of the front wheel, no bleed!) -->
+    <path d="M32 11.5l4.4 21" fill="none"/>
+
+    <!-- Wider Handlebar Grip (Coral Pink stays crisp inside border) -->
+    <rect x="28.5" y="8" width="8.5" height="4.8" rx="2.4" fill="#F27988"/>
+
+    <!-- Plump Foot Deck (Clean, wide rounded pill with zero narrow neck pinch) -->
+    <rect x="8.5" y="30.5" width="27" height="5.2" rx="2.6" fill="#6FA3E0"/>
+
+    <!-- Subtle Borderless Cream Grip Accent on Top of Deck -->
+    <path d="M12.5 30.5h14" fill="none" stroke="#FFF6EA" stroke-width="1.8"/>
   </g>
 </svg>

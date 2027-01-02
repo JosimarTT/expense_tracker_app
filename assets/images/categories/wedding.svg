@@ -1,10 +1,14 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none">
-  <g stroke="#4A3E36" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-    <circle cx="17" cy="30" r="11.5" fill="#FACF57"/>
-    <circle cx="17" cy="30" r="7" fill="#FFF6EA"/>
-    <circle cx="31" cy="30" r="11.5" fill="#FACF57"/>
-    <circle cx="31" cy="30" r="7" fill="#FFF6EA"/>
-    <path d="M18.500 24c2 3 2 9 0 12" fill="none" stroke="#4A3E36"/>
-    <path d="M27 11l4-5 4 5-4 6z" fill="#B5DCF5"/>
+  <g stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="18.5" cy="31" r="9.5" stroke="#4A3E36" stroke-width="7.2"/>
+    <circle cx="18.5" cy="31" r="9.5" stroke="#FACF57" stroke-width="2.6"/>
+    <circle cx="29.5" cy="31" r="9.5" stroke="#4A3E36" stroke-width="7.2"/>
+    <circle cx="29.5" cy="31" r="9.5" stroke="#FACF57" stroke-width="2.6"/>
+    <!-- The left ring crosses over at the top. The yellow runs past the outline to hide its ends. -->
+    <path d="M16.85 21.644A9.5 9.5 0 0 1 27.676 28.541" stroke="#4A3E36" stroke-width="7.2" stroke-linecap="butt"/>
+    <path d="M15.881 21.868A9.5 9.5 0 0 1 27.883 29.514" stroke="#FACF57" stroke-width="2.6" stroke-linecap="butt"/>
+    <path d="M22.5 12.5L26 8h7l3.5 4.5-7 7z" fill="#6FA3E0" stroke="#4A3E36" stroke-width="2.4"/>
+    <path d="M22.5 12.5h14" stroke="#4A3E36" stroke-width="2.4"/>
+    <path d="M26.5 10.2H29" stroke="#FFF6EA" stroke-width="1.8"/>
   </g>
 </svg>
