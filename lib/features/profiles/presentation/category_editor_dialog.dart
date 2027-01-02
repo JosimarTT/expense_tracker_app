@@ -52,6 +52,8 @@ class _CategoryEditorDialogState extends ConsumerState<CategoryEditorDialog> {
   final _nameKey = GlobalKey();
   final _limitKey = GlobalKey();
   final _goalKey = GlobalKey();
+  final _errorKey = GlobalKey();
+  final _iconScroll = ScrollController();
   bool _saving = false;
   String? _error;
   String? _nameError;
@@ -63,6 +65,7 @@ class _CategoryEditorDialogState extends ConsumerState<CategoryEditorDialog> {
     _name.dispose();
     _limit.dispose();
     _goal.dispose();
+    _iconScroll.dispose();
     super.dispose();
   }
 
@@ -225,6 +228,7 @@ class _CategoryEditorDialogState extends ConsumerState<CategoryEditorDialog> {
           _saving = false;
           _error = 'Could not save category: ${errorMessage(error)}';
         });
+        await _reveal(_errorKey);
       }
     }
   }
@@ -242,6 +246,49 @@ class _CategoryEditorDialogState extends ConsumerState<CategoryEditorDialog> {
     ),
     icon: CategoryAvatar(iconKey: key, colorArgb: _color),
   );
+
+  /// The icons in their own scrolling window, so the fields stay in view.
+  Widget _iconWindow() {
+    final theme = Theme.of(context);
+    final side =
+        theme.inputDecorationTheme.enabledBorder?.borderSide ??
+        BorderSide(color: theme.colorScheme.outlineVariant);
+    final radius = BorderRadius.circular(20);
+    return DecoratedBox(
+      key: const Key('category-icons'),
+      position: DecorationPosition.foreground,
+      decoration: BoxDecoration(
+        border: Border.fromBorderSide(side),
+        borderRadius: radius,
+      ),
+      child: ClipRRect(
+        borderRadius: radius,
+        child: Scrollbar(
+          controller: _iconScroll,
+          thumbVisibility: true,
+          child: SingleChildScrollView(
+            controller: _iconScroll,
+            padding: const EdgeInsets.all(12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                for (final (index, MapEntry(key: group, value: keys))
+                    in CategoryOptions.iconGroups.entries.indexed) ...[
+                  if (index > 0) const SizedBox(height: 8),
+                  Text(group, style: theme.textTheme.bodyMedium),
+                  const SizedBox(height: 4),
+                  Wrap(
+                    spacing: 4,
+                    children: [for (final key in keys) _iconOption(key)],
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) => AdaptiveForm(
@@ -385,27 +432,20 @@ class _CategoryEditorDialogState extends ConsumerState<CategoryEditorDialog> {
               ),
           ],
         ),
-        const SizedBox(height: 16),
-        Text('Icon', style: Theme.of(context).textTheme.labelLarge),
-        for (final MapEntry(key: group, value: keys)
-            in CategoryOptions.iconGroups.entries) ...[
-          const SizedBox(height: 8),
-          Text(group, style: Theme.of(context).textTheme.bodyMedium),
-          const SizedBox(height: 4),
-          Wrap(
-            spacing: 4,
-            children: [for (final key in keys) _iconOption(key)],
-          ),
-        ],
         if (_error != null) ...[
           const SizedBox(height: 16),
           Text(
             _error!,
+            key: _errorKey,
             style: TextStyle(color: Theme.of(context).colorScheme.error),
           ),
         ],
+        const SizedBox(height: 16),
+        Text('Icon', style: Theme.of(context).textTheme.labelLarge),
+        const SizedBox(height: 8),
       ],
     ),
+    fill: _iconWindow(),
     actions: [
       TextButton(
         onPressed: _saving ? null : () => Navigator.pop(context),

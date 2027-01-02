@@ -481,6 +481,33 @@ void main() {
     },
   );
 
+  testWidgets('A failed save shows its error without scrolling', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.runAsync(
+      () => db.customStatement(
+        'CREATE TRIGGER fail_save BEFORE INSERT ON categories '
+        "BEGIN SELECT RAISE(ABORT, 'nope'); END",
+      ),
+    );
+
+    await open(tester, const CategoryEditorDialog(profile: profile));
+    await tester.enterText(find.byType(TextField).first, 'Coffee');
+    await tester.tap(find.text('Save category'));
+    await settle(tester);
+
+    expect(
+      find.textContaining('Could not save category').hitTestable(),
+      findsOneWidget,
+    );
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pumpAndSettle();
+  });
+
   testWidgets('The monthly limit is checked, stored, prefilled and dropped', (
     tester,
   ) async {

@@ -18,10 +18,18 @@ const profile = LocalProfile(
   currencyScale: 2,
 );
 
+/// Tall enough to show the icon window under the form's fields.
+void tallView(WidgetTester tester) {
+  tester.view.physicalSize = const Size(800, 1000);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+}
+
 void main() {
   testWidgets(
     'Category picker and name field share the selected icon and color',
     (tester) async {
+      tallView(tester);
       await tester.pumpWidget(
         ProviderScope(
           child: MaterialApp(
@@ -94,6 +102,7 @@ void main() {
   testWidgets('Icons are grouped and one of the last group can be chosen', (
     tester,
   ) async {
+    tallView(tester);
     final semantics = tester.ensureSemantics();
     await tester.pumpWidget(
       ProviderScope(

@@ -461,6 +461,11 @@ void main() {
     final iconOption = find.byKey(
       const ValueKey('category-icon-subscriptions'),
     );
+    // The icon window starts below the fold on this short screen.
+    await tester.ensureVisible(
+      find.byKey(const Key('category-icons'), skipOffstage: false),
+    );
+    await tester.pumpAndSettle();
     await tester.ensureVisible(iconOption);
     await tester.tap(iconOption);
     await tester.pumpAndSettle();

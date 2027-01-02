@@ -262,7 +262,11 @@ void main() {
               .hasFocus,
           isTrue,
         );
-        final button = find.widgetWithText(FilledButton, save);
+        final button = find.widgetWithText(
+          FilledButton,
+          save,
+          skipOffstage: false,
+        );
         // Pinned at normal text sizes; reached by scrolling at large ones.
         if (scale > 1) await tester.ensureVisible(button);
         await tester.pumpAndSettle();
@@ -301,6 +305,50 @@ void main() {
     expect(secondRow.top - swatches.first.bottom, 8);
     await close(tester);
   });
+
+  for (final width in [390.0, 800.0]) {
+    testWidgets('Category icons scroll under still fields at $width', (
+      tester,
+    ) async {
+      tester.view.physicalSize = Size(width, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await pump(
+        tester,
+        MaterialApp(
+          theme: AppTheme.light,
+          home: const Scaffold(body: CategoryManagerPage(profile: profile)),
+        ),
+      );
+      await tester.tap(find.text('Add category'));
+      await settle(tester);
+
+      final window = find.byKey(const Key('category-icons'));
+      final name = find.byType(TextField).first;
+      final before = (tester.getRect(name), tester.getRect(window));
+      final last = find.byKey(
+        ValueKey('category-icon-${CategoryOptions.iconKeys.last}'),
+      );
+      expect(
+        before.$2.height,
+        greaterThanOrEqualTo(AdaptiveForm.minFillHeight),
+      );
+      expect(last.hitTestable(), findsNothing);
+
+      await tester.drag(
+        find.descendant(of: window, matching: find.byType(Scrollable)),
+        const Offset(0, -5000),
+      );
+      await tester.pumpAndSettle();
+      expect(last.hitTestable(), findsOneWidget);
+      expect((tester.getRect(name), tester.getRect(window)), before);
+      expect(
+        before.$2.bottom,
+        lessThanOrEqualTo(tester.getRect(find.text('Save category')).top),
+      );
+      await close(tester);
+    });
+  }
 
   for (final (name, form) in <(String, Widget)>[
     (

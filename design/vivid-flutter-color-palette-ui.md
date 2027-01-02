@@ -470,7 +470,13 @@ instruction that all current buttons already implement one.
   fit beside the others. Tapping one closes the keyboard. The schedule and category
   forms keep their type dropdowns.
 - The category form shows Color, then Icon. Icons are grouped by theme under
-  `bodyMedium` titles, all visible, in the chosen color.
+  `bodyMedium` titles, in the chosen color, inside a window that scrolls on its
+  own so the fields stay in view. The window takes the height left under the
+  "Icon" label (`AdaptiveForm.fill`), at least 112px. It has 12px padding, 20px
+  corners, the input resting border and an always-visible scrollbar. The form
+  itself scrolls only when the fields and that minimum do not fit, as with the
+  keyboard open, large text or a short screen. A save error shows above the
+  "Icon" label.
 - Pick dates with `DateField`: an input with a label, the date and a calendar
   icon, tappable as a whole. An optional date has a clear button. Do not use a
   text button for a date.

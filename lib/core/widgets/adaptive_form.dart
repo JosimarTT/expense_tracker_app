@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:material_ui/material_ui.dart';
 
 /// Opens a form as a bottom sheet on narrow screens and as a dialog otherwise.
@@ -53,6 +55,7 @@ class AdaptiveForm extends StatelessWidget {
     required this.actions,
     required this.saving,
     this.dialogWidth,
+    this.fill,
     super.key,
   });
 
@@ -60,6 +63,11 @@ class AdaptiveForm extends StatelessWidget {
 
   /// Scrolled by this widget.
   final Widget content;
+
+  /// Shown under [content] at the height left over, and at least
+  /// [minFillHeight]. It scrolls itself.
+  final Widget? fill;
+  static const minFillHeight = 112.0;
   final List<Widget> actions;
 
   /// Blocks system back while true.
@@ -75,7 +83,7 @@ class AdaptiveForm extends StatelessWidget {
             title: Text(title),
             content: SizedBox(
               width: dialogWidth,
-              child: _FormScrollView(child: content),
+              child: _FormScrollView(fill: fill, child: content),
             ),
             actions: actions,
           ),
@@ -107,6 +115,8 @@ class AdaptiveForm extends StatelessWidget {
             children: [
               Flexible(
                 child: _FormScrollView(
+                  fill: fill,
+                  footer: pinActions ? null : actionBar,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
@@ -116,7 +126,6 @@ class AdaptiveForm extends StatelessWidget {
                       ),
                       const SizedBox(height: 16),
                       content,
-                      if (!pinActions) actionBar,
                     ],
                   ),
                 ),
@@ -133,14 +142,44 @@ class AdaptiveForm extends StatelessWidget {
 /// Scrolls the fields, and lets a selection badge at the edge of a field extend
 /// into the side padding instead of being cut off.
 class _FormScrollView extends StatelessWidget {
-  const _FormScrollView({required this.child});
+  const _FormScrollView({required this.child, this.fill, this.footer});
 
   final Widget child;
+  final Widget? fill;
+  final Widget? footer;
 
   @override
   Widget build(BuildContext context) => ClipRect(
     clipper: const _SideOverflowClipper(),
-    child: SingleChildScrollView(clipBehavior: Clip.none, child: child),
+    child: fill == null
+        // Always a column, so the fields keep their state when the footer
+        // comes and goes with the keyboard.
+        ? SingleChildScrollView(
+            clipBehavior: Clip.none,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [child, ?footer],
+            ),
+          )
+        : CustomScrollView(
+            clipBehavior: Clip.none,
+            slivers: [
+              SliverToBoxAdapter(child: child),
+              SliverLayoutBuilder(
+                builder: (context, constraints) => SliverToBoxAdapter(
+                  child: SizedBox(
+                    height: max(
+                      AdaptiveForm.minFillHeight,
+                      constraints.viewportMainAxisExtent -
+                          constraints.precedingScrollExtent,
+                    ),
+                    child: fill,
+                  ),
+                ),
+              ),
+              if (footer != null) SliverToBoxAdapter(child: footer),
+            ],
+          ),
   );
 }
 
