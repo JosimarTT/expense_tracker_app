@@ -265,6 +265,8 @@ class _TransactionDialogState extends ConsumerState<TransactionDialog> {
           children: [
             Text('Category', style: Theme.of(context).textTheme.labelLarge),
             CategoryGrid(
+              // A new type opens its window at its own selection.
+              key: ValueKey(_type),
               categories: [
                 for (final category in _selectableCategories)
                   if (category.type == _type) category,

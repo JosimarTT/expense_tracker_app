@@ -252,7 +252,8 @@ void main() {
       );
       final badge = tester.getRect(find.byType(SelectionBadge));
       final gridRight = tester.getRect(find.byType(CategoryGrid)).right;
-      expect(badge.right, closeTo(gridRight + 5, 0.01));
+      // Inside the window's 12px padding.
+      expect(badge.right, closeTo(gridRight - 7, 0.01));
 
       final view = tester.binding.renderViews.single;
       final pixels = (await tester.runAsync(() async {

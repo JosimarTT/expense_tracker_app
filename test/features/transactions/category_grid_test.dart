@@ -96,9 +96,9 @@ void main() {
   testWidgets('Only the selected tile has a border and a corner check', (
     tester,
   ) async {
-    // Two rows of three: a one-letter tile is 69px wide.
+    // Two rows of three: a one-letter tile is 69px wide, plus 24 of padding.
     final names = ['A', 'B', 'C', 'D', 'E', 'F'];
-    await show(tester, names, width: 230);
+    await show(tester, names, width: 250);
     expect(columns(tester, names), 3);
     BorderSide border(String name) {
       final material = tester.widget<Material>(
@@ -152,17 +152,19 @@ void main() {
     );
   });
 
-  testWidgets('Tinted tiles are as wide as their names and flow', (
+  testWidgets('Tinted tiles are flow, and fill every row but the last', (
     tester,
   ) async {
     // The test font is as wide as it is high: 13px a letter.
     const names = ['Food', 'Car', 'Groceries', 'Gym'];
     await show(tester, names);
-    // 6 + 32 + 6 + the name + 12.
-    expect(tester.getSize(tile('Food')).width, closeTo(108, 2));
-    expect(tester.getSize(tile('Car')).width, closeTo(95, 2));
+    // A tile needs 6 + 32 + 6 + its name + 12, and the window pads by 12.
     expect(columns(tester, names), 2);
-    expect(tester.getRect(tile('Groceries')).left, 0);
+    expect(tester.getRect(tile('Food')).left, 12);
+    expect(tester.getRect(tile('Car')).right, closeTo(330, 0.01));
+    expect(tester.getRect(tile('Groceries')).left, 12);
+    // The last row keeps the natural widths.
+    expect(tester.getSize(tile('Gym')).width, closeTo(95, 2));
     final icon = tester.getRect(
       find.descendant(of: tile('Food'), matching: find.byType(CategoryAvatar)),
     );
@@ -195,5 +197,37 @@ void main() {
     await tester.longPress(tile(long));
     await tester.pumpAndSettle();
     expect(find.text(long), findsNWidgets(2));
+  });
+
+  testWidgets('Three rows show, and the window opens at the selection', (
+    tester,
+  ) async {
+    final window = find.byType(Scrollbar);
+    await show(tester, ['Food', 'Car']);
+    expect(tester.getSize(window).height, 72);
+
+    // One long name to a row, with the last one selected.
+    final names = [for (var i = 0; i < 6; i++) 'Category number $i'];
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        home: Scaffold(
+          body: Center(
+            child: SizedBox(
+              width: 300,
+              child: CategoryGrid(
+                categories: [for (final name in names) category(name)],
+                selectedId: names.last,
+                onSelected: (_) {},
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.getSize(window).height, 184);
+    expect(tile(names.last).hitTestable(), findsOneWidget);
+    expect(tile(names.first).hitTestable(), findsNothing);
   });
 }

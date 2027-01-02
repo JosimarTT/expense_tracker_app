@@ -455,10 +455,13 @@ instruction that all current buttons already implement one.
   name, a 6px icon gap, 16px corners, a minimum height of 48 and the category's
   row tint (3.6). The selected tile keeps its tint and adds a 2px `primary` border
   and the selection badge (6.2), which overlaps the top-right corner by 5px as on
-  avatar cards (7.1). Selecting moves no content. Each tile is as wide as its name
-  needs, and tiles flow from the left into as many rows as needed, with 8px gaps,
-  so the badge touches no neighbor. A name wraps only when its tile would be wider
-  than the form; there is no ellipsis. The category form limits a name to 30
+  avatar cards (7.1). Selecting moves no content. Tiles flow into rows with 8px
+  gaps, so the badge touches no neighbor, as many to a row as fit with their whole
+  names. The tiles of every row but the last share its spare width equally. A name
+  wraps only when its tile would be wider than the row; there is no ellipsis. The
+  tiles sit in a window like the category form's icon window (12px padding, 20px
+  corners, the input resting border, an always-visible scrollbar) that is as high
+  as its rows, up to 184px (three rows), and opens scrolled to the selection. The category form limits a name to 30
   characters. A long press shows the full name. Tapping a tile closes the keyboard.
 - The transaction form chooses its type with a switch (`TransactionTypeSwitch`, a
   Material `SegmentedButton`), the first field, at the form's width: Income,
