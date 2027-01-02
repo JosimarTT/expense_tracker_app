@@ -5,7 +5,6 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/widgets/selected_row_fill.dart';
 import '../../../core/widgets/text_width.dart';
 import '../domain/financial_transaction.dart';
-import 'transaction_type_icon.dart';
 
 /// Shows every offered type, so that changing it takes a single tap.
 class TransactionTypeSwitch extends StatelessWidget {
@@ -22,12 +21,7 @@ class TransactionTypeSwitch extends StatelessWidget {
   /// Null disables the switch.
   final ValueChanged<TransactionType>? onChanged;
 
-  static const _sidePadding = 4.0;
-
-  static const _iconGap = 8.0;
-
-  /// The type icon and the gap to its label.
-  static const _iconWidth = 24.0 + _iconGap;
+  static const _sidePadding = 8.0;
 
   @override
   Widget build(BuildContext context) {
@@ -45,16 +39,15 @@ class TransactionTypeSwitch extends StatelessWidget {
         builder: (context, constraints) => SegmentedButton<TransactionType>(
           // Stacked rather than labels broken inside a word.
           direction:
-              (widest + _iconWidth + 2 * _sidePadding) * types.length >
-                  constraints.maxWidth
+              (widest + 2 * _sidePadding) * types.length > constraints.maxWidth
               ? Axis.vertical
               : Axis.horizontal,
           segments: [
             for (final type in types)
-              ButtonSegment(value: type, label: _label(type)),
+              ButtonSegment(value: type, label: Text(type.label)),
           ],
           selected: {selected},
-          // `selectedIcon` would replace the side padding with a wider one.
+          // The fill alone marks the selection, so the labels keep their room.
           showSelectedIcon: false,
           onSelectionChanged: onChanged == null
               ? null
@@ -79,15 +72,4 @@ class TransactionTypeSwitch extends StatelessWidget {
       ),
     );
   }
-
-  Widget _label(TransactionType type) => type != selected
-      ? Text(type.label)
-      : Row(
-          mainAxisSize: MainAxisSize.min,
-          spacing: _iconGap,
-          children: [
-            TransactionTypeIcon(type: type),
-            Flexible(child: Text(type.label)),
-          ],
-        );
 }

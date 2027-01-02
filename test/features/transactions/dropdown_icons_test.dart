@@ -54,7 +54,7 @@ void main() {
   String categoryIcon(WidgetTester tester) =>
       tester.widget<CategoryAvatar>(find.byType(CategoryAvatar)).iconKey;
 
-  testWidgets('Transaction form shows the icon of the chosen type', (
+  testWidgets('Transaction form type switch has no icon', (
     tester,
   ) async {
     await show(
@@ -64,14 +64,12 @@ void main() {
     final types = find.byType(SegmentedButton<TransactionType>);
     Finder inSwitch(IconData icon) =>
         find.descendant(of: types, matching: find.byIcon(icon));
-    expect(inSwitch(Icons.call_made_rounded), findsOneWidget);
-    expect(inSwitch(Icons.call_received_rounded), findsNothing);
+    expect(inSwitch(Icons.call_made_rounded), findsNothing);
     expect(categoryIcon(tester), 'food');
 
     await tester.tap(find.text('Income'));
     await tester.pumpAndSettle();
-    expect(inSwitch(Icons.call_received_rounded), findsOneWidget);
-    expect(inSwitch(Icons.call_made_rounded), findsNothing);
+    expect(inSwitch(Icons.call_received_rounded), findsNothing);
     expect(categoryIcon(tester), 'salary');
   });
 

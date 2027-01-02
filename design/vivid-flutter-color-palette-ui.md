@@ -466,8 +466,8 @@ instruction that all current buttons already implement one.
 - The transaction form chooses its type with a switch (`TransactionTypeSwitch`, a
   Material `SegmentedButton`), the first field, at the form's width: Income,
   Expense and Savings in `bodyLarge`, without the types that have no active
-  category. The selected segment has the picker's selected fill and the type's icon
-  (`TransactionTypeIcon`) in place of the check. It has 16px corners, the input
+  category. The selected segment has the picker's selected fill, with no check or
+  icon. It has 16px corners, the input
   resting border and a minimum height of 48. Segments stack when a label does not
   fit beside the others. Tapping one closes the keyboard. The schedule and category
   forms keep their type dropdowns.
