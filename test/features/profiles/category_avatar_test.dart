@@ -210,14 +210,17 @@ void main() {
       '#4A3E36',
       '#FFFFFF',
     };
+    final unapproved = <String, Set<String>>{};
     for (final key in CategoryOptions.iconKeys) {
       final asset = categoryIconAsset(key);
       final colors = RegExp('#[0-9A-F]{6}')
           .allMatches(File(asset).readAsStringSync())
           .map((match) => match[0]!)
           .toSet();
-      expect(colors.difference(allowed), isEmpty, reason: asset);
+      final extra = colors.difference(allowed);
+      if (extra.isNotEmpty) unapproved[key] = extra;
     }
+    expect(unapproved, isEmpty);
   });
 
   testWidgets('A category tile has a deeper version of its color', (

@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none">
   <g stroke="#4A3E36" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-    <!-- Left/Far Ear (Soft Pink #EBA9C4, anchored cleanly on upper-left head curve) -->
-    <path d="M9.5 22c-1.8-3.2-1.5-6.5.5-6.8 1.8 0 3.8 1.6 4.8 3.8Z" fill="#EBA9C4"/>
+    <!-- Left/Far Ear (Soft Pink #EC85B0, anchored cleanly on upper-left head curve) -->
+    <path d="M9.5 22c-1.8-3.2-1.5-6.5.5-6.8 1.8 0 3.8 1.6 4.8 3.8Z" fill="#EC85B0"/>
 
     <!-- Compact Curly Tail -->
     <path d="M41.5 31c2.2-.3 3.3-2 2.2-3.1-.9-.8-2 .3-1.2 1.2.7.8 2.3.4 2.7-.9" fill="none" stroke-width="2.1"/>
@@ -9,15 +9,15 @@
     <!-- Plump 3/4 Piggy Body (Exact Pastel Piggy Pink #FDC9BD from your illustration) -->
     <path d="M6 30.5C6 21.5 13.5 16.5 23.5 16.5S41.5 22.2 41.5 31c0 4.5-2 7.5-5.2 9.5v2.2c0 1-.6 1.6-1.6 1.6h-3.6c-1 0-1.6-.6-1.6-1.6v-.5H17v.5c0 1-.6 1.6-1.6 1.6h-3.6c-1 0-1.6-.6-1.6-1.6v-2.6C7.5 38 6 34.5 6 30.5Z" fill="#FDC9BD"/>
 
-    <!-- Right/Near Ear (Soft Pink #EBA9C4) -->
-    <path d="M16 19.2c-.5-3.2 1.1-5.8 3-5.5 1.6.3 3.2 2.4 3.5 5Z" fill="#EBA9C4"/>
+    <!-- Right/Near Ear (Soft Pink #EC85B0) -->
+    <path d="M16 19.2c-.5-3.2 1.1-5.8 3-5.5 1.6.3 3.2 2.4 3.5 5Z" fill="#EC85B0"/>
 
     <!-- Far Eye & Near Eye -->
     <circle cx="9.2" cy="27" r="1.4" fill="#4A3E36" stroke="none"/>
     <circle cx="18.2" cy="27" r="1.5" fill="#4A3E36" stroke="none"/>
 
-    <!-- Centered 3/4 Snout (Warm Coral-Peach #F79C8C from your illustration) -->
-    <ellipse cx="12.6" cy="31.2" rx="4.2" ry="3.4" fill="#F79C8C" stroke-width="2.1"/>
+    <!-- Centered 3/4 Snout (Warm Coral-Peach #F47C68 from your illustration) -->
+    <ellipse cx="12.6" cy="31.2" rx="4.2" ry="3.4" fill="#F47C68" stroke-width="2.1"/>
     <circle cx="11.3" cy="31.2" r="0.9" fill="#4A3E36" stroke="none"/>
     <circle cx="13.9" cy="31.2" r="0.9" fill="#4A3E36" stroke="none"/>
 

@@ -12,7 +12,7 @@
     <path d="M32 11.5l4.4 21" fill="none"/>
 
     <!-- Wider Handlebar Grip (Coral Pink stays crisp inside border) -->
-    <rect x="28.5" y="8" width="8.5" height="4.8" rx="2.4" fill="#F27988"/>
+    <rect x="28.5" y="8" width="8.5" height="4.8" rx="2.4" fill="#F47C68"/>
 
     <!-- Plump Foot Deck (Clean, wide rounded pill with zero narrow neck pinch) -->
     <rect x="8.5" y="30.5" width="27" height="5.2" rx="2.6" fill="#6FA3E0"/>

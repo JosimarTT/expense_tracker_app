@@ -1,9 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none">
   <g stroke="#4A3E36" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
     <!-- Left & Right Tires (Warm Tan with Borderless Cream Hubcaps) -->
-    <circle cx="11.5" cy="34.5" r="7" fill="#E3B37B"/>
+    <circle cx="11.5" cy="34.5" r="7" fill="#C8996B"/>
     <circle cx="11.5" cy="34.5" r="2.4" fill="#FFF6EA" stroke="none"/>
-    <circle cx="36.5" cy="34.5" r="7" fill="#E3B37B"/>
+    <circle cx="36.5" cy="34.5" r="7" fill="#C8996B"/>
     <circle cx="36.5" cy="34.5" r="2.4" fill="#FFF6EA" stroke="none"/>
 
     <!-- Front Handlebar & Steering Stem -->
@@ -13,7 +13,7 @@
     <circle cx="37" cy="18" r="2.6" fill="#FACF57"/>
 
     <!-- Plump Curved Moped Body & Rear Fender (Coral Pink) -->
-    <path d="M6.5 26.5c2-4.5 7.5-5.5 12.5-3.5l5.5 2c1.5-5 5-6 8.5-5l2.5 9.5c-4.5 5-13 6-18.5 3.5-3.5-1.5-7.5-3.5-10.5-6.5z" fill="#F27988"/>
+    <path d="M6.5 26.5c2-4.5 7.5-5.5 12.5-3.5l5.5 2c1.5-5 5-6 8.5-5l2.5 9.5c-4.5 5-13 6-18.5 3.5-3.5-1.5-7.5-3.5-10.5-6.5z" fill="#F47C68"/>
 
     <!-- Cozy Seat Cushion (Warm Cream) -->
     <path d="M9.5 21.5h9a2.5 2.5 0 0 1 2.5 2.5H7.5a2 2 0 0 1 2-2.5z" fill="#FFF6EA"/>

@@ -10,7 +10,7 @@
     <path d="M29.5 19.5l-11 13" fill="none" stroke-width="2.4"/>
 
     <!-- Plump Coral-Pink Percent Circles -->
-    <circle cx="18.5" cy="21.5" r="3.3" fill="#F27988"/>
-    <circle cx="29.5" cy="30.5" r="3.3" fill="#F27988"/>
+    <circle cx="18.5" cy="21.5" r="3.3" fill="#F47C68"/>
+    <circle cx="29.5" cy="30.5" r="3.3" fill="#F47C68"/>
   </g>
 </svg>

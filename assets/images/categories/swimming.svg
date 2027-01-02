@@ -4,9 +4,9 @@
     <circle cx="24" cy="22.5" r="15" fill="#FFF6EA"/>
 
     <!-- Bold Coral Pink Stripes on Swim Ring (4 Cardinal Bands) -->
-    <path d="M21 7.8a15 15 0 0 1 6 0l-1 6.8a8 8 0 0 0-4 0l-1-6.8z" fill="#F27988"/>
-    <path d="M38.7 19.5a15 15 0 0 1 0 6l-6.8-1a8 8 0 0 0 0-4l6.8-1z" fill="#F27988"/>
-    <path d="M9.3 19.5a15 15 0 0 0 0 6l6.8-1a8 8 0 0 1 0-4l-6.8-1z" fill="#F27988"/>
+    <path d="M21 7.8a15 15 0 0 1 6 0l-1 6.8a8 8 0 0 0-4 0l-1-6.8z" fill="#F47C68"/>
+    <path d="M38.7 19.5a15 15 0 0 1 0 6l-6.8-1a8 8 0 0 0 0-4l6.8-1z" fill="#F47C68"/>
+    <path d="M9.3 19.5a15 15 0 0 0 0 6l6.8-1a8 8 0 0 1 0-4l-6.8-1z" fill="#F47C68"/>
 
     <!-- Inner Hole of Swim Ring (Soft Sky Blue water showing inside) -->
     <circle cx="24" cy="22.5" r="7" fill="#6FA3E0"/>

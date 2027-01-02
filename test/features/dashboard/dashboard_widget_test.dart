@@ -89,6 +89,14 @@ class FailingSavingsRepository implements SavingsRepository {
 void main() {
   late AppDatabase db;
   final today = DateTime.now();
+  // Loaded fonts stay for the whole file, so load once for every test.
+  setUpAll(() async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    final loader = FontLoader('Nunito')
+      ..addFont(rootBundle.load('assets/fonts/Nunito-Variable.ttf'));
+    await loader.load();
+  });
+
   setUp(() async {
     db = AppDatabase.forTesting(NativeDatabase.memory());
     await LocalProfileRepository(db).create(
@@ -327,9 +335,6 @@ void main() {
       'Summary leads with Expenses at $width / $scale, income $income',
       (tester) async {
         await tester.runAsync(() async {
-          final loader = FontLoader('Nunito')
-            ..addFont(rootBundle.load('assets/fonts/Nunito-Variable.ttf'));
-          await loader.load();
           await save('Income', TransactionType.income, income);
           await save('Spend', TransactionType.expense, 85050);
           await save('Saved', TransactionType.savings, 25000);
@@ -705,9 +710,6 @@ void main() {
     testWidgets('Date sits below a right-aligned amount at $width', (
       tester,
     ) async {
-      final loader = FontLoader('Nunito')
-        ..addFont(rootBundle.load('assets/fonts/Nunito-Variable.ttf'));
-      await loader.load();
       tester.view.physicalSize = Size(width, 844);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.resetPhysicalSize);
