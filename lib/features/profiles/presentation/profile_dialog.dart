@@ -35,7 +35,7 @@ class _ProfileDialogState extends ConsumerState<ProfileDialog> {
   late final _name = TextEditingController(text: widget.existing?.name);
   final _formKey = GlobalKey<FormState>();
   final _nameFieldKey = GlobalKey();
-  late ProfileAvatar _avatar = widget.existing?.avatar ?? ProfileAvatar.neko;
+  late ProfileAvatar _avatar = widget.existing?.avatar ?? ProfileAvatar.llama;
   String _currency = 'USD';
   String? _error;
   String? _nameError;
@@ -209,7 +209,7 @@ class _ProfileDialogState extends ConsumerState<ProfileDialog> {
                     index < ProfileAvatar.values.length;
                     index++
                   ) ...[
-                    if (index > 0) const SizedBox(width: 12),
+                    if (index > 0) const SizedBox(width: 8),
                     Expanded(
                       child: _buildAvatarButton(
                         ProfileAvatar.values[index],
@@ -430,7 +430,13 @@ class _ProfileDialogState extends ConsumerState<ProfileDialog> {
                 children: [
                   ProfileAvatarIcon(avatar: avatar),
                   const SizedBox(height: 4),
-                  Text(avatar.label, style: const TextStyle(fontSize: 12)),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      avatar.label,
+                      style: const TextStyle(fontSize: 12),
+                    ),
+                  ),
                 ],
               ),
             ),

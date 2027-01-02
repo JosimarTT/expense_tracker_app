@@ -1,4 +1,4 @@
-enum ProfileAvatar { neko, piggy, kuma, boba }
+enum ProfileAvatar { llama, neko, piggy, kuma, boba }
 
 class LocalProfile {
   const LocalProfile({
@@ -7,7 +7,7 @@ class LocalProfile {
     required this.currencyCode,
     required this.currencyScale,
     this.autoSavings = false,
-    this.avatar = ProfileAvatar.neko,
+    this.avatar = ProfileAvatar.llama,
   });
 
   final String id;

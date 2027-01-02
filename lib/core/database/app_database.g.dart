@@ -38,8 +38,8 @@ class Profiles extends Table with TableInfo<Profiles, Profile> {
     false,
     type: DriftSqlType.string,
     requiredDuringInsert: false,
-    $customConstraints: 'NOT NULL DEFAULT \'neko\' CHECK (avatar_key IN (\'neko\', \'piggy\', \'kuma\', \'boba\'))',
-    defaultValue: const CustomExpression('\'neko\''),
+    $customConstraints: 'NOT NULL DEFAULT \'llama\' CHECK (avatar_key IN (\'llama\', \'neko\', \'piggy\', \'kuma\', \'boba\'))',
+    defaultValue: const CustomExpression('\'llama\''),
   );
   static const VerificationMeta _currencyCodeMeta = const VerificationMeta(
     'currencyCode',

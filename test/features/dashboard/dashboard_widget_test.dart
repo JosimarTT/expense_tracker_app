@@ -2414,7 +2414,7 @@ void main() {
   ) async {
     await open(tester);
     expect(selected('Personal'), findsOneWidget);
-    expect(find.byTooltip('Personal (USD) - Neko'), findsOneWidget);
+    expect(find.byTooltip('Personal (USD) - Llama'), findsOneWidget);
     await tester.tap(find.byType(ProfileSelector));
     await tester.pumpAndSettle();
     expect(find.text('Personal (USD)'), findsOneWidget);

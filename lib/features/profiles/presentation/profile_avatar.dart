@@ -5,6 +5,7 @@ import '../domain/profile.dart';
 
 extension ProfileAvatarPresentation on ProfileAvatar {
   String get label => switch (this) {
+    ProfileAvatar.llama => 'Llama',
     ProfileAvatar.neko => 'Neko',
     ProfileAvatar.piggy => 'Piggy',
     ProfileAvatar.kuma => 'Kuma',

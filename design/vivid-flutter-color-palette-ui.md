@@ -252,7 +252,7 @@ runtime or mix in Quicksand/Plus Jakarta Sans from the exported HTML.
 | Supporting body | bodyMedium | 13 | 500 | Subtitle, helper copy, notice |
 | Form section label | titleMedium override | 13 | 700 | Profile form labels; tracking 0.5 |
 | Primary button | button text style | 16 | 700 | Main action label |
-| Avatar label | button text override | 12 | 700 | Neko/Piggy/Kuma/Boba |
+| Avatar label | button text override | 12 | 700 | Llama/Neko/Piggy/Kuma/Boba |
 | Currency badge symbol | titleMedium override | 24 | 700 | Symbol within the 48px badge |
 | Quick-currency label | chip label | 14 | 700 | Symbol and ISO code |
 
@@ -284,9 +284,8 @@ Unlisted Material text roles are not additional design tokens.
 |---|---|
 | 4 | Icon/text micro-gap, title/subtitle |
 | 6 | External profile-name label to input; badge inner padding |
-| 8 | Standard label/control gap, quick-currency gap |
+| 8 | Standard label/control gap, quick-currency gap, avatar-card gap |
 | 10 | Notice icon/text gap; avatar vertical padding |
-| 12 | Avatar-card gap |
 | 14 | Notice padding |
 | 16 | Standard card padding and section gap; dashboard gutter; profile modal top padding |
 | 20 | Major profile section gap; currency picker padding |
@@ -388,7 +387,9 @@ instruction that all current buttons already implement one.
 - Below 600px viewport width use a bottom sheet; at 600px and above use a dialog.
 - Form max width 520; available height capped at 90% after keyboard/safe areas.
 - Scroll content; preserve horizontal padding and keyboard access to actions.
-- Four equally sized avatar cards span the row, with 12px gaps.
+- Five equally sized avatar cards span the row, with 8px gaps. Llama comes first
+  and is preselected for a new profile. Labels stay on one line, scaled down only
+  when they do not fit.
 - All unselected cards share surfaceWarm in light mode / darkSurface in dark.
 - Selected cards use primarySubtle / darkSurfaceWarm, primary border, and the
   selection badge (6.2) anchored to the full card's top-right corner.

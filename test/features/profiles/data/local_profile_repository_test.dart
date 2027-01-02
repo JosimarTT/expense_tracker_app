@@ -52,33 +52,36 @@ void main() {
 
   tearDown(() => db.close());
 
-  test('Persists every avatar and defaults existing callers to Neko', () async {
-    for (final avatar in ProfileAvatar.values) {
-      await repository.create(
-        LocalProfile(
-          id: avatar.name,
-          name: avatar.name,
-          currencyCode: 'USD',
-          currencyScale: 2,
-          avatar: avatar,
-        ),
+  test(
+    'Persists every avatar and defaults existing callers to Llama',
+    () async {
+      for (final avatar in ProfileAvatar.values) {
+        await repository.create(
+          LocalProfile(
+            id: avatar.name,
+            name: avatar.name,
+            currencyCode: 'USD',
+            currencyScale: 2,
+            avatar: avatar,
+          ),
+        );
+        final saved = (await repository.watchProfiles().first).singleWhere(
+          (profile) => profile.id == avatar.name,
+        );
+        expect(saved.avatar, avatar);
+      }
+      expect(
+        (await repository.watchProfiles().first)
+            .singleWhere((profile) => profile.id == 'a')
+            .avatar,
+        ProfileAvatar.llama,
       );
-      final saved = (await repository.watchProfiles().first).singleWhere(
-        (profile) => profile.id == avatar.name,
+      await expectLater(
+        db.customStatement("UPDATE profiles SET avatar_key = 'unknown'"),
+        throwsA(isA<Exception>()),
       );
-      expect(saved.avatar, avatar);
-    }
-    expect(
-      (await repository.watchProfiles().first)
-          .singleWhere((profile) => profile.id == 'a')
-          .avatar,
-      ProfileAvatar.neko,
-    );
-    await expectLater(
-      db.customStatement("UPDATE profiles SET avatar_key = 'unknown'"),
-      throwsA(isA<Exception>()),
-    );
-  });
+    },
+  );
 
   test(
     'Persists supported currencies with their required decimal precision',
@@ -244,9 +247,9 @@ void main() {
     await repository.update(
       profileId: 'a',
       name: 'a',
-      avatar: ProfileAvatar.neko,
+      avatar: ProfileAvatar.llama,
     );
-    expect(await row('a'), ['a', 'neko', 'USD', 1, 1]);
+    expect(await row('a'), ['a', 'llama', 'USD', 1, 1]);
 
     await repository.update(
       profileId: 'a',
@@ -254,7 +257,7 @@ void main() {
       avatar: ProfileAvatar.boba,
     );
     expect(await row('a'), ['Travel', 'boba', 'USD', 2, 0]);
-    expect(await row('b'), ['b', 'neko', 'USD', 1, 1]);
+    expect(await row('b'), ['b', 'llama', 'USD', 1, 1]);
   });
 
   test('Update rejects a blank name and a missing profile', () async {

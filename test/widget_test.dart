@@ -67,7 +67,7 @@ void main() {
       await tester.ensureVisible(find.text('Create'));
       await tester.tap(find.text('Create'));
       await settleDatabase(tester);
-      expect(find.byTooltip('Personal ($code) - Neko'), findsOneWidget);
+      expect(find.byTooltip('Personal ($code) - Llama'), findsOneWidget);
       expect(find.text('Welcome to Llamita!'), findsNothing);
       expect(find.byTooltip('Settings and tracker management'), findsNothing);
       final profile = await tester.runAsync(
@@ -177,7 +177,7 @@ void main() {
       );
       expect(
         profiles.singleWhere((profile) => profile.id == 'existing').avatar,
-        ProfileAvatar.neko,
+        ProfileAvatar.llama,
       );
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox.shrink());

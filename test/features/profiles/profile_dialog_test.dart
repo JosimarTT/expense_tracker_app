@@ -8,7 +8,9 @@ import 'package:expense_tracker_app/core/widgets/selection_badge.dart';
 import 'package:expense_tracker_app/features/profiles/domain/profile.dart';
 import 'package:expense_tracker_app/features/profiles/presentation/currency_widgets.dart';
 import 'package:expense_tracker_app/features/profiles/presentation/profile_dialog.dart';
+import 'package:expense_tracker_app/features/profiles/presentation/profile_avatar.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -148,17 +150,17 @@ void main() {
           find.byType(Dialog),
           size.width < 600 ? findsNothing : findsOneWidget,
         );
-        final nekoStyle = tester
-            .widget<OutlinedButton>(find.byKey(const ValueKey('avatar-neko')))
+        final llamaStyle = tester
+            .widget<OutlinedButton>(find.byKey(const ValueKey('avatar-llama')))
             .style!;
-        final nekoBackground = nekoStyle.backgroundColor!.resolve({});
+        final llamaBackground = llamaStyle.backgroundColor!.resolve({});
         expect(
-          nekoBackground,
+          llamaBackground,
           isDark ? palette.darkSurfaceWarm : palette.primarySubtle,
         );
-        final nekoBorder = nekoStyle.side!.resolve({})!;
-        expect(nekoBorder.color, palette.primary);
-        expect(nekoBorder.width, 2);
+        final llamaBorder = llamaStyle.side!.resolve({})!;
+        expect(llamaBorder.color, palette.primary);
+        expect(llamaBorder.width, 2);
         final avatarButtons = [
           for (final avatar in ProfileAvatar.values)
             find.byKey(ValueKey('avatar-${avatar.name}')),
@@ -171,6 +173,26 @@ void main() {
               avatarWidths.reduce((a, b) => a < b ? a : b),
           lessThan(1),
         );
+        final avatarRects = [
+          for (final button in avatarButtons) tester.getRect(button),
+        ];
+        expect(avatarRects.map((rect) => rect.top).toSet(), hasLength(1));
+        for (var index = 1; index < avatarRects.length; index++) {
+          expect(
+            avatarRects[index].left - avatarRects[index - 1].right,
+            closeTo(8, 0.01),
+          );
+        }
+        for (final avatar in ProfileAvatar.values) {
+          final label = tester.renderObject<RenderParagraph>(
+            find.text(avatar.label),
+          );
+          expect(
+            label.size.height,
+            lessThan(label.text.style!.fontSize! * scale * 2),
+            reason: avatar.label,
+          );
+        }
         for (final avatar in ProfileAvatar.values.skip(1)) {
           final style = tester
               .widget<OutlinedButton>(
@@ -352,6 +374,27 @@ void main() {
     expect(find.text(r'Example: $12,345.67'), findsOneWidget);
     await tapVisible(tester, find.byKey(const ValueKey('quick-currency-JPY')));
     expect(find.text('Example: ¥12,345'), findsOneWidget);
+  });
+
+  testWidgets('a new profile starts with the llama, listed first', (
+    tester,
+  ) async {
+    final repository = _RecordingRepository();
+    await _openForm(tester, repository);
+    final llama = find.byKey(const ValueKey('avatar-llama'));
+    for (final avatar in ProfileAvatar.values.skip(1)) {
+      expect(
+        tester.getTopLeft(llama).dx,
+        lessThan(
+          tester.getTopLeft(find.byKey(ValueKey('avatar-${avatar.name}'))).dx,
+        ),
+      );
+    }
+    await tester.enterText(find.byType(TextFormField), 'Personal');
+    await tapVisible(tester, find.text('Create'));
+    expect(repository.created.single.avatar, ProfileAvatar.llama);
+    repository.save.complete();
+    await tester.pumpAndSettle();
   });
 
   testWidgets('blank names validate inline without saving', (tester) async {
