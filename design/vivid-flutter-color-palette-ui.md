@@ -671,8 +671,10 @@ user data.
   the right; 8px; an 8px rounded progress bar; 8px; the detail line. When the
   title and status do not fit on one row, the status wraps below. Needs, Wants
   and custom buckets show "left" or "over" as status, "spent of limit" as
-  "X of Y" detail, a primary bar, and an error bar when over budget. Savings
-  shows "to go", "Reached" or "extra", "saved of target" as "X of Y", and an
+  "X of Y" detail, a primary bar, and an error bar when over budget. In a month
+  without income, they omit the status and bar and show only "X spent", under the
+  note "Add this month's income to see your limits. You can use a future date."
+  Savings shows "to go", "Reached" or "extra", "saved of target" as "X of Y", and an
   onInfoContainer bar. Clamp the bar at completion without hiding excess amounts.
   Keep cents. Without a savings bucket or with a zero savings target, omit the
   status and bar and show the saved amount with the reason: no target in this

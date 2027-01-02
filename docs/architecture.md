@@ -163,7 +163,8 @@ multiple of 100.
 - A profile can have one active budget per month. A month without its own uses the
   latest earlier one with the standard buckets. This is resolved when shown, not
   stored. Unspent amounts do not roll over.
-- Targets use the actual income of the period. Zero income means zero targets.
+- Targets use the actual income of the period, including future-dated entries. Zero
+  income means zero targets, and Stats then shows spending without limits.
 - Largest-remainder rounding distributes every minor unit, with ties broken by
   bucket ID. Intermediate multiplication uses `BigInt`.
 - Expenses count toward the Needs or Wants bucket set on their category. It is not

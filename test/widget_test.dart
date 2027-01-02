@@ -521,7 +521,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(find.text('Needs · 60%'), 200);
     expect(find.text('Needs · 60%'), findsOneWidget);
-    expect(find.textContaining('No income this month'), findsOneWidget);
+    expect(find.textContaining('Add this month\'s income'), findsOneWidget);
     await tester.tap(find.byKey(const Key('add-transaction')));
     await tester.pumpAndSettle();
     await tester.enterText(
@@ -543,7 +543,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(find.text(r'$12.50 of $200.00'), 200);
     expect(find.text(r'$12.50 of $200.00'), findsOneWidget);
-    expect(find.textContaining('No income this month'), findsNothing);
+    expect(find.textContaining('Add this month\'s income'), findsNothing);
     expect(
       await tester.runAsync(() => db.select(db.budgets).get()),
       hasLength(1),

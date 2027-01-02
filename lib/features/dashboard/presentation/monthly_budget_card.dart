@@ -81,7 +81,7 @@ class MonthlyBudgetCard extends StatelessWidget {
                     if (summary.incomeMinor == 0) ...[
                       const SizedBox(height: 8),
                       const Text(
-                        'No income this month. Budget limits are zero until income is recorded.',
+                        'Add this month\'s income to see your limits. You can use a future date.',
                       ),
                     ],
                     for (final progress in summary.buckets) ...[
@@ -89,7 +89,7 @@ class MonthlyBudgetCard extends StatelessWidget {
                       if (progress.bucket.id == 'savings')
                         _savings(summary, progress)
                       else
-                        _spending(progress, colors),
+                        _spending(summary, progress, colors),
                     ],
                     if (!summary.buckets.any(
                       (b) => b.bucket.id == 'savings',
@@ -115,11 +115,23 @@ class MonthlyBudgetCard extends StatelessWidget {
         formatAmount: formatAmount,
       );
 
-  Widget _spending(BucketProgress progress, ColorScheme colors) {
+  Widget _spending(
+    BudgetSummary summary,
+    BucketProgress progress,
+    ColorScheme colors,
+  ) {
+    final title =
+        '${progress.bucket.name} · ${progress.bucket.allocationBps ~/ 100}%';
+    // Limits are unknown until income is recorded, so nothing is over yet.
+    if (summary.incomeMinor == 0) {
+      return BudgetBucketRow(
+        title: title,
+        detail: '${formatAmount(progress.spentMinor)} spent',
+      );
+    }
     final difference = progress.targetMinor - progress.spentMinor;
     return BudgetBucketRow(
-      title:
-          '${progress.bucket.name} · ${progress.bucket.allocationBps ~/ 100}%',
+      title: title,
       status: progress.isOverBudget
           ? '${formatAmount(-difference)} over'
           : '${formatAmount(difference)} left',
