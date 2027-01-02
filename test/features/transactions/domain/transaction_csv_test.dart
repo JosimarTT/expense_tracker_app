@@ -79,6 +79,21 @@ void main() {
     expect(_row(_csv(_entry(notes: 'a;b'))), contains(',a;b,'));
   });
 
+  test('writes text that looks like a formula behind a tab', () {
+    for (final start in ['=', '+', '-', '@', '＝', '＋', '－', '＠']) {
+      final text = '${start}1';
+      expect(
+        _row(_csv(_entry(notes: text), categoryName: text)),
+        '2026-03-05,09:07,Expense,"\t$text",1234.50,PEN,No,"\t$text",t1',
+        reason: start,
+      );
+    }
+    expect(
+      _row(_csv(_entry(notes: 'a=b-c'), categoryName: 'Food+')),
+      '2026-03-05,09:07,Expense,Food+,1234.50,PEN,No,a=b-c,t1',
+    );
+  });
+
   test('uses semicolons beside a decimal comma', () {
     final csv = _csv(_entry(notes: 'a;b, c'), separator: ',');
     expect(csv, startsWith('\uFEFFDate;Time;Type;'));
@@ -161,6 +176,20 @@ void main() {
         expect(read.paidFromSavings, isTrue);
         expect(read.notes, entry.notes);
       }
+    }
+  });
+
+  test('reads text that looks like a formula back unchanged', () {
+    for (final separator in ['.', ',']) {
+      final read = parse(
+        _csv(
+          _entry(notes: '- milk'),
+          categoryName: '=Food',
+          separator: separator,
+        ),
+      ).rows.single;
+      expect(read.notes, '- milk');
+      expect(read.categoryName, '=Food');
     }
   });
 

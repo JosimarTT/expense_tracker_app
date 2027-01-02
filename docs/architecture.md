@@ -324,8 +324,9 @@ spreadsheets and the import below; it is not a backup.
 - Amounts are positive, without a symbol or grouping.
 - UTF-8 with a byte order mark and CRLF line ends. Where the device writes
   decimals with a comma, so do the amounts, and `;` separates the columns.
-- Notes are written unchanged, so a spreadsheet may read one starting with `=`,
-  `+` or `-` as a formula.
+- A note or category name starting with `=`, `+`, `-` or `@`, or a full-width
+  form of one, is written behind a tab so a spreadsheet does not run it as a
+  formula. The import trims the tab off.
 
 ## CSV import
 

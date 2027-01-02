@@ -27,7 +27,7 @@ String transactionsCsv(
 }) {
   final delimiter = decimalSeparator == ',' ? ';' : ',';
   final names = {for (final category in categories) category.id: category.name};
-  final needsQuotes = RegExp('["\r\n$delimiter]');
+  final needsQuotes = RegExp('["\t\r\n$delimiter]');
   String line(List<String> fields) =>
       '${fields.map((field) => field.contains(needsQuotes) ? '"${field.replaceAll('"', '""')}"' : field).join(delimiter)}\r\n';
   String pad(int value, [int width = 2]) =>
@@ -42,7 +42,7 @@ String transactionsCsv(
         '${pad(date.year, 4)}-${pad(date.month)}-${pad(date.day)}',
         '${pad(date.hour)}:${pad(date.minute)}',
         transaction.type.label,
-        names[transaction.categoryId] ?? transaction.categoryId,
+        _asText(names[transaction.categoryId] ?? transaction.categoryId),
         formatScaledDecimal(
           transaction.amountMinor,
           currencyScale,
@@ -50,13 +50,18 @@ String transactionsCsv(
         ),
         currencyCode,
         transaction.paidFromSavings ? 'Yes' : 'No',
-        transaction.notes,
+        _asText(transaction.notes),
         transaction.id,
       ]),
     );
   }
   return csv.toString();
 }
+
+/// [text] with a tab before it if a spreadsheet would run it as a formula.
+/// An import trims the tab off again.
+String _asText(String text) =>
+    text.startsWith(RegExp('[=+\\-@＝＋－＠]')) ? '\t$text' : text;
 
 /// One transaction of an imported file.
 class CsvTransaction {
