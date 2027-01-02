@@ -56,6 +56,7 @@ class AdaptiveForm extends StatelessWidget {
     required this.saving,
     this.dialogWidth,
     this.fill,
+    this.fullHeight = false,
     super.key,
   });
 
@@ -69,6 +70,10 @@ class AdaptiveForm extends StatelessWidget {
   final Widget? fill;
   static const minFillHeight = 112.0;
   final List<Widget> actions;
+
+  /// Gives a sheet all the height it may use, so that a form whose fields come
+  /// and go does not change size.
+  final bool fullHeight;
 
   /// Blocks system back while true.
   final bool saving;
@@ -106,7 +111,10 @@ class AdaptiveForm extends StatelessWidget {
     return SafeArea(
       top: false,
       child: ConstrainedBox(
-        constraints: BoxConstraints(maxHeight: maxHeight),
+        constraints: BoxConstraints(
+          minHeight: fullHeight ? maxHeight : 0,
+          maxHeight: maxHeight,
+        ),
         child: Padding(
           padding: const EdgeInsets.all(24),
           child: Column(
@@ -114,6 +122,7 @@ class AdaptiveForm extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Flexible(
+                fit: fullHeight ? FlexFit.tight : FlexFit.loose,
                 child: _FormScrollView(
                   fill: fill,
                   footer: pinActions ? null : actionBar,

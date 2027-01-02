@@ -171,10 +171,10 @@ void main() {
     tester,
   ) async {
     // The test font is as wide as it is high: 13px a letter.
-    final names = ['Food', 'Car', 'Groceries', 'Gym', 'Rent'];
+    final names = ['Food', 'Car', 'Bus', 'Gym', 'Rent'];
     await show(tester, names);
     expect(columns(tester, names), 3);
-    expect(tester.getRect(tile('Groceries')).right, 342);
+    expect(tester.getRect(tile('Bus')).right, 342);
     final icon = tester.getRect(
       find.descendant(of: tile('Food'), matching: find.byType(CategoryAvatar)),
     );
@@ -227,7 +227,7 @@ void main() {
     expect(columns(tester, names), 2);
   });
 
-  testWidgets('A long word is cut and a long press shows the name', (
+  testWidgets('A long word wraps in full and a long press shows the name', (
     tester,
   ) async {
     const long = 'Entertainment';
@@ -236,8 +236,8 @@ void main() {
     expect(tester.takeException(), isNull);
     RenderParagraph text(String name) => tester.renderObject(find.text(name));
     expect(columns(tester, names), 3);
-    expect(text(long).didExceedMaxLines, isTrue);
-    expect(text(long).size.height, text('Pets').size.height);
+    expect(text(long).didExceedMaxLines, isFalse);
+    expect(text(long).size.height, greaterThan(text('Pets').size.height));
     // Two words wrap, and their neighbors are as high.
     expect(text('Gym card').size.height, 2 * text('Pets').size.height);
     final heights = {

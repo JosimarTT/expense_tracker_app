@@ -680,6 +680,15 @@ void main() {
     expect(await named('Salary'), hasLength(2));
   });
 
+  testWidgets('A category name stops at 30 characters', (tester) async {
+    await open(tester, const CategoryEditorDialog(profile: profile));
+    final name = find.widgetWithText(TextField, 'Category name');
+    await tester.enterText(name, 'a' * 40);
+    expect(tester.widget<TextField>(name).controller!.text, 'a' * 30);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pumpAndSettle();
+  });
+
   testWidgets('An existing duplicate stays editable until renamed', (
     tester,
   ) async {

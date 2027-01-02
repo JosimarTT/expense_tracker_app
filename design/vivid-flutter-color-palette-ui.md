@@ -433,7 +433,8 @@ instruction that all current buttons already implement one.
   actions scroll with the fields. Form sheets cannot be dragged, so they show no
   drag handle and keep a fixed 24px padding above the title. Stacked fields have
   12px between them. Entered values use `bodyLarge` in every field, dropdowns
-  included. Confirmations stay dialogs.
+  included. Confirmations stay dialogs. The transaction form's sheet always takes
+  all the height it may use, so changing the type does not resize it.
 - Dropdown menu: use `AppDropdown` for a short list, and a searchable picker
   (like the currency picker) for a long one. The menu opens in 100ms (instantly
   with reduced motion), just below the field and at its width; near the bottom of
@@ -458,8 +459,9 @@ instruction that all current buttons already implement one.
   with 8px gaps, so the badge touches no neighbor; in the last column it extends
   into the form's side padding. There are two columns when a tile would be narrower
   than 46px plus 50px grown with the name's text scale. Tiles in a row are equally
-  high. Names wrap to two lines, then end in an ellipsis; a word that does not fit
-  stays on one line with an ellipsis rather than lowering the number of columns. A
+  high. Names wrap onto as many lines as they need, with no ellipsis; a word that
+  does not fit breaks across lines rather than lowering the number of columns. The
+  category form limits a name to 30 characters. A
   long press shows the full name. Tapping a tile closes the keyboard.
 - The transaction form chooses its type with a switch (`TransactionTypeSwitch`, a
   Material `SegmentedButton`), the first field, at the form's width: Income,

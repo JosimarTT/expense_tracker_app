@@ -1,9 +1,6 @@
-import 'dart:math' as math;
-
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/widgets/selection_badge.dart';
-import '../../../core/widgets/text_width.dart';
 import '../../profiles/domain/category.dart';
 import '../../profiles/presentation/category_avatar.dart';
 
@@ -33,27 +30,14 @@ class CategoryGrid extends StatelessWidget {
     final minTileWidth =
         _CategoryTile.fixedWidth +
         50 * MediaQuery.textScalerOf(context).scale(fontSize) / fontSize;
-    final wordWidths = {
-      for (final category in categories)
-        category.id: category.name
-            .split(' ')
-            .map((word) => textWidth(context, word, style).ceilToDouble())
-            .reduce(math.max),
-    };
     return LayoutBuilder(
       builder: (context, constraints) {
         final width = constraints.maxWidth;
         final columns = (width - _gap * 2) / 3 < minTileWidth ? 2 : 3;
-        final tileWidth = (width - _gap * (columns - 1)) / columns;
         Widget tile(TransactionCategory category) => _CategoryTile(
           key: ValueKey('category-${category.id}'),
           category: category,
           selected: category.id == selectedId,
-          // An ellipsis replaces the end of a word that cannot fit.
-          maxLines:
-              wordWidths[category.id]! + _CategoryTile.fixedWidth > tileWidth
-              ? 1
-              : 2,
           onTap: onSelected == null ? null : () => onSelected!(category.id),
         );
         return Column(
@@ -86,7 +70,6 @@ class _CategoryTile extends StatefulWidget {
   const _CategoryTile({
     required this.category,
     required this.selected,
-    required this.maxLines,
     required this.onTap,
     super.key,
   });
@@ -100,7 +83,6 @@ class _CategoryTile extends StatefulWidget {
 
   final TransactionCategory category;
   final bool selected;
-  final int maxLines;
   final VoidCallback? onTap;
 
   @override
@@ -171,8 +153,6 @@ class _CategoryTileState extends State<_CategoryTile> {
                         Expanded(
                           child: Text(
                             widget.category.name,
-                            maxLines: widget.maxLines,
-                            overflow: TextOverflow.ellipsis,
                             style: theme.textTheme.bodyMedium?.copyWith(
                               color: widget.onTap == null
                                   ? theme.disabledColor

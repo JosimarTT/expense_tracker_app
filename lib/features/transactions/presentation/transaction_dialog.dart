@@ -228,6 +228,7 @@ class _TransactionDialogState extends ConsumerState<TransactionDialog> {
   Widget build(BuildContext context) => AdaptiveForm(
     saving: _saving,
     dialogWidth: 440,
+    fullHeight: true,
     title: _existing == null ? 'Add transaction' : 'Edit transaction',
     content: Column(
       mainAxisSize: MainAxisSize.min,

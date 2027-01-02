@@ -16,6 +16,7 @@ import 'package:expense_tracker_app/features/transactions/domain/financial_trans
 import 'package:expense_tracker_app/features/transactions/presentation/category_grid.dart';
 import 'package:expense_tracker_app/features/transactions/presentation/transaction_dialog.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -368,6 +369,60 @@ void main() {
     expect(find.byType(SnackBar), findsNothing);
     await add('0.01');
     expect(note, findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('The type switch stays in one row on a 369dp phone', (
+    tester,
+  ) async {
+    await tester.runAsync(() async {
+      final loader = FontLoader('Nunito')
+        ..addFont(rootBundle.load('assets/fonts/Nunito-Variable.ttf'));
+      await loader.load();
+    });
+    tester.view.physicalSize = const Size(1200, 2640);
+    tester.view.devicePixelRatio = 3.25;
+    addTearDown(tester.view.reset);
+    await open(
+      tester,
+      TransactionDialog(
+        profile: profile,
+        categories: [
+          category('food'),
+          category('salary', type: TransactionType.income),
+          category('fund', type: TransactionType.savings),
+        ],
+      ),
+    );
+    expect(tester.takeException(), isNull);
+    final top = tester.getRect(find.text('Income')).top;
+    expect(tester.getRect(find.text('Expense')).top, top);
+    expect(tester.getRect(find.text('Savings')).top, top);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('The sheet keeps its height when the type changes', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await open(
+      tester,
+      TransactionDialog(
+        profile: profile,
+        categories: [
+          category('food'),
+          category('salary', type: TransactionType.income),
+        ],
+      ),
+    );
+    final top = tester.getRect(find.text('Add transaction')).top;
+    await tester.tap(find.text('Income'));
+    await tester.pumpAndSettle();
+    expect(tester.getRect(find.text('Add transaction')).top, top);
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pumpAndSettle();
   });

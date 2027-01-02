@@ -22,10 +22,12 @@ class TransactionTypeSwitch extends StatelessWidget {
   /// Null disables the switch.
   final ValueChanged<TransactionType>? onChanged;
 
-  static const _sidePadding = 8.0;
+  static const _sidePadding = 4.0;
+
+  static const _iconGap = 8.0;
 
   /// The type icon and the gap to its label.
-  static const _iconWidth = 32.0;
+  static const _iconWidth = 24.0 + _iconGap;
 
   @override
   Widget build(BuildContext context) {
@@ -49,10 +51,11 @@ class TransactionTypeSwitch extends StatelessWidget {
               : Axis.horizontal,
           segments: [
             for (final type in types)
-              ButtonSegment(value: type, label: Text(type.label)),
+              ButtonSegment(value: type, label: _label(type)),
           ],
           selected: {selected},
-          selectedIcon: TransactionTypeIcon(type: selected),
+          // `selectedIcon` would replace the side padding with a wider one.
+          showSelectedIcon: false,
           onSelectionChanged: onChanged == null
               ? null
               : (selection) {
@@ -76,4 +79,15 @@ class TransactionTypeSwitch extends StatelessWidget {
       ),
     );
   }
+
+  Widget _label(TransactionType type) => type != selected
+      ? Text(type.label)
+      : Row(
+          mainAxisSize: MainAxisSize.min,
+          spacing: _iconGap,
+          children: [
+            TransactionTypeIcon(type: type),
+            Flexible(child: Text(type.label)),
+          ],
+        );
 }
