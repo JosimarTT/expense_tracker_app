@@ -168,6 +168,7 @@ class _CategoryEditorDialogState extends ConsumerState<CategoryEditorDialog> {
   }
 
   Future<void> _save() async {
+    if (_saving) return;
     final name = _name.text.trim();
     if (name.isEmpty) return _showNameError('Enter a category name.');
     int? limit;

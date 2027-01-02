@@ -398,6 +398,28 @@ void main() {
     );
   }
 
+  testWidgets('A double tap on Save budget closes only the form', (
+    tester,
+  ) async {
+    // Editing keeps the ID, so the repository accepts a second save too.
+    final existing = budget(10, [6000, 3000, 1000]);
+    await tester.runAsync(() => LocalBudgetRepository(db).save(existing));
+    await open(
+      tester,
+      BudgetDialog(
+        profileId: 'a',
+        month: DateTime(2026, 10),
+        existing: existing,
+      ),
+    );
+    await tester.tap(find.text('Save budget'));
+    await tester.tap(find.text('Save budget'));
+    await settle(tester);
+    expect(find.text('Open'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pumpAndSettle();
+  });
+
   testWidgets('Prefills a new month from an earlier budget', (tester) async {
     final budgets = LocalBudgetRepository(db);
     final template = budget(9, [6000, 3000, 1000]);
@@ -680,6 +702,27 @@ void main() {
     await submit('Salary');
     expect(find.text('New category'), findsNothing);
     expect(await named('Salary'), hasLength(2));
+  });
+
+  testWidgets('A double tap on Save adds one category', (tester) async {
+    await open(tester, const CategoryEditorDialog(profile: profile));
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Category name'),
+      'Coffee',
+    );
+    await tester.tap(find.text('Save category'));
+    await tester.tap(find.text('Save category'));
+    await settle(tester);
+    final categories = (await tester.runAsync(
+      () => LocalCategoryRepository(db).watchCategories('a').first,
+    ))!;
+    expect(
+      categories.where((category) => category.name == 'Coffee'),
+      hasLength(1),
+    );
+    expect(find.text('Open'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pumpAndSettle();
   });
 
   testWidgets('A category name stops at 30 characters', (tester) async {

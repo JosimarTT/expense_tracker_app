@@ -975,6 +975,28 @@ void main() {
     await close(tester);
   });
 
+  testWidgets('A double tap on Save adds one schedule', (tester) async {
+    await open(tester);
+    await tester.tap(find.text('Add schedule'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Schedule name'),
+      'Coffee',
+    );
+    final amount = find.widgetWithText(TextField, 'Amount (USD)');
+    await tester.ensureVisible(amount);
+    await tester.enterText(amount, '25.50');
+    await tester.tap(find.text('Save schedule'));
+    await tester.tap(find.text('Save schedule'));
+    await settle(tester);
+    expect(
+      await tester.runAsync(() => db.select(db.transactionSchedules).get()),
+      hasLength(1),
+    );
+    expect(find.byType(SchedulesPage), findsOneWidget);
+    await close(tester);
+  });
+
   testWidgets('An invalid interval is reported on its field', (tester) async {
     await open(tester);
     await tester.tap(find.text('Add schedule'));

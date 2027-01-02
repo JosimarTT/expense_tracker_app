@@ -109,6 +109,7 @@ class _TransactionDialogState extends ConsumerState<TransactionDialog> {
   }
 
   Future<void> _save() async {
+    if (_saving) return;
     setState(() {
       _saving = true;
       _error = null;

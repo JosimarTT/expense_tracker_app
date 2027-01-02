@@ -170,6 +170,27 @@ void main() {
     await tester.pumpAndSettle();
   });
 
+  testWidgets('A double tap on Save adds one entry and closes only the form', (
+    tester,
+  ) async {
+    await open(
+      tester,
+      TransactionDialog(profile: profile, categories: [category('dining')]),
+    );
+    await tester.enterText(find.byType(TextField).first, '12.50');
+    await tester.enterText(find.byType(TextField).last, '  lunch  ');
+    await tester.tap(find.text('Save'));
+    await tester.tap(find.text('Save'));
+    await settle(tester);
+    final rows = (await tester.runAsync(
+      () => LocalTransactionRepository(db).watchAll('a').first,
+    ))!;
+    expect(rows.single.notes, 'lunch');
+    expect(find.text('Open'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pumpAndSettle();
+  });
+
   for (final archived in [false, true]) {
     testWidgets(
       'Duplicate adds a copy dated today (archived category: $archived)',

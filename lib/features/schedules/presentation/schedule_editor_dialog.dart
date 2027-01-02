@@ -110,6 +110,7 @@ class _ScheduleEditorDialogState extends ConsumerState<ScheduleEditorDialog> {
   }
 
   Future<void> _save() async {
+    if (_saving) return;
     final interval = _unit == RepeatUnit.once
         ? 1
         : int.tryParse(_interval.text.trim());
