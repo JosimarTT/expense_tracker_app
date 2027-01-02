@@ -699,82 +699,93 @@ void main() {
     await close(tester);
   });
 
-  testWidgets('Transaction date sits below amount on Home and Transactions', (
-    tester,
-  ) async {
-    final loader = FontLoader('Nunito')
-      ..addFont(rootBundle.load('assets/fonts/Nunito-Variable.ttf'));
-    await loader.load();
-    tester.view.physicalSize = const Size(390, 844);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-    await tester.runAsync(
-      () => save('Coffee', TransactionType.expense, 1250, day: today.day),
-    );
-    await open(tester);
-    for (final tab in [0, 1]) {
-      if (tab == 1) {
-        await tester.tap(find.byKey(const Key('dashboard-tab-1')));
+  // 369dp is a common phone width, narrower than the 390dp design size.
+  for (final width in [369.0, 390.0]) {
+    testWidgets('Date sits below a right-aligned amount at $width', (
+      tester,
+    ) async {
+      final loader = FontLoader('Nunito')
+        ..addFont(rootBundle.load('assets/fonts/Nunito-Variable.ttf'));
+      await loader.load();
+      tester.view.physicalSize = Size(width, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await tester.runAsync(
+        () => save('Coffee', TransactionType.expense, 1250, day: today.day),
+      );
+      await open(tester);
+      // The profile and month pickers share a row.
+      expect(
+        tester.getCenter(find.byType(ProfileSelector)).dy,
+        closeTo(
+          tester.getCenter(find.text(DateFormat.yMMM().format(today))).dy,
+          1,
+        ),
+      );
+      for (final tab in [0, 1]) {
+        if (tab == 1) {
+          await tester.tap(find.byKey(const Key('dashboard-tab-1')));
+          await tester.pumpAndSettle();
+        }
+        final date = find.byKey(const ValueKey('transaction-date-Coffee'));
+        final amount = find.byKey(const ValueKey('transaction-amount-Coffee'));
+        await tester.scrollUntilVisible(date, 100);
         await tester.pumpAndSettle();
-      }
-      final date = find.byKey(const ValueKey('transaction-date-Coffee'));
-      final amount = find.byKey(const ValueKey('transaction-amount-Coffee'));
-      await tester.scrollUntilVisible(date, 100);
-      await tester.pumpAndSettle();
-      final time = DateFormat.jm().format(
-        DateTime(today.year, today.month, today.day, 9),
-      );
-      expect(tester.widget<Text>(date).data, tab == 0 ? 'Today' : time);
-      final tooltip = tester.widget<Tooltip>(
-        find.ancestor(of: date, matching: find.byType(Tooltip)),
-      );
-      expect(
-        tooltip.message,
-        DateFormat.yMMMd().add_jm().format(
+        final time = DateFormat.jm().format(
           DateTime(today.year, today.month, today.day, 9),
-        ),
-      );
-      expect(
-        tester.getRect(date).top,
-        greaterThanOrEqualTo(tester.getRect(amount).bottom),
-      );
-      expect(
-        tester.getRect(date).right,
-        closeTo(tester.getRect(amount).right, 1),
-      );
-      final rowFinder = find.ancestor(
-        of: date,
-        matching: find.byType(ListTile),
-      );
-      final row = tester.widget<ListTile>(rowFinder);
-      expect(
-        find.descendant(of: find.byWidget(row.trailing!), matching: date),
-        findsOneWidget,
-      );
-      expect(
-        find.descendant(
-          of: find.byWidget(row.subtitle!),
-          matching: find.text('Coffee'),
-        ),
-        findsOneWidget,
-      );
-      expect(
-        find.descendant(of: find.byWidget(row.subtitle!), matching: date),
-        findsNothing,
-      );
-      expect(row.contentPadding, const EdgeInsets.symmetric(horizontal: 16));
-      expect(
-        tester.getRect(find.byWidget(row.leading!)).left -
-            tester.getRect(rowFinder).left,
-        closeTo(16, 0.1),
-      );
-      expect(tester.getSize(rowFinder).height, inInclusiveRange(48, 84));
-      expect(row.onTap, isNotNull);
-      expect(tester.takeException(), isNull);
-    }
-    await close(tester);
-  });
+        );
+        expect(tester.widget<Text>(date).data, tab == 0 ? 'Today' : time);
+        final tooltip = tester.widget<Tooltip>(
+          find.ancestor(of: date, matching: find.byType(Tooltip)),
+        );
+        expect(
+          tooltip.message,
+          DateFormat.yMMMd().add_jm().format(
+            DateTime(today.year, today.month, today.day, 9),
+          ),
+        );
+        expect(
+          tester.getRect(date).top,
+          greaterThanOrEqualTo(tester.getRect(amount).bottom),
+        );
+        expect(
+          tester.getRect(date).right,
+          closeTo(tester.getRect(amount).right, 1),
+        );
+        final rowFinder = find.ancestor(
+          of: date,
+          matching: find.byType(ListTile),
+        );
+        final row = tester.widget<ListTile>(rowFinder);
+        expect(
+          find.descendant(of: find.byWidget(row.trailing!), matching: date),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(
+            of: find.byWidget(row.subtitle!),
+            matching: find.text('Coffee'),
+          ),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(of: find.byWidget(row.subtitle!), matching: date),
+          findsNothing,
+        );
+        expect(row.contentPadding, const EdgeInsets.symmetric(horizontal: 16));
+        expect(
+          tester.getRect(find.byWidget(row.leading!)).left -
+              tester.getRect(rowFinder).left,
+          closeTo(16, 0.1),
+        );
+        expect(tester.getSize(rowFinder).height, inInclusiveRange(48, 84));
+        expect(row.onTap, isNotNull);
+        expect(tester.takeException(), isNull);
+      }
+      await close(tester);
+    });
+  }
 
   testWidgets(
     'Home keeps tap-to-edit without delete; Transactions deletes by swipe',

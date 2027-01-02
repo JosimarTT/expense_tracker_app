@@ -8,17 +8,6 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Doubles only small sizes, as Android's large text settings do.
-class SmallTextScaler extends TextScaler {
-  const SmallTextScaler();
-
-  @override
-  double scale(double fontSize) => fontSize < 20 ? fontSize * 2 : fontSize;
-
-  @override
-  double get textScaleFactor => 2;
-}
-
 TransactionCategory category(String name) => TransactionCategory(
   id: name,
   name: name,
@@ -35,35 +24,31 @@ void main() {
     WidgetTester tester,
     List<String> names, {
     double width = 342,
-    double scale = 1,
     bool enabled = true,
   }) async {
     var selected = names.first;
     await tester.pumpWidget(
       MaterialApp(
         theme: AppTheme.light,
-        home: MediaQuery.withClampedTextScaling(
-          minScaleFactor: scale,
-          maxScaleFactor: scale,
-          child: Scaffold(
-            body: Align(
-              alignment: Alignment.topLeft,
-              child: SizedBox(
-                width: width,
-                child: Column(
-                  children: [
-                    const TextField(),
-                    StatefulBuilder(
-                      builder: (context, setState) => CategoryGrid(
-                        categories: [for (final name in names) category(name)],
-                        selectedId: selected,
-                        onSelected: enabled
-                            ? (id) => setState(() => selected = id)
-                            : null,
-                      ),
+        home: Scaffold(
+          body: Align(
+            alignment: Alignment.topLeft,
+            child: SizedBox(
+              width: width,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const TextField(),
+                  StatefulBuilder(
+                    builder: (context, setState) => CategoryGrid(
+                      categories: [for (final name in names) category(name)],
+                      selectedId: selected,
+                      onSelected: enabled
+                          ? (id) => setState(() => selected = id)
+                          : null,
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
           ),
@@ -111,9 +96,9 @@ void main() {
   testWidgets('Only the selected tile has a border and a corner check', (
     tester,
   ) async {
-    // Two rows of three.
+    // Two rows of three: a one-letter tile is 69px wide.
     final names = ['A', 'B', 'C', 'D', 'E', 'F'];
-    await show(tester, names);
+    await show(tester, names, width: 230);
     expect(columns(tester, names), 3);
     BorderSide border(String name) {
       final material = tester.widget<Material>(
@@ -167,14 +152,17 @@ void main() {
     );
   });
 
-  testWidgets('Three columns of tinted tiles with the icon beside the name', (
+  testWidgets('Tinted tiles are as wide as their names and flow', (
     tester,
   ) async {
     // The test font is as wide as it is high: 13px a letter.
-    final names = ['Food', 'Car', 'Bus', 'Gym', 'Rent'];
+    const names = ['Food', 'Car', 'Groceries', 'Gym'];
     await show(tester, names);
-    expect(columns(tester, names), 3);
-    expect(tester.getRect(tile('Bus')).right, 342);
+    // 6 + 32 + 6 + the name + 12.
+    expect(tester.getSize(tile('Food')).width, closeTo(108, 2));
+    expect(tester.getSize(tile('Car')).width, closeTo(95, 2));
+    expect(columns(tester, names), 2);
+    expect(tester.getRect(tile('Groceries')).left, 0);
     final icon = tester.getRect(
       find.descendant(of: tile('Food'), matching: find.byType(CategoryAvatar)),
     );
@@ -196,55 +184,14 @@ void main() {
     }
   });
 
-  testWidgets('Narrow screens and large text get two columns', (tester) async {
-    final names = ['Food', 'Car', 'Pets'];
-    await show(tester, names, width: 272);
-    expect(columns(tester, names), 2);
-    await show(tester, names, scale: 2);
-    expect(columns(tester, names), 2);
-  });
-
-  testWidgets('Columns follow how much the name grows', (tester) async {
-    final names = ['Food', 'Car', 'Pets'];
-    tester.view.physicalSize = const Size(400, 800);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
-    await tester.pumpWidget(
-      MaterialApp(
-        theme: AppTheme.light,
-        home: MediaQuery(
-          data: const MediaQueryData(textScaler: SmallTextScaler()),
-          child: Scaffold(
-            body: CategoryGrid(
-              categories: [for (final name in names) category(name)],
-              selectedId: 'Food',
-              onSelected: null,
-            ),
-          ),
-        ),
-      ),
-    );
-    expect(columns(tester, names), 2);
-  });
-
-  testWidgets('A long word wraps in full and a long press shows the name', (
-    tester,
-  ) async {
-    const long = 'Entertainment';
-    const names = ['Gym card', long, 'Pets'];
-    await show(tester, names);
+  testWidgets('A name wider than the row wraps in full', (tester) async {
+    const long = 'Entertainment and subscriptions';
+    await show(tester, ['Pets', long], width: 200);
     expect(tester.takeException(), isNull);
     RenderParagraph text(String name) => tester.renderObject(find.text(name));
-    expect(columns(tester, names), 3);
     expect(text(long).didExceedMaxLines, isFalse);
     expect(text(long).size.height, greaterThan(text('Pets').size.height));
-    // Two words wrap, and their neighbors are as high.
-    expect(text('Gym card').size.height, 2 * text('Pets').size.height);
-    final heights = {
-      for (final name in names) tester.getSize(tile(name)).height,
-    };
-    expect(heights, hasLength(1));
-    expect(heights.single, greaterThan(48));
+    expect(tester.getSize(tile(long)).width, lessThanOrEqualTo(200));
     await tester.longPress(tile(long));
     await tester.pumpAndSettle();
     expect(find.text(long), findsNWidgets(2));

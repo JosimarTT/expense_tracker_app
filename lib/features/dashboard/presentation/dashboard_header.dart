@@ -202,7 +202,7 @@ class DashboardHeader extends StatelessWidget {
                 onSelected: onProfileSelected,
               );
               if (tab == DashboardTab.settings) return profilePicker;
-              if (constraints.maxWidth < 350 ||
+              if (constraints.maxWidth < 320 ||
                   MediaQuery.textScalerOf(context).scale(16) > 22) {
                 return Column(
                   children: [

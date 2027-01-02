@@ -22,48 +22,19 @@ class CategoryGrid extends StatelessWidget {
   static const _gap = 8.0;
 
   @override
-  Widget build(BuildContext context) {
-    final style = Theme.of(context).textTheme.bodyMedium;
-    // Under this a tile holds too little of a name. The room for it grows like
-    // the name's font: Android scales large sizes much less than small ones.
-    final fontSize = style!.fontSize!;
-    final minTileWidth =
-        _CategoryTile.fixedWidth +
-        50 * MediaQuery.textScalerOf(context).scale(fontSize) / fontSize;
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final width = constraints.maxWidth;
-        final columns = (width - _gap * 2) / 3 < minTileWidth ? 2 : 3;
-        Widget tile(TransactionCategory category) => _CategoryTile(
+  Widget build(BuildContext context) => Wrap(
+    spacing: _gap,
+    runSpacing: _gap,
+    children: [
+      for (final category in categories)
+        _CategoryTile(
           key: ValueKey('category-${category.id}'),
           category: category,
           selected: category.id == selectedId,
           onTap: onSelected == null ? null : () => onSelected!(category.id),
-        );
-        return Column(
-          spacing: _gap,
-          children: [
-            for (var row = 0; row < categories.length; row += columns)
-              // The tiles of a row are as high as its highest.
-              IntrinsicHeight(
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  spacing: _gap,
-                  children: [
-                    for (var index = row; index < row + columns; index++)
-                      Expanded(
-                        child: index < categories.length
-                            ? tile(categories[index])
-                            : const SizedBox.shrink(),
-                      ),
-                  ],
-                ),
-              ),
-          ],
-        );
-      },
-    );
-  }
+        ),
+    ],
+  );
 }
 
 class _CategoryTile extends StatefulWidget {
@@ -74,12 +45,8 @@ class _CategoryTile extends StatefulWidget {
     super.key,
   });
 
-  static const _sidePadding = 4.0;
   static const _iconRadius = 16.0;
   static const _iconGap = 6.0;
-
-  /// Everything beside the name.
-  static const fixedWidth = 2 * _sidePadding + 2 * _iconRadius + _iconGap;
 
   final TransactionCategory category;
   final bool selected;
@@ -138,11 +105,11 @@ class _CategoryTileState extends State<_CategoryTile> {
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(minHeight: 48),
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: _CategoryTile._sidePadding,
-                      vertical: 6,
-                    ),
+                    // More after the name than before the icon, which has
+                    // its own margin.
+                    padding: const EdgeInsets.fromLTRB(6, 6, 12, 6),
                     child: Row(
+                      mainAxisSize: MainAxisSize.min,
                       spacing: _CategoryTile._iconGap,
                       children: [
                         CategoryAvatar(
@@ -150,7 +117,7 @@ class _CategoryTileState extends State<_CategoryTile> {
                           colorArgb: widget.category.colorArgb,
                           radius: _CategoryTile._iconRadius,
                         ),
-                        Expanded(
+                        Flexible(
                           child: Text(
                             widget.category.name,
                             style: theme.textTheme.bodyMedium?.copyWith(

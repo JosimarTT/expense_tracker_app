@@ -451,18 +451,15 @@ instruction that all current buttons already implement one.
 - Category grid (`CategoryGrid`), in the transaction form only: a "Category"
   `labelLarge` label, 4px, then every offered category at once, by name. A tile has
   the 32px artwork tile on the left and the name beside it in `bodyMedium`, in the
-  body text color, centered vertically. It has 4px side and 6px vertical padding, a
-  6px icon gap, 16px corners, a minimum height of 48 and the category's row tint
-  (3.6). The selected tile keeps its tint and adds a 2px `primary` border and the
-  selection badge (6.2), which overlaps the top-right corner by 5px as on avatar
-  cards (7.1). Selecting moves no content. There are three equally wide columns,
-  with 8px gaps, so the badge touches no neighbor; in the last column it extends
-  into the form's side padding. There are two columns when a tile would be narrower
-  than 46px plus 50px grown with the name's text scale. Tiles in a row are equally
-  high. Names wrap onto as many lines as they need, with no ellipsis; a word that
-  does not fit breaks across lines rather than lowering the number of columns. The
-  category form limits a name to 30 characters. A
-  long press shows the full name. Tapping a tile closes the keyboard.
+  body text color, centered vertically. It has 6px padding with 12px after the
+  name, a 6px icon gap, 16px corners, a minimum height of 48 and the category's
+  row tint (3.6). The selected tile keeps its tint and adds a 2px `primary` border
+  and the selection badge (6.2), which overlaps the top-right corner by 5px as on
+  avatar cards (7.1). Selecting moves no content. Each tile is as wide as its name
+  needs, and tiles flow from the left into as many rows as needed, with 8px gaps,
+  so the badge touches no neighbor. A name wraps only when its tile would be wider
+  than the form; there is no ellipsis. The category form limits a name to 30
+  characters. A long press shows the full name. Tapping a tile closes the keyboard.
 - The transaction form chooses its type with a switch (`TransactionTypeSwitch`, a
   Material `SegmentedButton`), the first field, at the form's width: Income,
   Expense and Savings in `bodyLarge`, without the types that have no active

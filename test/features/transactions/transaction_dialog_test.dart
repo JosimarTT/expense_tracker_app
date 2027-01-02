@@ -234,20 +234,20 @@ void main() {
   }
 
   for (final width in [390.0, 800.0]) {
-    testWidgets('The check in the last column is not cut off at $width', (
+    testWidgets('The check at the right edge is not cut off at $width', (
       tester,
     ) async {
       tester.view.physicalSize = Size(width, 844);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
+      // A name longer than the row makes its tile as wide as the grid.
+      final long = 'word ' * 30;
       await open(
         tester,
         TransactionDialog(
           profile: profile,
-          categories: [
-            for (final id in ['a', 'b', 'c', 'd', 'e', 'f']) category(id),
-          ],
-          recentCategoryIds: const {TransactionType.expense: 'c'},
+          categories: [category('a'), category(long)],
+          recentCategoryIds: {TransactionType.expense: long},
         ),
       );
       final badge = tester.getRect(find.byType(SelectionBadge));
