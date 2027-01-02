@@ -12,6 +12,7 @@ import '../../../core/money/money_format.dart';
 import '../../../core/widgets/adaptive_form.dart';
 import '../../../core/widgets/app_dropdown.dart';
 import '../../../core/widgets/date_field.dart';
+import '../../../core/widgets/name_length_formatter.dart';
 import '../../profiles/domain/profile.dart';
 import '../../profiles/presentation/category_avatar.dart';
 import '../../profiles/presentation/profile_money.dart';
@@ -223,6 +224,7 @@ class _ScheduleEditorDialogState extends ConsumerState<ScheduleEditorDialog> {
         TextField(
           controller: _name,
           enabled: !_saving,
+          inputFormatters: [nameLengthFormatter],
           decoration: const InputDecoration(
             labelText: 'Schedule name',
             hintText: 'Salary, rent, subscription...',

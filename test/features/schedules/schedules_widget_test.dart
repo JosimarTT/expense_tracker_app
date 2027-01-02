@@ -975,6 +975,16 @@ void main() {
     await close(tester);
   });
 
+  testWidgets('A schedule name stops at 30 characters', (tester) async {
+    await open(tester);
+    await tester.tap(find.text('Add schedule'));
+    await tester.pumpAndSettle();
+    final name = find.widgetWithText(TextField, 'Schedule name');
+    await tester.enterText(name, 'a' * 40);
+    expect(tester.widget<TextField>(name).controller!.text, 'a' * 30);
+    await close(tester);
+  });
+
   testWidgets('A double tap on Save adds one schedule', (tester) async {
     await open(tester);
     await tester.tap(find.text('Add schedule'));

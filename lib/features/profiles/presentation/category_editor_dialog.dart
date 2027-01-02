@@ -1,5 +1,4 @@
 import 'package:clock/clock.dart';
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -14,6 +13,7 @@ import '../../../core/widgets/adaptive_form.dart';
 import '../../../core/widgets/app_dropdown.dart';
 import '../../../core/widgets/date_field.dart';
 import '../../../core/widgets/device_locale.dart';
+import '../../../core/widgets/name_length_formatter.dart';
 import '../../transactions/domain/financial_transaction.dart';
 import '../../transactions/presentation/transaction_type_icon.dart';
 import '../domain/category_options.dart';
@@ -313,7 +313,7 @@ class _CategoryEditorDialogState extends ConsumerState<CategoryEditorDialog> {
           key: _nameKey,
           controller: _name,
           enabled: !_saving,
-          inputFormatters: [LengthLimitingTextInputFormatter(30)],
+          inputFormatters: [nameLengthFormatter],
           onChanged: (_) => setState(() => _nameError = null),
           decoration: InputDecoration(
             labelText: 'Category name',

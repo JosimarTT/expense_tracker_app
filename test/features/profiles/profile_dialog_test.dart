@@ -116,6 +116,15 @@ void main() {
     expect(find.textContaining('this device'), findsNothing);
   });
 
+  testWidgets('a profile name stops at 30 characters', (tester) async {
+    await _openForm(tester, _RecordingRepository());
+    final name = find.byType(TextFormField);
+
+    await tester.enterText(name, 'a' * 40);
+
+    expect(tester.widget<TextFormField>(name).controller!.text, 'a' * 30);
+  });
+
   testWidgets('the header has no subtitle', (tester) async {
     await _openForm(tester, _RecordingRepository());
 

@@ -461,6 +461,8 @@ instruction that all current buttons already implement one.
   12px between them. Entered values use `bodyLarge` in every field, dropdowns
   included. Confirmations stay dialogs. The transaction form's sheet always takes
   all the height it may use, so changing the type does not resize it.
+- Profile, category and schedule names stop at 30 characters as they are typed
+  or pasted, with no counter or message.
 - Dropdown menu: use `AppDropdown` for a short list, and a searchable picker
   (like the currency picker) for a long one. The menu opens in 100ms (instantly
   with reduced motion), just below the field and at its width; near the bottom of
@@ -487,8 +489,7 @@ instruction that all current buttons already implement one.
   wraps only when its tile would be wider than the row; there is no ellipsis. The
   tiles sit in a window like the category form's icon window (12px padding, 20px
   corners, the input resting border, an always-visible scrollbar) that is as high
-  as its rows, up to 184px (three rows), and opens scrolled to the selection. The category form limits a name to 30
-  characters. A long press shows the full name. Tapping a tile closes the keyboard.
+  as its rows, up to 184px (three rows), and opens scrolled to the selection. A long press shows the full name. Tapping a tile closes the keyboard.
 - The transaction form chooses its type with a switch (`TransactionTypeSwitch`, a
   Material `SegmentedButton`), the first field, at the form's width: Income,
   Expense and Savings in `bodyLarge`, without the types that have no active

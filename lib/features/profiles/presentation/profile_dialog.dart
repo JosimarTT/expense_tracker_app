@@ -7,6 +7,7 @@ import '../../../app/theme/app_palette.dart';
 import '../../../core/errors/error_message.dart';
 import '../../../core/money/currency.dart';
 import '../../../core/widgets/adaptive_form.dart';
+import '../../../core/widgets/name_length_formatter.dart';
 import '../../../core/widgets/selection_badge.dart';
 import '../domain/profile.dart';
 import 'currency_picker_dialog.dart';
@@ -236,6 +237,7 @@ class _ProfileDialogState extends ConsumerState<ProfileDialog> {
                 autovalidateMode: AutovalidateMode.onUserInteraction,
                 textCapitalization: TextCapitalization.words,
                 textInputAction: TextInputAction.done,
+                inputFormatters: [nameLengthFormatter],
                 decoration: InputDecoration(
                   hintText: 'e.g. Personal',
                   prefixIcon: const Icon(Icons.person_outline),
