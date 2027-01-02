@@ -107,6 +107,10 @@ Pressing F5 in VS Code first runs `tool/start_emulator.ps1`, which starts the
 boot. Change the ID in the script if you recreate the emulator (`flutter emulators`
 lists them).
 
+The "Phone" launch entry skips the emulator and installs a release build with the
+normal data on a USB phone. It names one phone by `deviceId`; change it to yours
+from `flutter devices`.
+
 ### Debug data
 
 `lib/main_dev.dart` runs the app on a separate database file, so it never touches the

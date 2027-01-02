@@ -9,6 +9,14 @@
       "program": "lib/main.dart"
     },
     {
+      "name": "Phone (normal data, release)",
+      "type": "dart",
+      "request": "launch",
+      "deviceId": "AN8JVB6129007367",
+      "flutterMode": "release",
+      "program": "lib/main.dart"
+    },
+    {
       "name": "Debug: empty",
       "type": "dart",
       "request": "launch",
