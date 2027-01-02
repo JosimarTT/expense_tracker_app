@@ -68,6 +68,15 @@ class BudgetRule {
   DateTime get periodStart => month.toUtc();
   DateTime get periodEnd => DateTime(month.year, month.month + 1).toUtc();
 
+  /// This rule applied to another [month], which has no budget of its own.
+  BudgetRule inMonth(DateTime month) => BudgetRule(
+    id: id,
+    profileId: profileId,
+    name: name,
+    month: month,
+    buckets: buckets,
+  );
+
   /// Whether the Needs/Wants/Savings editor can represent this rule.
   bool get hasStandardBuckets =>
       buckets.length == 3 &&

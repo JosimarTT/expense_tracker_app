@@ -73,6 +73,16 @@ void main() {
     expect(budget.periodEnd, DateTime(2027).toUtc());
   });
 
+  test('Applies to another month without other changes', () {
+    final october = rule([bucket('a', 6000), bucket('b', 4000)]);
+    final january = october.inMonth(DateTime(2027, 1, 15));
+    expect(january.month, DateTime(2027));
+    expect(january.id, october.id);
+    expect(january.profileId, october.profileId);
+    expect(january.name, october.name);
+    expect(january.buckets, october.buckets);
+  });
+
   test('Recognizes only Needs/Wants/Savings buckets as standard', () {
     BudgetRule named(String last) => rule([
       bucket('needs', 5000),

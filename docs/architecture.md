@@ -160,7 +160,9 @@ multiple of 100.
   buckets. SQL constrains single rows only and does **not** enforce the 100% total, so never bypass the domain with raw writes.
 - The repository saves the budget and its buckets in one transaction,
   tombstones removed buckets, and validates through `BudgetRule` on read.
-- A profile can have one active budget per month. Unspent amounts do not roll over.
+- A profile can have one active budget per month. A month without its own uses the
+  latest earlier one with the standard buckets. This is resolved when shown, not
+  stored. Unspent amounts do not roll over.
 - Targets use the actual income of the period. Zero income means zero targets.
 - Largest-remainder rounding distributes every minor unit, with ties broken by
   bucket ID. Intermediate multiplication uses `BigInt`.
@@ -172,10 +174,12 @@ multiple of 100.
 - Totals outside the signed 64-bit range are reported instead of wrapping, and
   entries stay editable so the user can correct them.
 
-The editor changes the three percentages only. A new budget is prefilled from the
-latest earlier budget with the standard buckets, or 50/30/20 without one, and is
-stored only when the user saves it. The editor does not overwrite rules with custom
-buckets. Deleting a budget from Stats keeps its transactions.
+The editor changes the three percentages only. In a month that uses an
+earlier budget, it is prefilled from that one and saving stores a new budget for
+the month; without one it starts at 50/30/20. The editor does not overwrite rules with custom
+buckets. Stats deletes the budget in use, even when it was set in an earlier month:
+months that used it go back to the budget before it, or to none. Transactions are
+kept.
 
 An expense category can have a monthly limit in minor units, independent of the
 budget and its buckets. Like the bucket, it is stored on the category only, so it

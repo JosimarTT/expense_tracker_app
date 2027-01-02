@@ -22,7 +22,8 @@ class BudgetDialog extends ConsumerStatefulWidget {
   final DateTime month;
   final BudgetRule? existing;
 
-  /// Earlier budget that prefills a new one. Ignored when editing.
+  /// Earlier budget in use this month, which prefills a new one. Ignored when
+  /// editing.
   final BudgetRule? template;
 
   @override
@@ -105,7 +106,8 @@ class _BudgetDialogState extends ConsumerState<BudgetDialog> {
         ),
         if (widget.existing == null && widget.template != null)
           Text(
-            'Copied from ${DateFormat.yMMMM().format(widget.template!.month)}. Review and save.',
+            'Using the budget from ${DateFormat.yMMMM().format(widget.template!.month)}. '
+            'Changes apply from ${DateFormat.yMMMM().format(widget.month)}.',
           ),
         for (var index = 0; index < 3; index++)
           TextField(

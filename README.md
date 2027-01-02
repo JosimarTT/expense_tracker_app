@@ -29,7 +29,7 @@ The phone's own backups (Google or iCloud) may include the database.
   the selected period.
 - **Budgets:** a monthly Needs/Wants/Savings split, 50/30/20 by default, with
   progress and overspending in the Month view of Stats. Each expense category
-  counts as a need or a want; a new month starts from your latest percentages.
+  counts as a need or a want; a budget stays in use until you change it.
   An expense category can also have an optional monthly limit: the Month view of
   Stats shows its progress, and saving an expense over it shows a note.
 - **Savings:** savings transactions count toward the savings target. An optional

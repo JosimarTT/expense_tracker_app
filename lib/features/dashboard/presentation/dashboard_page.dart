@@ -301,7 +301,8 @@ class _ProfileDashboardState extends ConsumerState<_ProfileDashboard> {
       context,
       title: 'Delete budget?',
       message:
-          'Delete the budget for ${DateFormat.yMMMM().format(budget.month)}? '
+          'Delete the budget set in ${DateFormat.yMMMM().format(budget.month)}? '
+          'Months that use it go back to the budget before it, or to none. '
           'Your transactions are kept.',
     );
     if (!confirmed || !mounted) return;
@@ -377,11 +378,13 @@ class _ProfileDashboardState extends ConsumerState<_ProfileDashboard> {
               budget.month.isBefore(budgetMonth) && budget.hasStandardBuckets,
         )
         .lastOrNull;
+    // A budget stays in use until a later month has its own.
+    final activeBudget = rule ?? template;
     BudgetSummary? summary;
     try {
       summary = const BudgetCalculator().calculate(
         rule:
-            rule ??
+            activeBudget?.inMonth(budgetMonth) ??
             BudgetRule(
               id: 'summary-only',
               profileId: id,
@@ -575,11 +578,13 @@ class _ProfileDashboardState extends ConsumerState<_ProfileDashboard> {
           // The first section's header brings the gap under the note.
           if (!noteUnfiltered) const SizedBox(height: 12),
           MonthlyBudgetCard(
-            rule: rule,
+            rule: activeBudget,
             summary: summary,
             formatAmount: _formatAmount,
             onEdit: canEditBudget ? editBudget : null,
-            onDelete: rule == null ? null : () => _deleteBudget(rule),
+            onDelete: activeBudget == null
+                ? null
+                : () => _deleteBudget(activeBudget),
           ),
         ],
         if (isMonthScope && categoryLimits.isNotEmpty) ...[

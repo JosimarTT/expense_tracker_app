@@ -663,8 +663,8 @@ user data.
   "Confirm" button, its only button, at the end of the date line; it moves below the date
   when both do not fit.
 - Stats budget: a "Monthly budget" section title above one standard card. A
-  saved budget has edit and delete icon buttons beside the title, with tooltips, delete in
-  the error color. Without a budget the card explains it and shows a full-width
+  budget in use, also one set in an earlier month, has edit and delete icon buttons beside
+  the title, with tooltips, delete in the error color. Without a budget the card explains it and shows a full-width
   "Set monthly budget" button.
 - Stats budget rows: Needs, Wants, Savings, in that order, 16px apart inside that card, share one recipe: the bucket name and whole percentage, written
   "Needs · 55%", in `bodyLarge`, with a bold status on
@@ -845,8 +845,9 @@ user data.
   full-month business rules. Year/custom scopes
   hide targets/editing and show "Budget targets are available in Month view only."
   The budget editor sets whole percentages only; Needs/Wants classification belongs to
-  the category and is edited in the category form. When a new budget is prefilled from an earlier one, show "Copied from <month>. Review and
-  save." above the percentages. "Delete budget" shows only when a budget exists and asks to confirm.
+  the category and is edited in the category form. When the month uses an earlier budget, show "Using the budget
+  from <month>. Changes apply from <this month>." above the percentages. "Delete budget" shows only when a budget
+  is in use and asks to confirm, naming the month the budget was set in.
   Budget filtering remains deferred. Hide the summary and show the
   existing explicit error when totals exceed the supported range.
 - Stats category limits: a "Category limits" section below Monthly budget, in Month mode only and hidden when no category qualifies.

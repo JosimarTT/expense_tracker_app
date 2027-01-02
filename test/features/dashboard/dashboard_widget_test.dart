@@ -1180,7 +1180,7 @@ void main() {
   );
 
   testWidgets(
-    'Budget deletion asks first, then a new budget copies the latest standard one',
+    'Budget deletion asks first, then falls back to earlier standard budgets',
     (tester) async {
       BudgetRule budget(int offset, List<int> bps, {bool custom = false}) =>
           BudgetRule(
@@ -1240,27 +1240,93 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Delete'));
       await settle(tester);
+      Future<List<String>> remaining() async => [
+        for (final row in (await tester.runAsync(
+          () => budgets.watchBudgets('a').first,
+        ))!)
+          row.id,
+      ];
+      expect(await remaining(), [
+        'budget-3',
+        'budget-2',
+        'budget-1',
+        'budget1',
+      ]);
+      // The custom budget of last month is skipped.
+      for (final (offset, needs) in [(-2, 70), (-3, 40)]) {
+        expect(find.text('Needs · $needs%'), findsOneWidget);
+        await tester.ensureVisible(delete);
+        await tester.pumpAndSettle();
+        await tester.tap(delete);
+        await tester.pumpAndSettle();
+        final month = DateFormat.yMMMM().format(
+          DateTime(today.year, today.month + offset),
+        );
+        expect(
+          find.textContaining('Delete the budget set in $month?'),
+          findsOneWidget,
+        );
+        await tester.tap(find.text('Delete'));
+        await settle(tester);
+      }
       expect(delete, findsNothing);
-      final remaining = await tester.runAsync(
-        () => budgets.watchBudgets('a').first,
-      );
-      expect(remaining!.map((row) => row.id), isNot(contains('budget0')));
-      await tester.tap(find.text('Set monthly budget'));
-      await tester.pumpAndSettle();
-      expect(find.textContaining('Copied from'), findsOneWidget);
-      expect(
-        tester
-            .widget<TextField>(find.widgetWithText(TextField, 'Needs (%)'))
-            .controller!
-            .text,
-        '70',
-      );
-      await tester.tap(find.text('Cancel'));
-      await tester.pumpAndSettle();
+      expect(find.text('Set monthly budget'), findsOneWidget);
+      expect(await remaining(), ['budget-1', 'budget1']);
       expect(tester.takeException(), isNull);
       await close(tester);
     },
   );
+
+  testWidgets('A month without a budget uses the earlier one until edited', (
+    tester,
+  ) async {
+    final budgets = LocalBudgetRepository(db);
+    final earlier = DateTime(today.year, today.month - 2);
+    await tester.runAsync(() async {
+      await budgets.save(
+        BudgetRule(
+          id: 'earlier',
+          profileId: 'a',
+          name: 'Monthly',
+          month: earlier,
+          buckets: [
+            BudgetBucket(id: 'needs', name: 'Needs', allocationBps: 6000),
+            BudgetBucket(id: 'wants', name: 'Wants', allocationBps: 3000),
+            BudgetBucket(id: 'savings', name: 'Savings', allocationBps: 1000),
+          ],
+        ),
+      );
+      await save('Income', TransactionType.income, 100000);
+      await save('Food', TransactionType.expense, 4000);
+    });
+    await open(tester);
+    await tester.tap(find.byKey(const Key('dashboard-tab-2')));
+    await settle(tester);
+    await tester.scrollUntilVisible(find.text(r'$40.00 of $600.00'), 200);
+    expect(find.text('Set monthly budget'), findsNothing);
+
+    final edit = find.byTooltip('Edit monthly budget');
+    await tester.ensureVisible(edit);
+    await tester.pumpAndSettle();
+    await tester.tap(edit);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.widgetWithText(TextField, 'Needs (%)'), '50');
+    await tester.enterText(find.widgetWithText(TextField, 'Wants (%)'), '40');
+    await tester.tap(find.text('Save budget'));
+    await settle(tester);
+    expect(find.text(r'$40.00 of $500.00'), findsOneWidget);
+    final saved = (await tester.runAsync(
+      () => budgets.watchBudgets('a').first,
+    ))!;
+    expect(
+      [
+        for (final rule in saved)
+          (rule.month, rule.buckets.first.allocationBps),
+      ],
+      [(earlier, 6000), (DateTime(today.year, today.month), 5000)],
+    );
+    await close(tester);
+  });
 
   testWidgets(
     'Budget progress follows the current classification of each category',

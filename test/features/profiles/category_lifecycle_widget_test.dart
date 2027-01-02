@@ -363,7 +363,7 @@ void main() {
         );
         expect(find.byType(TextField), findsNWidgets(3));
         expect(find.byType(AppDropdown<String>), findsNothing);
-        expect(find.textContaining('Copied from'), findsNothing);
+        expect(find.textContaining('Using the budget from'), findsNothing);
         final needs = find.widgetWithText(TextField, 'Needs (%)');
         String text() => tester.widget<TextField>(needs).controller!.text;
         expect(text(), '50');
@@ -411,7 +411,9 @@ void main() {
       ),
     );
     expect(
-      find.text('Copied from September 2026. Review and save.'),
+      find.text(
+        'Using the budget from September 2026. Changes apply from October 2026.',
+      ),
       findsOneWidget,
     );
     await tester.tap(find.text('Save budget'));

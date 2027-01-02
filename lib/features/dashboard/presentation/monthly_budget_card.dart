@@ -16,7 +16,7 @@ class MonthlyBudgetCard extends StatelessWidget {
     super.key,
   });
 
-  /// Null when the month has no saved budget.
+  /// The month's own budget or the earlier one in use. Null without either.
   final BudgetRule? rule;
 
   /// Null when the month's totals exceed the supported range.
@@ -65,7 +65,7 @@ class MonthlyBudgetCard extends StatelessWidget {
               children: [
                 if (rule == null) ...[
                   const Text(
-                    'No budget saved for this month. Set your allocation to see progress.',
+                    'No budget for this month. Set one to see progress. Later months use it until you change it.',
                   ),
                   const SizedBox(height: 16),
                   FilledButton(
